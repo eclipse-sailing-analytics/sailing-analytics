@@ -70,23 +70,23 @@ public class TrackedRaceListResource extends AbstractSailingServerResource {
     @POST
     @Produces(CONTENT_TYPE_JSON_UTF8)
     @Path("getRaces")
-    public Response raceListPost(@FormParam("transitive") @DefaultValue("false") Boolean transitive,
-            @FormParam("events") @DefaultValue("") String strEvents,
-            @FormParam("pred") @DefaultValue("excl") String predicate) {
-        return raceList(transitive, strEvents, predicate);
+    public Response raceListPost(@FormParam("transitive") @DefaultValue("false") final Boolean transitive,
+            @FormParam("events") @DefaultValue("") final String strEvents,
+            @FormParam("pred") @DefaultValue("excl") final String predicate) {
+        return getRaceListResponse(transitive, strEvents, predicate);
     }
-    
+
     /**
      * Returns a list of tracked races. By default, only TrackedRaces from the local instance are returned. The entries
      * are grouped by the remote URL from where they originated. Local entries have a {@code null} value for the
-     * {@link DetailedRaceInfoJsonSerializer# FIELD_REMOTEURL remote URL} field. The order of the list returned is
+     * {@link DetailedRaceInfoJsonSerializer#FIELD_REMOTEURL remote URL} field. The order of the list returned is
      * undefined.<br>
      * Optionally a list of event UUIDs together with a predicate can be provided. The returned races list will be
      * filtered by the given ids. The predicate specifies the behavior of the filter.
      *
      * @param transitive
      *            when true indicates that the cached list of remote references shall be considered
-     * @param events
+     * @param strEvents
      *            string list of event UUIDs
      * @param predicate
      *            depicts the semantic of the filtering, when "incl" only races belonging to the depicted event UUIDs
@@ -96,9 +96,20 @@ public class TrackedRaceListResource extends AbstractSailingServerResource {
     @Produces(CONTENT_TYPE_JSON_UTF8)
     @Path("getRaces")
     @Deprecated
-    public Response raceList(@QueryParam("transitive") @DefaultValue("false") Boolean transitive,
-            @QueryParam("events") @DefaultValue("") String strEvents,
-            @QueryParam("pred") @DefaultValue("excl") String predicate) {
+    public Response raceList(@QueryParam("transitive") @DefaultValue("false") final Boolean transitive,
+            @QueryParam("events") @DefaultValue("") final String strEvents,
+            @QueryParam("pred") @DefaultValue("excl") final String predicate) {
+        return getRaceListResponse(transitive, strEvents, predicate);
+    }
+
+    /**
+     * Builds the race list shared by {@link #raceList(Boolean, String, String)} and
+     * {@link #raceListPost(Boolean, String, String)} after their query or form parameters have been bound by JAX-RS.
+     * The resource methods supply the same defaults: local races only, an empty event list and the exclusion predicate.
+     * Keeping event filtering, local/remote race merging and JSON serialization here lets both HTTP variants use the
+     * same behavior without invoking another resource method or accessing the servlet request body.
+     */
+    private Response getRaceListResponse(final Boolean transitive, final String strEvents, final String predicate) {
         final boolean includeRemotes = transitive != null && Boolean.TRUE.equals(transitive);
         final Set<UUID> eventUUIDs = Arrays.asList(strEvents.split(","))
                 .stream()
@@ -129,9 +140,9 @@ public class TrackedRaceListResource extends AbstractSailingServerResource {
                     remoteList.add(raceInfo);
                 });
         final JSONArray json = new JSONArray();
-        for (Entry<String, List<SimpleRaceInfo>> raced : raceData.entrySet()) {
-            JSONArray list = new JSONArray();
-            for (SimpleRaceInfo simpleRaceInfo : raced.getValue()) {
+        for (final Entry<String, List<SimpleRaceInfo>> raced : raceData.entrySet()) {
+            final JSONArray list = new JSONArray();
+            for (final SimpleRaceInfo simpleRaceInfo : raced.getValue()) {
                 list.add(simpleRaceListJsonSerializer.serialize(simpleRaceInfo));
             }
             final JSONObject remote = new JSONObject();
