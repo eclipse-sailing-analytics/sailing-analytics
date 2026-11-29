@@ -22,7 +22,9 @@ Require-Bundle: org.mockito.mockito-core;bundle-version="1.9.5",
  org.apache.commons.io;bundle-version="2.2.0",
  com.sap.sse.security.testsupport,
  com.sap.sailing.xrr.resultimport,
- com.sap.sailing.resultimport
+ com.sap.sailing.resultimport,
+ org.eclipse.jetty.server,
+ org.eclipse.jetty.servlet
 Import-Package: com.sap.sailing.domain.common.impl,
  com.sap.sailing.domain.persistence.impl,
  com.sap.sailing.server.impl,
