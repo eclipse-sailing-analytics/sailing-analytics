@@ -1,4 +1,4 @@
-package com.sap.sse.security.shiro;
+package com.sap.sailing.server.gateway.impl;
 
 import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
@@ -22,7 +22,8 @@ import org.eclipse.jetty.util.MultiMap;
 import org.eclipse.jetty.util.UrlEncoded;
 
 /**
- * Keeps a form POST available to Jersey after Shiro has looked for session IDs or form credentials. Jetty normally
+ * Used only by {@link TrackedRaceListFormFilter} for the finite tracked-race list form, which must be read in full
+ * to select races. Keeps that form available to Jersey after Shiro has looked for session IDs or credentials. Jetty normally
  * consumes the request body when a filter calls {@link HttpServletRequest#getParameter(String)}. Jersey can recover
  * servlet parameters in that case, but logs a warning and cannot distinguish form values from query values.
  * <p>
@@ -33,10 +34,12 @@ import org.eclipse.jetty.util.UrlEncoded;
  * to {@code @FormParam}. Cookies, session handling and form authentication therefore retain their parameter access.
  * <p>
  * This adapter deliberately uses the Jetty servlet container deployed by this application. It wraps only untouched
- * form POSTs; JSON, multipart and other bodies retain their streaming behavior. It must run before any filter reads
+ * form POSTs at the filter's explicitly mapped endpoint. Do not install it in a shared security filter: reading
+ * until the end of a request would prevent streaming servlets from responding while a client is still writing.
+ * It must run before any filter reads
  * form parameters and supports the synchronous servlet I/O used by Shiro and Jersey.
  */
-class FormBodyPreservingRequest extends HttpServletRequestWrapper {
+class TrackedRaceListFormRequest extends HttpServletRequestWrapper {
     private final ServletInputStream body;
     private boolean streamRequested;
     private BufferedReader reader;
@@ -50,13 +53,13 @@ class FormBodyPreservingRequest extends HttpServletRequestWrapper {
                     && "POST".equalsIgnoreCase(httpRequest.getMethod())
                     && MimeTypes.Type.FORM_ENCODED.is(HttpFields.valueParameters(httpRequest.getContentType(),
                             /* parameters */ null))) {
-                result = new FormBodyPreservingRequest(httpRequest, jettyRequest);
+                result = new TrackedRaceListFormRequest(httpRequest, jettyRequest);
             }
         }
         return result;
     }
 
-    private FormBodyPreservingRequest(final HttpServletRequest request, final Request jettyRequest) throws IOException {
+    private TrackedRaceListFormRequest(final HttpServletRequest request, final Request jettyRequest) throws IOException {
         super(request);
         final int maxLength = jettyRequest.getContext().getContextHandler().getMaxFormContentSize();
         final int maxKeys = jettyRequest.getContext().getContextHandler().getMaxFormKeys();
