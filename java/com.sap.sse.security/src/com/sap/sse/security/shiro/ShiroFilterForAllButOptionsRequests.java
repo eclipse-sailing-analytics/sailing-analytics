@@ -2,6 +2,7 @@ package com.sap.sse.security.shiro;
 
 import java.io.IOException;
 
+import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
 import javax.servlet.ServletRequest;
 import javax.servlet.ServletResponse;
@@ -20,6 +21,11 @@ import org.apache.shiro.web.servlet.ShiroFilter;
  * authorization and authentication and instead returning full CORS headers is so intended and a 2XX
  * status is what helps browsers to continue the right way.<p>
  * 
+ * Form POST bodies are also preserved while Shiro reads request parameters for session lookup and form
+ * authentication. {@link FormBodyPreservingRequest} supplies Jetty's usual servlet parameters to Shiro and
+ * the original body bytes to downstream resources, avoiding Jersey's consumed-form warning and its
+ * query/form parameter fallback.<p>
+ *
  * Use this in your web.xml file, e.g., like so:
  * <pre>
  *      &lt;filter&gt;
@@ -40,6 +46,12 @@ import org.apache.shiro.web.servlet.ShiroFilter;
  *
  */
 public class ShiroFilterForAllButOptionsRequests extends ShiroFilter {
+    @Override
+    protected void doFilterInternal(final ServletRequest request, final ServletResponse response, final FilterChain chain)
+            throws ServletException, IOException {
+        super.doFilterInternal(FormBodyPreservingRequest.wrap(request), response, chain);
+    }
+
     /**
      * Enables this filter for all request methods other than OPTIONS where
      * authentication information cannot be expected to be provided, yet as
