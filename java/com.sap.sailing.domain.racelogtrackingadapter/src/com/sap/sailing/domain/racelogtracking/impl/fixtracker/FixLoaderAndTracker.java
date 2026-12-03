@@ -42,6 +42,9 @@ import com.sap.sailing.domain.common.tracking.DoubleVectorFix;
 import com.sap.sailing.domain.common.tracking.GPSFix;
 import com.sap.sailing.domain.common.tracking.GPSFixMoving;
 import com.sap.sailing.domain.common.tracking.SensorFix;
+import com.sap.sailing.domain.racelog.tracking.FixIngestionMetrics;
+import com.sap.sailing.domain.racelog.tracking.FixIngestionMetrics.Batch;
+import com.sap.sailing.domain.racelog.tracking.FixIngestionMetrics.Counter;
 import com.sap.sailing.domain.racelog.tracking.FixReceivedListener;
 import com.sap.sailing.domain.racelog.tracking.SensorFixMapper;
 import com.sap.sailing.domain.racelog.tracking.SensorFixStore;
@@ -237,14 +240,38 @@ public class FixLoaderAndTracker implements TrackingDataLoader {
     
     private final FixReceivedListener<Timed> listener = new FixReceivedListener<Timed>() {
         @Override
-        public Iterable<Triple<RegattaAndRaceIdentifier, Boolean, Duration>> fixesReceived(DeviceIdentifier device,
-                Iterable<Timed> fixes, boolean returnManeuverChanges, boolean returnLiveDelay) {
+        public Iterable<Triple<RegattaAndRaceIdentifier, Boolean, Duration>> fixesReceived(final DeviceIdentifier device,
+                final Iterable<Timed> fixes, final boolean returnManeuverChanges, final boolean returnLiveDelay) {
             final Set<RegattaAndRaceIdentifier> maneuverChanged = new HashSet<>();
             final Map<RegattaAndRaceIdentifier, Duration> delayToLive = new HashMap<>();
+            final Batch metrics = FixIngestionMetrics.startBatch();
+            boolean completed = false;
+            try {
+                processFixes(device, fixes, returnManeuverChanges, returnLiveDelay, maneuverChanged, delayToLive, metrics);
+                completed = true;
+            } finally {
+                if (metrics != null) {
+                    metrics.finish(trackedRace.getRaceIdentifier(), device, completed);
+                }
+            }
+            return mergeManeuverChangedAndLiveDelayResult(maneuverChanged, delayToLive);
+        }
+
+        /**
+         * Runs the baseline listener's ordinary processing, including a device mapping lookup for every eligible
+         * fix. The caller publishes metrics only after callbacks and their device mapping and track locks unwind.
+         */
+        private void processFixes(final DeviceIdentifier device, final Iterable<Timed> fixes,
+                final boolean returnManeuverChanges, final boolean returnLiveDelay,
+                final Set<RegattaAndRaceIdentifier> maneuverChanged,
+                final Map<RegattaAndRaceIdentifier, Duration> delayToLive, final Batch metrics) {
             if (!preemptiveStopRequested.get() && trackedRace.getStartOfTracking() != null) {
                 for (final Timed fix : fixes) {
+                    if (metrics != null) {
+                        metrics.increment(Counter.CONSIDERED_FIXES);
+                    }
                     final TimePoint timePoint = fix.getTimePoint();
-                    deviceMappings.forEachMappingOfDeviceIncludingTimePoint(device, fix.getTimePoint(),
+                    deviceMappings.forEachMappingOfDeviceIncludingTimePoint(device, fix.getTimePoint(), metrics,
                             new Consumer<DeviceMappingWithRegattaLogEvent<WithID>>() {
                         @Override
                         public void accept(final DeviceMappingWithRegattaLogEvent<WithID> mapping) {
@@ -399,8 +426,9 @@ public class FixLoaderAndTracker implements TrackingDataLoader {
                         }
                     });
                 }
+            } else if (metrics != null) {
+                metrics.increment(Counter.INELIGIBLE_BATCHES);
             }
-            return mergeManeuverChangedAndLiveDelayResult(maneuverChanged, delayToLive);
         }
 
         private Iterable<Triple<RegattaAndRaceIdentifier, Boolean, Duration>> mergeManeuverChangedAndLiveDelayResult(
