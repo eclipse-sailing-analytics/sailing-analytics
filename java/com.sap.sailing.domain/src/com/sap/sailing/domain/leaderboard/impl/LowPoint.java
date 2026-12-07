@@ -94,8 +94,8 @@ public class LowPoint extends AbstractScoringSchemeImpl {
      * Other than that, this implementation ignores the number of races.
      */
     @Override
-    public int compareByNumberOfRacesScored(int competitor1NumberOfRacesScored, int competitor2NumberOfRacesScored) {
-        return (int) Math.signum(competitor2NumberOfRacesScored) - (int) Math.signum(competitor1NumberOfRacesScored);
+    public int compareByNumberOfRacesScored(final int competitor1NumberOfRacesScored, final int competitor2NumberOfRacesScored) {
+        return LeaderboardRankingRule.compareParticipation(competitor1NumberOfRacesScored, competitor2NumberOfRacesScored);
     }
 
 }

@@ -1,12 +1,8 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
 import java.io.Serializable;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
-import java.util.ListIterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -117,41 +113,11 @@ public abstract class AbstractScoringSchemeImpl implements ScoringScheme {
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         final Comparator<Pair<RaceColumn, Double>> ruleA8_1ScoreComparator = getRuleA8_1ScoreComparator(nullScoresAreBetter);
         final boolean includeDiscardedResults = isConsiderDiscardedScoresDuringBetterScoreTieBreak();
-        final List<Pair<RaceColumn, Double>> o1NetScores = getWeightedScoresForBetterScoreTieBreak(o1Scores,
-                discardedRaceColumnsPerCompetitor.get(o1), includeDiscardedResults);
-        final List<Pair<RaceColumn, Double>> o2NetScores = getWeightedScoresForBetterScoreTieBreak(o2Scores,
-                discardedRaceColumnsPerCompetitor.get(o2), includeDiscardedResults);
-        Collections.sort(o1NetScores, ruleA8_1ScoreComparator);
-        Collections.sort(o2NetScores, ruleA8_1ScoreComparator);
-        // now both lists are sorted from best to worst score
-        final Iterator<Pair<RaceColumn, Double>> o1Iter = o1NetScores.iterator();
-        final Iterator<Pair<RaceColumn, Double>> o2Iter = o2NetScores.iterator();
-        int result = 0;
-        while (result == 0 && o1Iter.hasNext() && o2Iter.hasNext()) {
-            result = getScoreComparator(nullScoresAreBetter).compare(o1Iter.next().getB(), o2Iter.next().getB());
-        }
-        if (o1Iter.hasNext() != o2Iter.hasNext()) {
-            // if, as may be allowed by some scoring scheme variants, competitors with different numbers of scored races are compared
-            // and are equal for all races of the competitor who scored fewer races, the competitor who scored more races is preferred
-            result = o1Iter.hasNext() ? -1 : 1;
-        }
-        return result;
+        return RaceScoreTieBreaking.compareByBestScores(o1Scores, discardedRaceColumnsPerCompetitor.get(o1),
+                o2Scores, discardedRaceColumnsPerCompetitor.get(o2), includeDiscardedResults,
+                ruleA8_1ScoreComparator, this, nullScoresAreBetter);
     }
 
-    private List<Pair<RaceColumn, Double>> getWeightedScoresForBetterScoreTieBreak(
-            final List<Pair<RaceColumn, Double>> scores, final Set<RaceColumn> discards,
-            final boolean includeDiscardedResults) {
-        final List<Pair<RaceColumn, Double>> result = new ArrayList<>();
-        for (final Pair<RaceColumn, Double> columnAndScore : scores) {
-            final RaceColumn column = columnAndScore.getA();
-            if (getScoreFactor(column) != 0 && (includeDiscardedResults || !discards.contains(column))) {
-                final Double score = columnAndScore.getB();
-                result.add(new Pair<>(column, score == null ? null : getScoreScaledByFactor(column, score)));
-            }
-        }
-        return result;
-    }
-    
     /**
      * Usually, RRS A8.1-based rules will eliminate discarded results before starting to compare the remaining scores.
      * Some specializations then consider final series scores before they consider qualification series scores (see
@@ -210,23 +176,12 @@ public abstract class AbstractScoringSchemeImpl implements ScoringScheme {
      *            scores that include the points for those races that have been discarded (total points)
      */
     @Override
-    public int compareByLastRace(List<com.sap.sse.common.Util.Pair<RaceColumn, Double>> o1ScoresIncludingDiscarded,
-            List<com.sap.sse.common.Util.Pair<RaceColumn, Double>> o2ScoresIncludingDiscarded,
-            boolean nullScoresAreBetter, Competitor o1, Competitor o2, TimePoint timePoint,
-            WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
-        int result = 0;
-        final Comparator<Double> pureScoreComparator = getScoreComparator(nullScoresAreBetter);
-        ListIterator<Pair<RaceColumn, Double>> o1Iter = o1ScoresIncludingDiscarded.listIterator(o1ScoresIncludingDiscarded.size());
-        ListIterator<Pair<RaceColumn, Double>> o2Iter = o2ScoresIncludingDiscarded.listIterator(o2ScoresIncludingDiscarded.size());
-        while (result == 0 && o1Iter.hasPrevious() && o2Iter.hasPrevious()) {
-            result = pureScoreComparator.compare(o1Iter.previous().getB(), o2Iter.previous().getB());
-        }
-        if (o1Iter.hasPrevious() != o2Iter.hasPrevious()) {
-            // if, as may be allowed by some scoring scheme variants, competitors with different numbers of scored races are compared
-            // and are equal for all races of the competitor who scored fewer races, the competitor who scored more races is preferred
-            result = o1Iter.hasPrevious() ? -1 : 1;
-        }
-        return result;
+    public int compareByLastRace(final List<com.sap.sse.common.Util.Pair<RaceColumn, Double>> o1ScoresIncludingDiscarded,
+            final List<com.sap.sse.common.Util.Pair<RaceColumn, Double>> o2ScoresIncludingDiscarded,
+            final boolean nullScoresAreBetter, final Competitor o1, final Competitor o2, final TimePoint timePoint,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        return RaceScoreTieBreaking.compareByLastRace(o1ScoresIncludingDiscarded, o2ScoresIncludingDiscarded,
+                this, nullScoresAreBetter);
     }
 
     protected int getNumberOfCompetitorsInBetterFleets(RaceColumn raceColumn, int competitorFleetOrdering) {

@@ -22,7 +22,17 @@ interface LeaderboardTotalRankCalculation extends Comparator<Competitor> {
             final boolean nullScoresAreBetter, final Iterable<RaceColumn> raceColumnsToConsider,
             final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
-        return new LegacyLeaderboardTotalRankCalculation(leaderboard, leaderboardAccessor, timePoint, scoringScheme,
-                nullScoresAreBetter, raceColumnsToConsider, totalPointsSupplier, cache);
+        final LeaderboardTotalRankCalculation result;
+        // Concrete-class opt-in protects specialized or externally supplied LowPoint overrides.
+        if (scoringScheme.getClass() == LowPoint.class || scoringScheme.getClass() == LowPointA82Only.class) {
+            result = new ComposedLeaderboardTotalRankCalculation(leaderboard, leaderboardAccessor, timePoint, scoringScheme,
+                    nullScoresAreBetter, raceColumnsToConsider, totalPointsSupplier, cache,
+                    scoringScheme.getClass() == LowPoint.class ? ComposedLeaderboardTotalRankCalculation.RankingPolicy.LOW_POINT
+                            : ComposedLeaderboardTotalRankCalculation.RankingPolicy.A82_ONLY);
+        } else {
+            result = new LegacyLeaderboardTotalRankCalculation(leaderboard, leaderboardAccessor, timePoint, scoringScheme,
+                    nullScoresAreBetter, raceColumnsToConsider, totalPointsSupplier, cache);
+        }
+        return result;
     }
 }
