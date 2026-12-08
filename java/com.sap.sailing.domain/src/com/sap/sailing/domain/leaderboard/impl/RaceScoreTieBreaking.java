@@ -13,20 +13,82 @@ import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sse.common.Util.Pair;
 
 /**
- * Reusable pairwise Racing Rules of Sailing A8 tie comparisons. Callers choose the race scope before
- * invoking these operations; selecting a scope neither recalculates discards nor adds a subtotal rule.
- * {@link #compareByBestScores} consumes original, unweighted total points and the discard sets already
- * selected by the leaderboard. It applies the scoring scheme's factor/scaling contract exactly once
- * and omits factor-zero columns, even when their score is missing. The supplied sorting comparator
- * preserves specialized schemes' ordering of scores, for example Finals before Qualification.
+ * Score-vector operations shared by composed ranking rules and legacy {@link ScoringScheme}
+ * callbacks. These methods return negative for competitor 1, positive for competitor 2, and zero
+ * when they do not decide. They do not check an overall-score tie, choose a race scope, calculate
+ * discards, or establish shared sporting ranks; the caller owns those preconditions and decisions.
+ * All list objects and entries, their columns, the scheme and required comparators must be non-null.
+ * Entry values may be null. Input lists and discard sets are not modified.
  * <p>
- * {@link #compareByLastRace} traverses the supplied totals in reverse race order, including discards.
- * Its existing treatment of zero-factor races is intentionally preserved. Both operations retain the
- * historical remaining-list-length decision, which can override an earlier score difference when one
- * iterator alone has entries left; changing that behavior requires a separate sporting decision.
- * Score direction, numerical tolerance and scaling remain adapters to {@link ScoringScheme}.
+ * Both operations compare entries by sequence position, not by matching column identities. They
+ * also preserve an historical <em>remaining-entry override</em>: after paired traversal stops,
+ * having entries left when the other iterator has none takes precedence even over a non-zero
+ * score comparison just obtained. The exact procedure is documented on each method. This detail
+ * must not be replaced with an ordinary lexicographic comparison or summarized as "longer wins
+ * only if all compared scores tie". Changing it is a separate behavior decision.
+ * <p>
+ * Numerical order, null handling and tolerance come from
+ * {@link ScoringScheme#getScoreComparator(boolean)}. The concrete ordinary-preset contract is
+ * specified by {@link DefaultLeaderboardRankingRules}; compatibility callers may supply other schemes and
+ * other best-score sorting comparators. These are implementation contracts for the existing A8-style
+ * operations, not a claim that every supplied scope or specialization implements an event's rules.
  */
 class RaceScoreTieBreaking {
+    /**
+     * Builds and compares weighted best-to-worst score vectors for the caller-selected scope.
+     * For each competitor separately, construct a new vector in this exact order:
+     * <ol>
+     * <li>Visit the supplied entries in their existing order. Exclude an entry when
+     * {@link ScoringScheme#getScoreFactor(RaceColumn)} returns exactly zero, including negative
+     * zero. This check applies even if the value is null, and irrespective of discard inclusion.</li>
+     * <li>Unless {@code includeDiscardedResults} is true, also exclude entries whose column is in
+     * that competitor's supplied discard set. No new discards are selected for the input scope.</li>
+     * <li>For each retained entry, preserve its column and map its value {@code t} to null if
+     * {@code t == null}, otherwise to {@link ScoringScheme#getScoreScaledByFactor(RaceColumn, double)}
+     * applied once to {@code t}. Thus the caller must supply unweighted total points, not already
+     * weighted net points. The scheme's scaling contract need not be simple multiplication.</li>
+     * <li>Sort the new vector with {@link Collections#sort(List, Comparator)} using
+     * {@code ruleA8_1ScoreComparator}. This sort is stable for entries that compare equal. The sort
+     * comparator sees the column and scaled value and may impose a scope-specific priority, such
+     * as Finals before Qualification. No column-matching pass follows the sort.</li>
+     * </ol>
+     * Let {@code A} and {@code B} be the sorted vectors, with lengths {@code m} and {@code n},
+     * and let {@code C} be the scheme's score comparator with {@code nullScoresAreBetter}.
+     * Compare them as follows:
+     * <pre>
+     * k = 0; result = 0;
+     * while (result == 0 and k &lt; m and k &lt; n) {
+     *     result = C(A[k].value, B[k].value);
+     *     k = k + 1;
+     * }
+     * if ((k &lt; m) != (k &lt; n)) {
+     *     result = (k &lt; m) ? -1 : +1;
+     * }
+     * return result;
+     * </pre>
+     * The value comparison uses {@code C}, not {@code ruleA8_1ScoreComparator}; column-specific
+     * sorting priorities order each vector but do not themselves decide a paired value comparison.
+     * Two empty vectors return zero; a non-empty vector beats an empty one. A null entry is still
+     * an entry for exhaustion purposes. If a difference is found while both vectors still have
+     * entries left, that difference is returned even when their original lengths differ. If exactly
+     * one vector has entries left, the override wins instead.
+     * <p>
+     * Examples with ascending finite-score comparison, factor 1 and no discards:
+     * [1, 5] versus [2, 4] returns -1 at the first entries; [2, 3] versus [1] also returns -1,
+     * because the first vector has an entry left after the initial +1 comparison. In contrast,
+     * [3, 4, 5] versus [1, 2] returns +1: both vectors still have entries after the first comparison.
+     * These examples specify the preserved algorithm, including its non-lexicographic edge case.
+     *
+     * @param o1Scores unweighted total-point entries for competitor 1 in the caller-selected scope
+     * @param o1Discards competitor 1's authoritative discarded columns; required when discards are excluded
+     * @param o2Scores unweighted total-point entries for competitor 2 in the caller-selected scope
+     * @param o2Discards competitor 2's authoritative discarded columns; required when discards are excluded
+     * @param includeDiscardedResults whether discard membership is ignored; zero-factor exclusion still applies
+     * @param ruleA8_1ScoreComparator comparator used only to sort each weighted vector
+     * @param scoringScheme provider of factors, scaling and paired value comparison
+     * @param nullScoresAreBetter passed unchanged to the scheme's paired score comparator
+     * @return the signed decision from the procedure above, including the remaining-entry override
+     */
     static int compareByBestScores(final List<Pair<RaceColumn, Double>> o1Scores,
             final Set<RaceColumn> o1Discards, final List<Pair<RaceColumn, Double>> o2Scores,
             final Set<RaceColumn> o2Discards, final boolean includeDiscardedResults,
@@ -46,8 +108,7 @@ class RaceScoreTieBreaking {
             result = scoringScheme.getScoreComparator(nullScoresAreBetter).compare(o1Iter.next().getB(), o2Iter.next().getB());
         }
         if (o1Iter.hasNext() != o2Iter.hasNext()) {
-            // if, as may be allowed by some scoring scheme variants, competitors with different numbers of scored races are compared
-            // and are equal for all races of the competitor who scored fewer races, the competitor who scored more races is preferred
+            // Exactly one iterator has entries left: prefer it even if the last score comparison was non-zero.
             result = o1Iter.hasNext() ? -1 : 1;
         }
         return result;
@@ -67,6 +128,42 @@ class RaceScoreTieBreaking {
         return result;
     }
 
+    /**
+     * Compares the caller's total-point sequences from last to first, including discarded results.
+     * The method itself does not select or exclude entries: it neither scales points nor filters
+     * factors, discards, carries, invalid scores or null values. Callers supply the exact sequences
+     * to be considered. In composed ordinary ranking, preparation has already omitted each
+     * competitor's invalid and null totals, while retaining discarded and factor-zero totals.
+     * <p>
+     * Let {@code A} and {@code B} be the supplied sequences, with lengths {@code m} and {@code n},
+     * and obtain {@code C = scoringScheme.getScoreComparator(nullScoresAreBetter)} once. Execute:
+     * <pre>
+     * k = 0; result = 0;
+     * while (result == 0 and k &lt; m and k &lt; n) {
+     *     result = C(A[m - 1 - k].value, B[n - 1 - k].value);
+     *     k = k + 1;
+     * }
+     * if ((k &lt; m) != (k &lt; n)) {
+     *     result = (k &lt; m) ? -1 : +1;
+     * }
+     * return result;
+     * </pre>
+     * Column identities and times are never compared, so the paired last retained entries may
+     * represent different races. A null explicitly supplied by a compatibility caller is passed
+     * to {@code C}, not skipped. Two empty sequences return zero; a non-empty sequence beats an
+     * empty one. The final remaining-entry override applies after a score difference as well as
+     * after ties, exactly as in {@link #compareByBestScores}.
+     * <p>
+     * For example, chronological values [1, 4] versus [2] return -1 under ascending comparison:
+     * 4 initially loses to 2, but the first iterator alone still has an entry. For [1, 4] versus
+     * [3, 2], the same last-score difference returns +1 because both iterators have an entry left.
+     *
+     * @param o1ScoresIncludingDiscarded competitor 1's unweighted totals in selected-column order
+     * @param o2ScoresIncludingDiscarded competitor 2's unweighted totals in selected-column order
+     * @param scoringScheme provider of paired value comparison; no factor/scaling method is called here
+     * @param nullScoresAreBetter passed unchanged to the scheme's score comparator
+     * @return the signed decision from the reverse traversal and remaining-entry override above
+     */
     static int compareByLastRace(final List<Pair<RaceColumn, Double>> o1ScoresIncludingDiscarded,
             final List<Pair<RaceColumn, Double>> o2ScoresIncludingDiscarded,
             final ScoringScheme scoringScheme, final boolean nullScoresAreBetter) {
@@ -78,8 +175,7 @@ class RaceScoreTieBreaking {
             result = pureScoreComparator.compare(o1Iter.previous().getB(), o2Iter.previous().getB());
         }
         if (o1Iter.hasPrevious() != o2Iter.hasPrevious()) {
-            // if, as may be allowed by some scoring scheme variants, competitors with different numbers of scored races are compared
-            // and are equal for all races of the competitor who scored fewer races, the competitor who scored more races is preferred
+            // Exactly one iterator has entries left: prefer it even if the last score comparison was non-zero.
             result = o1Iter.hasPrevious() ? -1 : 1;
         }
         return result;

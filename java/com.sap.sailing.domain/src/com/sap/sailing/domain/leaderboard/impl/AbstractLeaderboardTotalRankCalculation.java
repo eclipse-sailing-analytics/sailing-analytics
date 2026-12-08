@@ -114,7 +114,7 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
         };
     }
 
-    final Leaderboard getLeaderboard() {
+    public final Leaderboard getLeaderboard() {
         return leaderboardAccessor.get();
     }
 
@@ -288,25 +288,20 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
 
     private static class FleetComparisonResult {
         /**
-         * Is non-{@code 0} if the two competitors have been identified as having raced in different fleets in
-         * {@code raceColumn} with those fleets having different {@link Fleet#getOrdering() orderings}, or {@code 0}
-         * if the two competitors have been identified authoritatively having raced in the same fleet in
-         * {@code raceColumn}. Remains {@code null} if at least one competitor's fleet couldn't be identified.
-         * Evaluation of further comparison criteria is not necessary only if an authoritative non-{@code 0}
-         * answer was found. If fleet comparison has been calculated for all columns and no authoritative answer
-         * was found, the {@link #defaultFleetComparisonResultBasedOnUnknownFleetAssignment} result can be used.
+         * When both fleet assignments are known, their {@code fleet1.compareTo(fleet2)} result:
+         * non-zero for a deciding fleet order, zero for equal fleet order, including distinct fleets
+         * with equal ordering. Null means at least one assignment is unknown. A non-zero value stops
+         * preparation; any non-null value clears the retained provisional result. See
+         * {@link DefaultLeaderboardRankingRules#AUTHORITATIVE_FLEETS} for resolution order and cache scope.
          */
         private final Integer authoritativeFleetComparisonResult;
 
         /**
-         * When for one of the two competitors compared the fleet in which she raced in a race column
-         * could not be determined and the other competitor can be identified as having competed in the
-         * best or in the worst fleet in that column, a default comparison result is derived from this
-         * such that the competitor with the unknown fleet assignment would be considered worse than
-         * a participant of the best, and better than a participant of the worst fleet.<p>
-         *
-         * This result only has relevance if no non-{@code 0} authoritative result can be acquired across
-         * all columns of the leaderboard.
+         * This column's provisional result: when exactly one assignment is known and the column has
+         * another fleet comparing unequal to it, prefer the known assignment (-1 if it is competitor
+         * 1's, +1 if competitor 2's); otherwise zero. The known fleet need not be an extreme fleet.
+         * How this candidate updates the retained result, including clearing on a later authoritative
+         * equality, is specified by {@link DefaultLeaderboardRankingRules#PROVISIONAL_FLEETS}.
          */
         private final int defaultFleetComparisonResultBasedOnUnknownFleetAssignment;
 
@@ -330,22 +325,19 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
             final Map<Series, Map<Competitor, Fleet>> fleetWithCorrectOrderingForCompetitorBySeries) {
         final Fleet o1f = getAFleetWithCorrectOrderingOfCompetitorFromCacheOrRaceColumnAndCache(raceColumn, o1, fleetWithCorrectOrderingForCompetitorBySeries);
         final Fleet o2f = getAFleetWithCorrectOrderingOfCompetitorFromCacheOrRaceColumnAndCache(raceColumn, o2, fleetWithCorrectOrderingForCompetitorBySeries);
-        // if the fleet for both was identified because both were tracked in this column, then if the fleets
-        // don't compare equal, return the fleet comparison as result immediately. Example: o1 competed in Gold fleet,
-        // o2 in Silver fleet; Gold compares better to Silver, so o1 is compared better to o2.
+        // If both memberships are known, their fleet comparison is authoritative, including equality.
+        // Example: Gold precedes Silver regardless of accumulated points; see AUTHORITATIVE_FLEETS.
         final FleetComparisonResult result;
         if (o1f != null) {
             if (o2f != null) {
                 result = new FleetComparisonResult(o1f.compareTo(o2f),
                         /* defaultFleetComparisonResultBasedOnUnknownFleetAssignment */ 0);
             } else {
-                // check if o1's fleet is best or worst in column; in that case, o1's membership in this fleet and the fact
-                // that o2 is not part of that fleet determines the result
+                // Favor o1's known assignment if the column contains any differently ordered fleet.
                 result = new FleetComparisonResult(/* authoritativeFleetComparisonResult */ null, extremeFleetComparison(raceColumn, o1f));
             }
         } else if (o2f != null) {
-            // check if o2's fleet is best or worst in column; in that case, o2's membership in this fleet and the fact
-            // that o1 is not part of that fleet determines the result
+            // Favor o2's known assignment under the same condition, reversing the sign for argument position.
             result = new FleetComparisonResult(/* authoritativeFleetComparisonResult */ null, -extremeFleetComparison(raceColumn, o2f));
         } else {
             result = new FleetComparisonResult(/* authoritativeFleetComparisonResult */ null,
@@ -355,14 +347,17 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
     }
 
     /**
-     * Tries to find a fleet assignment for the {@code competitor} in the {@code fleetWithCorrectOrderingForCompetitorBySeries} cache for
-     * the {@link Series} corresponding with {@code RaceColumn} ({@code null} in case the column is not part of a {@link Regatta}).
-     * If found, that fleet is returned, although it may not be the exact fleet assignment for the competitor in that column, but
-     * at least it has the correct ordering which suffices for fleet comparisons.<p>
-     *
-     * If a fleet assignment is not found in the cache, the race column is {@link RaceColumn#getFleetOfCompetitor(Competitor) asked}
-     * for the competitor's fleet assignment. If a result is found, it is added to the {@code fleetWithCorrectOrderingForCompetitorBySeries}
-     * cache.
+     * Reuses a known fleet for this competitor within this pair comparison, keyed by the column's
+     * {@link Series} in its {@link Regatta}, or null for a column without a Series. The domain
+     * assumption is that the competitor's fleet ordering stays constant within that scope; the
+     * cached fleet object need not be the exact assignment in every column. This is not a
+     * comparator-lifetime cache.
+     * <p>
+     * If no fleet is cached, {@link #getFleetOfCompetitorInRaceColumn(RaceColumn, Competitor)} scans
+     * the column's fleets in iteration order and chooses the first whose comparison-time leaderboard
+     * membership contains the competitor. Known assignments are cached; an unknown assignment is
+     * not cached and may be resolved at a later eligible column. See
+     * {@link DefaultLeaderboardRankingRules#AUTHORITATIVE_FLEETS}.
      */
     private Fleet getAFleetWithCorrectOrderingOfCompetitorFromCacheOrRaceColumnAndCache(final RaceColumn raceColumn, final Competitor competitor,
             final Map<Series, Map<Competitor, Fleet>> fleetWithCorrectOrderingForCompetitorBySeries) {
@@ -409,9 +404,11 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
     }
 
     /**
-     * If the race column only has one fleet, no decision is made and 0 is returned. Otherwise, if there are other fleets with
-     * a {@link Fleet#getOrdering() rank} different from that of <code>fleet</code>, we want to sort competitors with no fleet
-     * assignment to the "worse" end of the leaderboard, therefore returning 1. Otherwise, 0 is returned.
+     * Returns -1 exactly when the column contains a different fleet object that compares either
+     * less or greater than {@code fleet}; returns zero otherwise. Despite the historical name,
+     * it neither tests whether {@code fleet} is extreme nor distinguishes best from worst. The
+     * caller reverses the sign if the known fleet belongs to the second comparison argument.
+     * See {@link DefaultLeaderboardRankingRules#PROVISIONAL_FLEETS} for the complete decision contract.
      */
     private int extremeFleetComparison(final RaceColumn raceColumn, final Fleet fleet) {
         boolean greaterFleetExists = false;
@@ -433,4 +430,8 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
         return result;
     }
 
+    /** Returns an eagerly prepared net value without exposing the mutable cache to ranking rules. */
+    final Double getCachedNetPoints(final Competitor competitor, final RaceColumn column) {
+        return netPointsCache.get(new Pair<>(competitor, column));
+    }
 }

@@ -4,6 +4,7 @@ import java.io.Serializable;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.function.BiFunction;
@@ -135,6 +136,33 @@ public interface ScoringScheme extends Serializable {
     }
 
     ScoringSchemeType getType();
+
+    /**
+     * Resolves the ordered ranking policy for one comparator. Returning an empty Optional selects
+     * the historical callback sequence; this default preserves existing scheme implementations.
+     * Returning a policy explicitly opts into composed ranking and replaces those ranking callbacks
+     * with its rule sequence. Point assignment, penalties, validity, factors and discard preparation
+     * continue to use their existing providers.
+     * <p>
+     * A scheme can return a shared immutable policy or bind rule parameters to the captured
+     * leaderboard, selected columns and Series settings in {@code context}. Resolve the sequence
+     * once, without evaluating scores or dependent results. A flexible leaderboard has no Series.
+     * Existing event settings remain authoritative; a policy does not store another copy of them.
+     * <p>
+     * Implementations must preserve explicit subclass opt-in. For example, a LowPoint subclass may
+     * override a legacy callback while inheriting its preset identity. The ordinary implementations
+     * decline composition for such subclasses unless the subclass overrides this method itself.
+     * A preset enum value is not evidence that the scheme uses the ordinary ranking algorithms.
+     * Independent implementations may supply any {@link LeaderboardRankingRule} implementation
+     * through the public policy API; the calculation factory has no scheme-class catalogue.
+     *
+     * @param context construction-time configuration access, never the comparator's virtual leaderboard accessor
+     * @return a non-null Optional containing the complete policy, or empty to retain legacy callbacks
+     */
+    default Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+        return Optional.empty();
+    }
+
 
     /**
      * Usually, when all other sorting criteria end up in a tie, the last race sailed is used to decide, and from there

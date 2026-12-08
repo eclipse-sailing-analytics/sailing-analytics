@@ -1,5 +1,8 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
+import java.util.Arrays;
+import java.util.Optional;
+
 import java.util.concurrent.Callable;
 import java.util.function.Supplier;
 
@@ -8,6 +11,8 @@ import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.common.MaxPointsReason;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
+import com.sap.sailing.domain.leaderboard.RankingPolicy;
+import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.NumberOfCompetitorsInLeaderboardFetcher;
 import com.sap.sse.common.TimePoint;
 
@@ -22,6 +27,17 @@ import com.sap.sse.common.TimePoint;
  */
 public class LowPoint extends AbstractScoringSchemeImpl {
     private static final long serialVersionUID = -2767385186133743330L;
+    private static final Optional<RankingPolicy> RANKING_POLICY = Optional.of(new RankingPolicy(Arrays.asList(
+            DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
+            DefaultLeaderboardRankingRules.LATEST_MEDAL_STAGE,
+            DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
+            DefaultLeaderboardRankingRules.PARTICIPATION,
+            DefaultLeaderboardRankingRules.TOTAL_POINTS,
+            DefaultLeaderboardRankingRules.MEDAL_POINTS,
+            DefaultLeaderboardRankingRules.MEDAL_BEST_SCORES,
+            DefaultLeaderboardRankingRules.OVERALL_BEST_SCORES,
+            DefaultLeaderboardRankingRules.LAST_RACE,
+            DefaultLeaderboardRankingRules.STABLE_DISPLAY_ORDER)));
 
     public LowPoint() {
         super(/* higherIsBetter */ false);
@@ -95,7 +111,33 @@ public class LowPoint extends AbstractScoringSchemeImpl {
      */
     @Override
     public int compareByNumberOfRacesScored(final int competitor1NumberOfRacesScored, final int competitor2NumberOfRacesScored) {
-        return LeaderboardRankingRule.compareParticipation(competitor1NumberOfRacesScored, competitor2NumberOfRacesScored);
+        return DefaultLeaderboardRankingRules.compareParticipation(competitor1NumberOfRacesScored, competitor2NumberOfRacesScored);
     }
 
+
+    /**
+     * Supplies this preset's complete ordinary sequence, in exactly this order:
+     * <ol>
+     * <li>{@link DefaultLeaderboardRankingRules#AUTHORITATIVE_FLEETS}</li>
+     * <li>{@link DefaultLeaderboardRankingRules#LATEST_MEDAL_STAGE}</li>
+     * <li>{@link DefaultLeaderboardRankingRules#PROVISIONAL_FLEETS}</li>
+     * <li>{@link DefaultLeaderboardRankingRules#PARTICIPATION}</li>
+     * <li>{@link DefaultLeaderboardRankingRules#TOTAL_POINTS}</li>
+     * <li>{@link DefaultLeaderboardRankingRules#MEDAL_POINTS}</li>
+     * <li>{@link DefaultLeaderboardRankingRules#MEDAL_BEST_SCORES}</li>
+     * <li>{@link DefaultLeaderboardRankingRules#OVERALL_BEST_SCORES}</li>
+     * <li>{@link DefaultLeaderboardRankingRules#LAST_RACE}</li>
+     * <li>{@link DefaultLeaderboardRankingRules#STABLE_DISPLAY_ORDER}</li>
+     * </ol>
+     * Medal best scores precede overall best scores. Both scopes retain the already selected
+     * discard decisions, and the sequence preserves the historical ordinary-preset behavior.
+     * <p>
+     * Only an exact {@link LowPoint} instance opts in here. An unreviewed subclass retains legacy
+     * callbacks, even if it inherits this preset's name; it may explicitly override this method to
+     * provide its own composition. The shared policy contains stateless reusable rule instances.
+     */
+    @Override
+    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+        return getClass() == LowPoint.class ? RANKING_POLICY : Optional.empty();
+    }
 }

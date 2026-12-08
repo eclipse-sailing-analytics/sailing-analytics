@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiFunction;
@@ -45,7 +46,8 @@ import com.sap.sse.common.impl.MillisecondsTimePoint;
  * distinguish Medal A8.1, overall A8.1 and A8.2. Deterministic differential cases compare every ordered
  * competitor pair with a callback-based legacy calculation, using actual flexible/regatta leaderboards,
  * authoritative discard rules and explicitly supplied scores. The callback adapter reports the same
- * preset but cannot opt into composition, so it also exercises the concrete-class selection boundary.
+ * preset but explicitly declines composition, so it exercises the callback fallback independently
+ * of the ordinary scheme's policy provider.
  */
 class LowPointRankingCompositionTest extends LeaderboardScoringAndRankingTestBase {
     private static final TimePoint START = new MillisecondsTimePoint(/* millis */ 1000);
@@ -190,7 +192,8 @@ class LowPointRankingCompositionTest extends LeaderboardScoringAndRankingTestBas
             final BiFunction<Competitor, RaceColumn, Double> points) {
         final ScoringScheme scheme = leaderboard.getScoringScheme();
         final ScoringScheme callbacks = mock(ScoringScheme.class, (final InvocationOnMock invocation) ->
-                invocation.getMethod().invoke(scheme, invocation.getArguments()));
+                invocation.getMethod().getName().equals("getRankingPolicy") ? Optional.empty()
+                        : invocation.getMethod().invoke(scheme, invocation.getArguments()));
         for (final boolean nullScoresAreBetter : new boolean[] { false, true }) {
             final LeaderboardTotalRankComparator composed = new LeaderboardTotalRankComparator(leaderboard, AFTER, scheme,
                     nullScoresAreBetter, columns, points, /* cache */ null);

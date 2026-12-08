@@ -1,12 +1,17 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
 import java.util.Comparator;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
 
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
+import com.sap.sailing.domain.leaderboard.RankingPolicy;
+import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
@@ -22,13 +27,13 @@ import com.sap.sse.common.TimePoint;
  * {@link #create} selects the implementation once for each comparator:
  * <ul>
  * <li>{@link ComposedLeaderboardTotalRankCalculation} executes an ordered sequence of
- * {@link LeaderboardRankingRule ranking rules} for the concrete {@link LowPoint} and {@link LowPointA82Only}
- * presets. They share the calculation and differ in whether best-score tie breaking under the Racing Rules
- * of Sailing A8.1 is applied at the Medal and overall scopes.</li>
+ * {@link LeaderboardRankingRule ranking rules} supplied by
+ * {@link ScoringScheme#getRankingPolicy(RankingPolicyContext)}. Rules can be standard implementations
+ * or implementations from an independent bundle; the factory has no scheme-class catalogue.</li>
  * <li>{@link LegacyLeaderboardTotalRankCalculation} preserves the historical {@link ScoringScheme} callback
- * sequence for every other implementation. Selection deliberately tests the exact concrete class: a
- * subclass can override ranking behavior even when it reports the same preset name. Migrating such a
- * subclass therefore requires an explicit selection change and preservation of its specialized behavior.</li>
+ * sequence when the scheme supplies no composed policy. The ordinary {@link LowPoint} and
+ * {@link LowPointA82Only} providers explicitly opt in only their exact concrete classes, preserving
+ * subclass callbacks until a subclass supplies its own policy.</li>
  * </ul>
  * Both paths use {@link AbstractLeaderboardTotalRankCalculation} to prepare total points, net points and
  * the leaderboard's discard decisions eagerly. These caches belong to one comparator, its time point and
@@ -66,7 +71,7 @@ interface LeaderboardTotalRankCalculation extends Comparator<Competitor> {
      * @param timePoint
      *            scoring time used in preparation and subsequent comparison callbacks
      * @param scoringScheme
-     *            scheme whose concrete class selects the ranking path and whose callbacks adapt scoring behavior;
+     *            scheme whose policy provider selects the ranking path and whose callbacks adapt scoring behavior;
      *            does not replace the leaderboard's own scheme where its existing preparation requires it
      * @param nullScoresAreBetter
      *            missing-score ordering passed to the scheme's score comparisons
@@ -84,12 +89,13 @@ interface LeaderboardTotalRankCalculation extends Comparator<Competitor> {
             final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         final LeaderboardTotalRankCalculation result;
-        // Concrete-class opt-in protects specialized or externally supplied LowPoint overrides.
-        if (scoringScheme.getClass() == LowPoint.class || scoringScheme.getClass() == LowPointA82Only.class) {
+        final RankingPolicyContext policyContext = new RankingPolicyContext(leaderboard, raceColumnsToConsider,
+                timePoint, nullScoresAreBetter);
+        final Optional<RankingPolicy> policy = Objects.requireNonNull(scoringScheme.getRankingPolicy(policyContext),
+                "ScoringScheme.getRankingPolicy must return a non-null Optional");
+        if (policy.isPresent()) {
             result = new ComposedLeaderboardTotalRankCalculation(leaderboard, leaderboardAccessor, timePoint, scoringScheme,
-                    nullScoresAreBetter, raceColumnsToConsider, totalPointsSupplier, cache,
-                    scoringScheme.getClass() == LowPoint.class ? ComposedLeaderboardTotalRankCalculation.RankingPolicy.LOW_POINT
-                            : ComposedLeaderboardTotalRankCalculation.RankingPolicy.A82_ONLY);
+                    nullScoresAreBetter, raceColumnsToConsider, totalPointsSupplier, cache, policy.get(), policyContext);
         } else {
             result = new LegacyLeaderboardTotalRankCalculation(leaderboard, leaderboardAccessor, timePoint, scoringScheme,
                     nullScoresAreBetter, raceColumnsToConsider, totalPointsSupplier, cache);
