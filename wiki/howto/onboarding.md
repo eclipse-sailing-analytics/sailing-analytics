@@ -1,57 +1,10 @@
-# Onboarding — Eclipse Azimuth Sailing Analytics
+# Onboarding
 
-## Table of Contents
-
-- [Accounts](#accounts)
-  - [Git / GitHub](#git--github)
-  - [Issues](#issues)
-  - [Wiki](#wiki)
-  - [Jenkins](#jenkins)
-- [Installations](#installations)
-  - [1. Eclipse IDE](#1-eclipse-ide)
-  - [2. JDK 1.8 (Java SE 8)](#2-jdk-18-java-se-8)
-  - [3. Git](#3-git)
-  - [4. MongoDB](#4-mongodb)
-  - [5. RabbitMQ](#5-rabbitmq)
-  - [6. Forked GWT SDK](#6-forked-gwt-sdk)
-  - [7. Chrome or Firefox](#7-chrome-or-firefox)
-- [Git Repository Setup](#git-repository-setup)
-- [Tuning the Eclipse Installation](#tuning-the-eclipse-installation)
-  - [Plugin Installation](#plugin-installation)
-  - [Import Preferences](#import-preferences)
-  - [Required Settings](#required-settings)
-  - [Launch Configuration Variables](#launch-configuration-variables)
-- [Build and Run](#build-and-run)
-  - [1. Import Projects](#1-import-projects)
-  - [2. Set the Target Platform](#2-set-the-target-platform)
-  - [3. Clean Build](#3-clean-build)
-  - [4. One-Time SDM Warm-Up](#4-one-time-sdm-warm-up)
-  - [5. Run the Application](#5-run-the-application)
-  - [6. Open the AdminConsole](#6-open-the-adminconsole)
-  - [7. Load a Test Event](#7-load-a-test-event)
-  - [8. SAP JVM Profiler](#8-sap-jvm-profiler)
-  - [9. Debugging with Breakpoints](#9-debugging-with-breakpoints)
-- [Optional](#optional)
-  - [Other Useful Tools](#other-useful-tools)
-  - [Full Maven Build](#full-maven-build)
-  - [Android App Development](#android-app-development)
-  - [Tests Requiring API Secrets](#tests-requiring-api-secrets)
-- [Troubleshooting](#troubleshooting)
-  - [App Does Not Load After Starting](#app-does-not-load-after-starting)
-  - [Port Already in Use](#port-already-in-use)
-  - [Target Platform Reload Issues](#target-platform-reload-issues)
-  - [Java on ARM Based Mac Troubleshooting](#java-on-arm-based-mac-troubleshooting)
-  - [Git Line Ending Issues](#git-line-ending-issues)
-  - [Enable Missing Git Integration (IntelliJ / Android Studio)](#enable-missing-git-integration-intellij--android-studio)
-- [Committer Workflows](#committer-workflows)
-  - [Create a Jenkins Job](#create-a-jenkins-job)
-  - [Development Environment](#development-environment)
-  - [Hints for Eclipse Azimuth Sailing Analytics Committers](#hints-for-eclipse-azimuth-sailing-analytics-committers)
-- [Further Reading](#further-reading)
+[[_TOC_]]
 
 ---
 
-This document describes the development setup for a new team member. Work through it top to bottom.
+This document describes the development setup for a new team member.
 
 ---
 
@@ -63,38 +16,15 @@ The primary (upstream) repository is at [eclipse-sailing-analytics/sailing-analy
 
 - Clone using: `git@github.com:eclipse-sailing-analytics/sailing-analytics.git`
 - To gain write access, become a committer on the [Eclipse Azimuth Sailing Analytics project](https://projects.eclipse.org/projects/technology.sailing-analytics)
-- If you are an SAP employee, you also need to become a member of the [sailing-analytics-team](https://github.com/orgs/SAP/teams/sailing-analytics-team) in the SAP GitHub organization. For that you need to [link your Github user to the Github SAP organization](https://wiki.one.int.sap/wiki/spaces/ospodocs/pages/2228907903/Self-Service+for+Joining+an+SAP+GitHub+Organization). For this to work, your GitHub account must have your `@sap.com` email address assigned and verified
-- To receive developer announcements: on the repository page click **Watch ⇒ Custom ⇒ Discussions ⇒ Apply**
+- There is also a **downstream** repository at [SAP/sailing-analytics](https://github.com/SAP/sailing-analytics). It is not a GitHub fork in the technical sense, but it contains SAP-specific differences from upstream — mostly branding and naming. Use the downstream repo only when working on those SAP-specific changes; for everything else, use upstream.
+- To receive developer announcements on the [Discussions](https://github.com/eclipse-sailing-analytics/sailing-analytics/discussions) page: click **Watch ⇒ Custom ⇒ Discussions ⇒ Apply** on the repository page.
 
   <img src="/wiki/images/github/GitHubWatch.jpg" style="width: 50%"/>
   <img src="/wiki/images/github/GitHubSubscribe.jpg" style="width: 45%"/>
 
-- There is also a legacy git server at `ssh://trac@sapsailing.com/home/trac/git` — a shadow repository that still powers the wiki at [wiki.sapsailing.com](https://wiki.sapsailing.com). To request access, send your SSH public key to one of the project maintainers
-    - Use `ssh-keygen` to generate your key — do **not** use PuTTY (PuTTY keys don't work reliably on Linux)
-    - RSA or ED25519 format both work. Example: `ssh-keygen -t ed25519 -b 512 -C "your@email.com"`
-    - Use a non-empty passphrase
-    - To avoid re-entering the passphrase every time, set up an SSH agent — see the [GitHub guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)
-
-There is also a **downstream** repository at [SAP/sailing-analytics](https://github.com/SAP/sailing-analytics). It is not a GitHub fork in the technical sense, but it contains SAP-specific differences from upstream — mostly branding and naming. Use the downstream repo only when working on those SAP-specific changes; for everything else, use upstream.
-
-> **Important:** Never merge or push the downstream `main` branch into upstream — that would contaminate upstream with SAP specifics. Merging upstream `main` into downstream `main` is fine and should happen regularly, after carefully reviewing the upstream changes. Use the helper script described in [Hints for Eclipse Azimuth Sailing Analytics Committers](#hints-for-eclipse-azimuth-sailing-analytics-committers) to do this safely as a reviewable pull request.
-
 ### Issues
 
 - Use the upstream issue tracker at [eclipse-sailing-analytics/sailing-analytics/issues](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues) for all issues by default
-- Use [SAP/sailing-analytics/issues](https://github.com/SAP/sailing-analytics/issues) only for issues that specifically refer to the SAP downstream repository and are of no relevance to the upstream
-
-### Wiki
-
-- The wiki is Gollum-based and served from the `wiki/` folder in this repository. We have decided against migrating to GitHub's built-in Wiki pages for now.
-- To contribute wiki changes, either push changes to the `wiki/` folder on the `main` branch, or request a Gollum account to edit pages directly through [wiki.sapsailing.com](https://wiki.sapsailing.com). A Gollum account also lets you view non-public pages.
-- To request a Gollum account, send a request to Axel Uhl or Simon Marcel Pamies that includes the SHA1 hash of your desired password — generate one at [sha1-online.com](http://www.sha1-online.com/)
-- Once the GitHub repository is switched to public, anonymous read-only access will be enabled for all wiki pages
-
-### Jenkins
-
-- Request a Jenkins user from Axel Uhl or Simon Marcel Pamies
-- See [Create a Jenkins Job](#create-a-jenkins-job) for setting up a build job for your branch
 
 ---
 
@@ -107,11 +37,11 @@ Install **Eclipse IDE for Eclipse Committers, version "2026-09"**:
 - **Mac Apple Silicon:** download the **aarch64** build and use SDKMAN with Amazon Corretto 8 (see step 2 below) — SAPJVM 8 is not available for Apple Silicon
 - **Windows:** download the **x86_64** build
 
-### 2. JDK 1.8 (Java SE 8)
+### 2. Required Java Versions
 
 You need both **Java 8** and **Java 17**. Java 8 is the main runtime; Java 17 is required by the GWT SDM launch configurations and without it the SDM will fail to start.
 
-**Mac (Apple Silicon):**
+#### Mac (Apple Silicon)
 
 SAPJVM 8 is not available for Apple Silicon. Use Amazon Corretto 8 via [SDKMAN!](https://sdkman.io) instead.
 
@@ -139,7 +69,7 @@ SAPJVM 8 is not available for Apple Silicon. Use Amazon Corretto 8 via [SDKMAN!]
 
 - Restart your shell or run `source ~/.zshrc` to apply the changes
 
-**Windows:**
+#### Windows
 
 - Download **SAPJVM 8**: go to [tools.eu1.hana.ondemand.com/#cloud](https://tools.eu1.hana.ondemand.com/#cloud), scroll to **SAP JVM**, select Windows, extract the `.zip` to a location of your choice (e.g. `C:\Program Files\Java`)
 - Install **Java 17** separately
@@ -149,39 +79,7 @@ SAPJVM 8 is not available for Apple Silicon. Use Amazon Corretto 8 via [SDKMAN!]
     - `JAVA8_HOME` → path to your SAPJVM 8 folder (e.g. `C:\Program Files\Java\sapjvm_8`)
     - `JAVA17_HOME` → path to your Java 17 folder
 
-### 3. Git
-
-- **Mac:** Git is usually pre-installed. If not: `brew install git` or download from [git-scm.com](https://git-scm.com)
-- **Windows:** download [Git for Windows](https://git-for-windows.github.io)
-
-### 4. MongoDB
-
-Install **MongoDB Community Server 6.0 or higher** together with `mongosh`.
-
-**Mac:**
-```bash
-brew tap mongodb/brew
-brew install mongodb-community mongosh
-brew services start mongodb-community   # start it as a background service
-```
-
-**Windows:**
-- Download Community Edition from [mongodb.com](https://www.mongodb.com/) — the installer also offers to install `mongosh`, make sure to include it
-- Start MongoDB via the Windows Services panel or run `mongod` manually
-
-### 5. RabbitMQ
-
-**Mac:**
-```bash
-brew install rabbitmq
-brew services start rabbitmq
-```
-
-**Windows:**
-- Download from [rabbitmq.com](https://www.rabbitmq.com) — the installer will guide you through installing Erlang as well
-- If the latest version causes issues on SAP hardware (McAfee may block it), use version 3.6.8: [rabbitmq-server 3.6.8](https://github.com/rabbitmq/rabbitmq-server/releases/tag/rabbitmq_v3_6_8)
-
-### 6. Forked GWT SDK
+### 3. Forked GWT SDK
 
 We use a **custom fork of GWT 2.12.4** — do not use the official GWT releases.
 
@@ -193,9 +91,12 @@ We use a **custom fork of GWT 2.12.4** — do not use the official GWT releases.
 
 > The official GWT releases at [gwtproject.org](http://www.gwtproject.org/download.html) must not be used — they are missing changes from branch `bug5077` and [GWT pull request 9779](https://github.com/gwtproject/gwt/pull/9779).
 
-### 7. Chrome or Firefox
+### 4. Git
 
-Install **Chrome** or **Firefox**. **Safari does not work reliably with this project** — do not use it.
+- **Mac:** Git is usually pre-installed. If not: `brew install git` or download from [git-scm.com](https://git-scm.com)
+- **Windows:** download [Git for Windows](https://git-for-windows.github.io)
+
+Once installed, proceed to [Git Repository Setup](#git-repository-setup) to clone the repository and configure Git.
 
 ---
 
@@ -220,19 +121,6 @@ git config user.email your@email.com
 ```bash
 git config --system core.longpaths true
 ```
-
-Set up both remotes so you never accidentally mix the Eclipse upstream with the SAP downstream:
-```bash
-git remote add eclipse git@github.com:eclipse-sailing-analytics/sailing-analytics
-git remote add sap git@github.com:SAP/sailing-analytics
-git fetch eclipse && git fetch sap
-git checkout -b sap-main sap/main
-git checkout -b eclipse-main eclipse/main
-```
-
-Day-to-day development happens on `eclipse-main`. The `sap-main` branch is only for SAP-specific downstream changes.
-
-Committers synchronizing Eclipse upstream changes into the SAP downstream should also read [Hints for Eclipse Azimuth Sailing Analytics Committers](#hints-for-eclipse-azimuth-sailing-analytics-committers).
 
 ---
 
@@ -285,7 +173,7 @@ After restarting, open Preferences:
 
 Apply the following:
 
-- **GWT ⇒ GWT Settings ⇒ Add...** — select the GWT SDK folder you unpacked in step 6, give it a name, click **OK**, select it, **Apply and Close**
+- **GWT ⇒ GWT Settings ⇒ Add...** — select the GWT SDK folder you unpacked in step 3, give it a name, click **OK**, select it, **Apply and Close**
 - **GWT ⇒ Errors/Warnings** — set **"Missing SDK"** to **Ignore**
 - **Java ⇒ Installed JREs ⇒ Add... ⇒ Standard VM ⇒ Next** — click **Directory...**, select your Java 8 folder, **Finish**, select it, **Apply**
 - **Java ⇒ Installed JREs ⇒ Execution Environments** — select **JavaSE-1.8**, tick your Java 8 JRE, **Apply** (if not listed, open and close the preferences window once)
@@ -296,9 +184,9 @@ Apply the following:
 
 ### Launch Configuration Variables
 
-The preferences import already creates all the variables listed below with empty values. You just need to fill in the values for the ones you need. Open them via:
+> **Note:** You do not need any of these to run the app for the first time. Come back to this table when you start working on a specific feature and set only what you need.
 
-> **Note:** All these variables are optional for basic local development — the app runs fine without any of them. Only fill in the ones you actually need for a specific feature.
+The preferences import already creates all the variables listed below with empty values. You just need to fill in the values for the ones you need. Open them via:
 - **Mac:** **Eclipse ⇒ Settings ⇒ Run/Debug ⇒ String Substitution**
 - **Windows:** **Window ⇒ Preferences ⇒ Run/Debug ⇒ String Substitution**
 
@@ -306,16 +194,16 @@ The preferences import already creates all the variables listed below with empty
 
 | Variable | Purpose | Value |
 |---|---|---|
-| `GOOGLE_MAPS_AUTHENTICATION_PARAMS` | Google Maps API access | Use `key=AIzaSyD1Se4tIkt-wglccbco3S7twaHiG20hR9E` for local testing, or ask your team lead for the SAP key |
-| `GITHUB_TOKEN` | GitHub API access | Can be empty, or set to a personal access token (PAT) for GitHub API requests |
-| `YOUTUBE_API_KEY` | YouTube API access | Create your own at [console.cloud.google.com](https://console.cloud.google.com) |
-| `MANAGE2SAIL_ACCESS_TOKEN` | Manage2Sail results import | Ask your team lead |
-| `CHARGEBEE_SITE` + `CHARGEBEE_API_KEY` | ChargeBee payment testing | Use `sailytics-test` for site + test API key. Ask your team lead |
-| `CHARGEBEE_SITE_LIVE` + `CHARGEBEE_API_KEY_LIVE` | ChargeBee live — use with caution | Ask your team lead |
-| `POLAR_DATA_BEARER_TOKEN` | Polar data from sapsailing.com | Ask your team lead |
-| `WIND_ESTIMATION_MODEL_BEARER_TOKEN` | Wind estimation data | Ask your team lead |
-| `SAPSAILING_BEARER_TOKEN` | Wind estimation model training | Ask your team lead |
-| `ORC_API_KEY` | ORC public certificate tests | See [ORC API key setup](#tests-requiring-api-secrets) below |
+| `GOOGLE_MAPS_AUTHENTICATION_PARAMS` | Shows real map tiles in the app — without it, maps show as gray areas, but the app works fine. | Use `key=AIzaSyD1Se4tIkt-wglccbco3S7twaHiG20hR9E` for local testing, [generate your own key](https://developers.google.com/maps/documentation/javascript/get-api-key), or ask your team lead for the key |
+| `GITHUB_TOKEN` | Requesting application releases from GitHub — can be empty for most development work. | Can be empty, or set to a personal access token (PAT) |
+| `YOUTUBE_API_KEY` | YouTube video integration — only needed when working on YouTube-related features. | Create your own at [console.cloud.google.com](https://console.cloud.google.com) |
+| `MANAGE2SAIL_ACCESS_TOKEN` | Importing official race results from Manage2Sail — only needed when testing result imports. | Ask your team lead |
+| `CHARGEBEE_SITE` + `CHARGEBEE_API_KEY` | Payment and subscription features — only needed when testing ChargeBee integration. | Use `sailytics-test` + test API key. Ask your team lead |
+| `CHARGEBEE_SITE_LIVE` + `CHARGEBEE_API_KEY_LIVE` | Live ChargeBee payment system — avoid unless explicitly testing production payments. | Ask your team lead |
+| `POLAR_DATA_BEARER_TOKEN` | Fetching polar performance data from sapsailing.com — only needed when working on polar data features. | Ask your team lead |
+| `WIND_ESTIMATION_MODEL_BEARER_TOKEN` | Fetching wind estimation data from sapsailing.com — only needed when working on wind estimation. | Ask your team lead |
+| `SAPSAILING_BEARER_TOKEN` | Training wind estimation models (e.g. `SimpleModelsTrainingPart1.launch`) — only needed when running model training. | Ask your team lead |
+| `ORC_API_KEY` | Running ORC public certificate tests locally — without it these tests fail intentionally. | See [ORC API key setup](#tests-requiring-api-secrets) |
 
 **Android SDK variable** (only if working on mobile apps):
 - **Java ⇒ Build Path ⇒ Classpath Variables** — create `ANDROID_HOME` pointing to your Android SDK location (e.g. `C:\Users\<user>\AppData\Local\Android\Sdk` or `/usr/local/android-sdk-linux`)
@@ -323,6 +211,27 @@ The preferences import already creates all the variables listed below with empty
 ---
 
 ## Build and Run
+
+### Prerequisites
+
+Install the following before running the application locally.
+
+**MongoDB** — Install MongoDB Community Server 6.0 or higher together with `mongosh`.
+
+**Mac:**
+```bash
+brew tap mongodb/brew
+brew install mongodb-community mongosh
+brew services start mongodb-community   # start it as a background service
+```
+
+**Windows:**
+- Download Community Edition from [mongodb.com](https://www.mongodb.com/) — the installer also offers to install `mongosh`, make sure to include it
+- Start MongoDB via the Windows Services panel or run `mongod` manually
+
+**RabbitMQ** — only needed for replication features. See [Replication Setup](#replication-setup).
+
+**Chrome or Firefox** — Install **Chrome** or **Firefox** to run the application in the browser. **Safari does not work reliably with this project** — do not use it.
 
 ### 1. Import Projects
 
@@ -358,7 +267,7 @@ Find these in the **debug dropdown** (the arrow next to the bug icon 🐛 in the
 
 ### 5. Run the Application
 
-Make sure MongoDB and RabbitMQ are running, then:
+Make sure MongoDB is running, then:
 
 1. Run **GWT Sailing SDM** from the debug dropdown — leave it running
    - Wait for `Code server started in X s` in the Console
@@ -383,11 +292,7 @@ Make sure MongoDB and RabbitMQ are running, then:
 
 For more test events see [bug#6170](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues/6170).
 
-### 8. SAP JVM Profiler
-
-If you installed SAPJVM and the SAP JVM Profiler plugin (included via the p2f file), you can open the profiling perspective: **Window ⇒ Perspective ⇒ Open Perspective ⇒ Profiling**.
-
-### 9. Debugging with Breakpoints
+### 8. Debugging with Breakpoints
 
 To use breakpoints, do **not** click the URLs in the Development Mode tab directly. Instead:
 - Open **Run ⇒ Debug Configurations...**
@@ -399,7 +304,27 @@ This is necessary because SDBG (the GWT debugger) only works with Chrome. See [G
 
 ---
 
+## Replication Setup
+
+RabbitMQ is the message broker used by the replication bundle (`com.sap.sse.replication`) to stream data changes between server instances — for example, synchronizing race data across multiple running servers. Only needed if you are working on or testing replication features. A single local server instance does not need it.
+
+**Mac:**
+```bash
+brew install rabbitmq
+brew services start rabbitmq
+```
+
+**Windows:**
+- Download from [rabbitmq.com](https://www.rabbitmq.com) — the installer will guide you through installing Erlang as well
+- If the latest version causes issues on SAP hardware (McAfee may block it), use version 3.6.8: [rabbitmq-server 3.6.8](https://github.com/rabbitmq/rabbitmq-server/releases/tag/rabbitmq_v3_6_8)
+
+---
+
 ## Optional
+
+### SAP JVM Profiler
+
+Only needed if you want to profile the application. If you installed SAPJVM and the SAP JVM Profiler plugin (included via the p2f file), you can open the profiling perspective: **Window ⇒ Perspective ⇒ Open Perspective ⇒ Profiling**.
 
 ### Other Useful Tools
 
@@ -412,6 +337,41 @@ This is necessary because SDBG (the GWT debugger) only works with Chrome. See [G
   [Cygwin](http://www.cygwin.com/) or [Git Bash](https://git-scm.com/downloads) are useful on Windows for running Bash scripts. Note that newer versions of Cygwin may have a different home folder than your Windows home folder — see [this thread](https://stackoverflow.com/questions/1494658/how-can-i-change-my-cygwin-home-folder-after-installation) if you run into issues.
 
   Mac has a built-in terminal that handles all Bash scripts — no extra tool needed.
+
+### Selenium UI Tests
+
+Only needed if you want to run automated browser UI tests locally. This requires a special setup including chromedriver or geckodriver. See [UI Tests with Selenium](https://wiki.sapsailing.com/wiki/howto/development/selenium-ui-tests) for full setup instructions.
+
+### Android App Development
+
+Only needed if you are working on the mobile companion apps in `mobile/`.
+
+The Android apps can be built with Android Studio, IntelliJ IDEA, or the Gradle command line. Android Studio is built on top of IntelliJ IDEA so either works.
+
+1. On the Welcome Screen choose **Import Project (Eclipse, ADT, Gradle, etc.)**
+2. Navigate to the project root and select `build.gradle` (all modules are defined in `settings.gradle`)
+   - It will download all necessary Gradle runtime files
+   - You will see floating messages at the top right:
+     - Ignore "non-managed pom.xml file..." messages
+     - Choose **"add root"** from the "Unregistered VCS root detected" message (you can do this later if you missed it)
+3. Set up the Android SDK: **Tools ⇒ Android ⇒ SDK Manager** and install:
+   - From **Tools** (be careful not to update existing tools unintentionally):
+     - Android SDK Tools
+     - Android SDK Platform-tools
+     - Android SDK Build-tools 22.0.1
+   - Everything under **Android 5.1.1 (API 22)**
+     - System Images are optional — only needed for emulators, which can't be fully used anyway due to missing Google Play Services
+   - From **Extras:**
+     - Android Support Repository
+     - Google Repository
+     - Google USB Driver (Windows only)
+4. To view all modules: in the **Project** panel on the left (labelled **"1: Project"**) switch the view from **Android** to **Project**
+5. Use the dropdown at the top to switch between mobile projects and launch using the buttons next to it:
+   - **Run** — starts the app on a real device or emulator
+   - **Debug** — starts the app with an attached debugger
+   - **Attach Debugger** — useful if the app is already running and you want to start debugging against the sources
+
+> Make sure `git` is in your system PATH — otherwise the Gradle build will fail.
 
 ### Full Maven Build
 
@@ -434,7 +394,7 @@ Only needed if you want to build a full release or work with the Maven build sys
 
 - **Ant**
 
-  Ant is a build tool used to compile and package Java projects. In this project it is only needed if you want to modify and rebuild the custom GWT fork from source — something most developers never need to do since the pre-built release is already available on GitHub (see step 6 in Installations).
+  Ant is a build tool used to compile and package Java projects. In this project it is only needed if you want to modify and rebuild the custom GWT fork from source — something most developers never need to do since the pre-built release is already available on GitHub (see step 3 in Installations).
 
   - **Mac:** `brew install ant`
   - **Windows:** see [ant.apache.org/manual/install.html](https://ant.apache.org/manual/install.html) and add to PATH
@@ -478,37 +438,6 @@ Only needed if you want to build a full release or work with the Maven build sys
   </dependency>
   ```
 
-### Android App Development
-
-Only needed if you are working on the mobile companion apps in `mobile/`.
-
-The Android apps can be built with Android Studio, IntelliJ IDEA, or the Gradle command line. Android Studio is built on top of IntelliJ IDEA so either works.
-
-1. On the Welcome Screen choose **Import Project (Eclipse, ADT, Gradle, etc.)**
-2. Navigate to the project root and select `build.gradle` (all modules are defined in `settings.gradle`)
-   - It will download all necessary Gradle runtime files
-   - You will see floating messages at the top right:
-     - Ignore "non-managed pom.xml file..." messages
-     - Choose **"add root"** from the "Unregistered VCS root detected" message (you can do this later if you missed it)
-3. Set up the Android SDK: **Tools ⇒ Android ⇒ SDK Manager** and install:
-   - From **Tools** (be careful not to update existing tools unintentionally):
-     - Android SDK Tools
-     - Android SDK Platform-tools
-     - Android SDK Build-tools 22.0.1
-   - Everything under **Android 5.1.1 (API 22)**
-     - System Images are optional — only needed for emulators, which can't be fully used anyway due to missing Google Play Services
-   - From **Extras:**
-     - Android Support Repository
-     - Google Repository
-     - Google USB Driver (Windows only)
-4. To view all modules: in the **Project** panel on the left (labelled **"1: Project"**) switch the view from **Android** to **Project**
-5. Use the dropdown at the top to switch between mobile projects and launch using the buttons next to it:
-   - **Run** — starts the app on a real device or emulator
-   - **Debug** — starts the app with an attached debugger
-   - **Attach Debugger** — useful if the app is already running and you want to start debugging against the sources
-
-> Make sure `git` is in your system PATH — otherwise the Gradle build will fail.
-
 ### Tests Requiring API Secrets
 
 Only needed if you want to run tests that require external API keys.
@@ -530,6 +459,15 @@ Only needed if you want to run tests that require external API keys.
   Alternatively, ask your team lead for a shared key.
 
   Add `ORC_API_KEY` as an Eclipse variable (Run/Debug ⇒ String Substitution) and reference it as an environment variable in the test launch configuration. The adapter reads from the `ORC_API_KEY` environment variable and calls `https://sas.orc.org/api/{key}/`. See the [API documentation](https://sas.orc.org/api-docs.php) for details.
+
+### Wiki Contributions
+
+Only needed if you want to contribute to or edit the project wiki.
+
+- The wiki is Gollum-based and served from the `wiki/` folder in this repository.
+- To contribute wiki changes, either push changes to the `wiki/` folder on the `main` branch, or request a Gollum account to edit pages directly through [wiki.sapsailing.com](https://wiki.sapsailing.com). A Gollum account also lets you view non-public pages.
+- To request a Gollum account, send a request to Axel Uhl or Simon Marcel Pamies that includes the SHA1 hash of your desired password — generate one at [sha1-online.com](http://www.sha1-online.com/)
+- Anonymous read-only access is enabled for all public wiki pages.
 
 ---
 
@@ -619,8 +557,6 @@ git checkout HEAD path/to/file
 ---
 
 ## Committer Workflows
-
-> **This section is only relevant for committers** — developers who have write access to both the upstream (eclipse-sailing-analytics) and downstream (SAP) repositories. If you are a new developer just getting started, skip this entire section.
 
 ### Create a Jenkins Job
 

@@ -29,6 +29,15 @@ Everything else should follow the pattern
 
 Be eager to equip your features and functions with tests. There should be enough examples to learn from. For UI testing, use Selenium (see the ``java/com.sap.sailing.selenium.test`` project).
 
+### Legacy Git Server Access
+
+The legacy git server at `ssh://trac@sapsailing.com/home/trac/git` mirrors the downstream `main` branch and powers the wiki at [wiki.sapsailing.com](https://wiki.sapsailing.com). Access is only needed if you want to edit wiki pages directly through wiki.sapsailing.com. To request access, send your SSH public key to one of the project maintainers.
+
+- Use `ssh-keygen` to generate your key — do **not** use PuTTY (PuTTY keys don't work reliably on Linux)
+- RSA or ED25519 format both work. Example: `ssh-keygen -t ed25519 -b 512 -C "your@email.com"`
+- Use a non-empty passphrase
+- To avoid re-entering the passphrase every time, set up an SSH agent — see the [GitHub guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)
+
 ### Exceptionally Building Without Running Tests, More/Fewer CPUs, and With Release
 Ideally, the build should be run including the test cases. However, for exceptional cases you can trigger a build using the ``release`` workflow in Github Actions manually on the SAP downstream repo and can choose to ignore tests, change the number of CPUs to use for the build, and run the build with an OSGi target platform built according to the specifications of the branch you're building from.
 
