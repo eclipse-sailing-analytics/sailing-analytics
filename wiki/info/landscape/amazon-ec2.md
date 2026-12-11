@@ -1375,6 +1375,30 @@ The script ``java/target/compareServers`` helps comparing server content after m
 
 Should you want to compare servers of which you know they have different sets of leaderboard groups, start with ``compareServers -elv`` and then manually adjust the ``leaderboardgroups.new.sed`` and ``leaderboardgroups.old.sed`` files according to your needs, then continue with the ``-cel`` switches to restrict comparisons to what you left in the ``leaderboardgroups.*.sed`` files.
 
+## Troubleshooting
+
+### AWS CLI Hangs in eu-west-2
+
+**Problem:** `aws ec2 describe-tags` (or other AWS CLI commands) hangs indefinitely on a new instance in eu-west-2, even with outbound connections fully permitted in the instance's security group.
+
+**Root cause:** The VPC in eu-west-2 has a VPC Endpoint for `com.amazonaws.eu-west-2.ec2`, which routes EC2 API calls through the private network instead of the public internet. That VPC Endpoint has a security group attached to it — by default only allowing inbound traffic from the default security group or the "Java Application with Reverse Proxy" security group. A new instance with neither of those security groups attached cannot reach the VPC Endpoint, so its CLI calls are silently dropped.
+
+To debug, run with verbose output:
+```bash
+aws --debug ec2 describe-tags
+```
+You will see the CLI hang on a request to `ec2.eu-west-2.amazonaws.com`. Running `dig -t any ec2.eu-west-2.amazonaws.com` shows the IPs of each availability zone — `curl -v ec2.eu-west-2.amazonaws.com` will hang on the IP in the same AZ as the instance.
+
+**Fix:** Attach the **"Java Application with Reverse Proxy"** security group to the instance. This allows the instance's traffic through the VPC Endpoint's inbound rules.
+
+### ALB Health Check Fails with 403
+
+**Problem:** A load balancer (ALB) target group health check fails — the instance is marked unhealthy despite the server being up. Health check logs show HTTP 403 responses.
+
+**Root cause:** Apache is running but `/var/www/html` is empty. Apache serves its default test page in this case, which returns HTTP 403 — not 200. The ALB health checker sees 403, treats it as a failure, and marks the instance unhealthy.
+
+**Fix:** Add an empty `index.html` to `/var/www/html`. Apache will find it, return 200, and the health check will pass.
+
 ## Glossary
 
 <table>
