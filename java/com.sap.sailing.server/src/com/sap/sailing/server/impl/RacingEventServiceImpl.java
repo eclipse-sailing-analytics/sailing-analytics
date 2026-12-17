@@ -138,6 +138,8 @@ import com.sap.sailing.domain.base.impl.RegattaImpl;
 import com.sap.sailing.domain.base.impl.RemoteSailingServerReferenceImpl;
 import com.sap.sailing.domain.base.impl.TeamImpl;
 import com.sap.sailing.domain.common.BoatClassMasterdata;
+import com.sap.sailing.domain.common.CompetitorAppLink;
+import com.sap.sailing.domain.common.CompetitorAppLinksConfiguration;
 import com.sap.sailing.domain.common.CompetitorDescriptor;
 import com.sap.sailing.domain.common.CompetitorRegistrationType;
 import com.sap.sailing.domain.common.ConflictObjectType;
@@ -313,6 +315,7 @@ import com.sap.sailing.server.operationaltransformation.RemoveLeaderboardGroupFr
 import com.sap.sailing.server.operationaltransformation.RemoveMediaTrackOperation;
 import com.sap.sailing.server.operationaltransformation.RemoveWindFix;
 import com.sap.sailing.server.operationaltransformation.RenameEvent;
+import com.sap.sailing.server.operationaltransformation.SetCompetitorAppLinks;
 import com.sap.sailing.server.operationaltransformation.SetDataImportDeleteProgressFromMapTimer;
 import com.sap.sailing.server.operationaltransformation.TrackRegatta;
 import com.sap.sailing.server.operationaltransformation.UpdateBoat;
@@ -592,6 +595,23 @@ Replicator {
     private final ClassLoaderRegistry masterDataClassLoaders = ClassLoaderRegistry.createInstance();
 
     private SailingServerConfiguration sailingServerConfiguration;
+
+    /**
+     * Held while {@link #competitorAppLinksConfiguration} is replaced, including storing the change in the database and
+     * handing it to the replication. This way, when two changes are made at the same time, memory, database and
+     * replicas all end up with the same one of them. Threads that only read {@link #competitorAppLinksConfiguration}
+     * don't need this lock. It does not order two changes made at the same time on a replica: like all operations,
+     * they are sent to the master only after they have been applied on the replica.
+     * <p>
+     * While holding this lock, no other lock may be acquired except those used by the database driver and by
+     * {@link #replicate(OperationWithResult)}.
+     */
+    private final Object competitorAppLinksLock = new Object();
+
+    /**
+     * An immutable object, replaced as a whole under {@link #competitorAppLinksLock}
+     */
+    private volatile CompetitorAppLinksConfiguration competitorAppLinksConfiguration;
 
     private final TrackedRegattaListenerManager trackedRegattaListener;
 
@@ -974,6 +994,8 @@ Replicator {
         this.serviceFinderFactory = serviceFinderFactory;
         this.trackedRegattaListener = trackedRegattaListener == null ? EmptyTrackedRegattaListener.INSTANCE : trackedRegattaListener;
         sailingServerConfiguration = domainObjectFactory.loadServerConfiguration();
+        competitorAppLinksConfiguration = new CompetitorAppLinksConfiguration(
+                domainObjectFactory.loadCompetitorAppLinks(), /* defaultLinks */ Collections.emptyList());
         final Iterable<Pair<Event, Boolean>> loadedEventsWithRequireStoreFlag = loadStoredEvents();
         loadStoredRegattas();
         loadRaceIDToRegattaAssociations();
@@ -1252,6 +1274,7 @@ Replicator {
         getRegattaLogStore().clear();
         anniversaryRaceDeterminator.clear();
         raceChangeObserverForAnniversaryDetection.clear();
+        setCompetitorAppLinks(/* competitorAppLinksOrNull */ null);
     }
 
     @Override
@@ -1843,6 +1866,34 @@ Replicator {
     public void updateServerConfiguration(SailingServerConfiguration serverConfiguration) {
         this.sailingServerConfiguration = serverConfiguration;
         mongoObjectFactory.storeServerConfiguration(serverConfiguration);
+    }
+
+    @Override
+    public CompetitorAppLinksConfiguration getCompetitorAppLinksConfiguration() {
+        return competitorAppLinksConfiguration;
+    }
+
+    @Override
+    public void setCompetitorAppLinks(final Iterable<CompetitorAppLink> competitorAppLinksOrNull) {
+        synchronized (competitorAppLinksLock) {
+            final CompetitorAppLinksConfiguration newConfiguration = new CompetitorAppLinksConfiguration(
+                    competitorAppLinksOrNull, competitorAppLinksConfiguration.getDefaultLinks());
+            mongoObjectFactory.storeCompetitorAppLinks(newConfiguration.getOwnLinksOrNull());
+            competitorAppLinksConfiguration = newConfiguration;
+            replicate(new SetCompetitorAppLinks(newConfiguration.getOwnLinksOrNull()));
+        }
+    }
+
+    /**
+     * Sets the links to use as long as this server has no {@link CompetitorAppLinksConfiguration#getOwnLinksOrNull()
+     * own links}. They are neither stored in the database nor replicated. Therefore, call this method before this
+     * service is registered with the OSGi registry, so that replicas receive the links with their initial load.
+     */
+    void setDefaultCompetitorAppLinks(final Iterable<CompetitorAppLink> defaultCompetitorAppLinks) {
+        synchronized (competitorAppLinksLock) {
+            competitorAppLinksConfiguration = new CompetitorAppLinksConfiguration(
+                    competitorAppLinksConfiguration.getOwnLinksOrNull(), defaultCompetitorAppLinks);
+        }
     }
 
     @Override
@@ -3824,6 +3875,8 @@ Replicator {
         logoutput.append("Serialized " + remoteServerReferences.size() + " remote sailing server references\n");
         logger.info("Serializing server configuration (e.g., \"local server\" state)...");
         oos.writeObject(sailingServerConfiguration);
+        logger.info("Serializing links to apps offered to competitors...");
+        oos.writeObject(competitorAppLinksConfiguration);
         logger.info(logoutput.toString());
     }
 
@@ -3950,6 +4003,13 @@ Replicator {
         }
         logger.info("Reading sailing server configuration (e.g., \"local server\" state)...");
         this.sailingServerConfiguration = (SailingServerConfiguration) ois.readObject();
+        logger.info("Reading links to apps offered to competitors...");
+        // read before acquiring the lock because the stream may have to wait for data from the network
+        final CompetitorAppLinksConfiguration receivedCompetitorAppLinksConfiguration = (CompetitorAppLinksConfiguration) ois
+                .readObject();
+        synchronized (competitorAppLinksLock) {
+            competitorAppLinksConfiguration = receivedCompetitorAppLinksConfiguration;
+        }
         // make sure to initialize listeners correctly
         for (Regatta regatta : regattasByName.values()) {
             RegattaImpl regattaImpl = (RegattaImpl) regatta;

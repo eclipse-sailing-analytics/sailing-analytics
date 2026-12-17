@@ -53,6 +53,8 @@ import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.base.configuration.DeviceConfiguration;
 import com.sap.sailing.domain.base.configuration.RegattaConfiguration;
 import com.sap.sailing.domain.base.impl.DynamicCompetitorWithBoat;
+import com.sap.sailing.domain.common.CompetitorAppLink;
+import com.sap.sailing.domain.common.CompetitorAppLinksConfiguration;
 import com.sap.sailing.domain.common.CompetitorDescriptor;
 import com.sap.sailing.domain.common.CompetitorRegistrationType;
 import com.sap.sailing.domain.common.DataImportProgress;
@@ -826,6 +828,27 @@ public interface RacingEventService extends TrackedRegattaRegistry, RegattaFetch
     
     void updateServerConfiguration(SailingServerConfiguration serverConfiguration);
     
+    /**
+     * Tells which apps this server offers to competitors in addition to Sail Insight when inviting them to track with
+     * their smartphone. Use {@link CompetitorAppLinksConfiguration#getEffectiveLinks()} to find out which apps to
+     * offer.
+     * 
+     * @return an unmodifiable snapshot, never {@code null}
+     */
+    CompetitorAppLinksConfiguration getCompetitorAppLinksConfiguration();
+
+    /**
+     * Replaces this server's {@link CompetitorAppLinksConfiguration#getOwnLinksOrNull() own links} to apps that are
+     * offered to competitors in addition to Sail Insight. The change is stored in the database and replicated. The
+     * default links, as provided by this server's environment, are not affected.
+     * <p>
+     * This method does not check the links; see {@link CompetitorAppLinksConfiguration#getProblems(Iterable)}.
+     * 
+     * @param competitorAppLinksOrNull
+     *            an empty list if this server shall offer no other app; {@code null} if it shall use the default links
+     */
+    void setCompetitorAppLinks(Iterable<CompetitorAppLink> competitorAppLinksOrNull);
+
     /**
      * References to remote servers may be dead or alive. This is internally determined by regularly polling those
      * servers for their events list. If the events list cannot be successfully retrieved, the server is considered "dead."
