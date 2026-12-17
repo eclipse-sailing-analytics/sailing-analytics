@@ -1383,7 +1383,7 @@ Should you want to compare servers of which you know they have different sets of
 
 **Root cause:** The VPC in eu-west-2 has a VPC Endpoint for `com.amazonaws.eu-west-2.ec2`, which routes EC2 API calls through the private network instead of the public internet. That VPC Endpoint has a security group attached to it — by default only allowing inbound traffic from the default security group or the "Java Application with Reverse Proxy" security group. A new instance with neither of those security groups attached cannot reach the VPC Endpoint, so its CLI calls are silently dropped.
 
-To debug, run with verbose output:
+To debug, run with verbose output (you may need to run `aws configure` first if credentials are not yet set up):
 ```bash
 aws --debug ec2 describe-tags
 ```
