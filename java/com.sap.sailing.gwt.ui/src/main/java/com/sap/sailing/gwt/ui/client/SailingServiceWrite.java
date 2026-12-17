@@ -17,6 +17,8 @@ import com.sap.sailing.domain.abstractlog.race.RaceLog;
 import com.sap.sailing.domain.abstractlog.race.RaceLogTagEvent;
 import com.sap.sailing.domain.abstractlog.race.tracking.RaceLogDenoteForTrackingEvent;
 import com.sap.sailing.domain.base.RaceColumn;
+import com.sap.sailing.domain.common.CompetitorAppLink;
+import com.sap.sailing.domain.common.CompetitorAppLinksConfiguration;
 import com.sap.sailing.domain.common.CompetitorDescriptor;
 import com.sap.sailing.domain.common.CompetitorRegistrationType;
 import com.sap.sailing.domain.common.DataImportProgress;
@@ -737,6 +739,20 @@ public interface SailingServiceWrite extends FileStorageManagementGwtService, Sa
             throws UnauthorizedException, DoesNotHaveRegattaLogException, TransformationException, NotFoundException;
 
     void updateServerConfiguration(ServerConfigurationDTO serverConfiguration) throws UnauthorizedException;
+
+    /**
+     * Replaces this server's own list of apps that are offered to competitors in addition to Sail Insight. Requires the
+     * permission {@code SERVER:CONFIGURE_COMPETITOR_APP_LINKS}.
+     * 
+     * @param competitorAppLinksOrNull
+     *            an empty list if this server shall offer no other app; {@code null} if it shall use the
+     *            {@link CompetitorAppLinksConfiguration#getDefaultLinks() default links}
+     * @throws IllegalArgumentException
+     *             if there are {@link CompetitorAppLinksConfiguration#getProblems(Iterable) problems} with the links;
+     *             nothing is changed in this case
+     */
+    void setCompetitorAppLinks(ArrayList<CompetitorAppLink> competitorAppLinksOrNull)
+            throws UnauthorizedException, IllegalArgumentException;
 
     void deleteYellowBrickConfigurations(Collection<YellowBrickConfigurationWithSecurityDTO> singletonList);
 

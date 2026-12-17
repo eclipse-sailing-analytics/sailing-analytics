@@ -3,6 +3,7 @@ package com.sap.sailing.selenium.test.adminconsole.smartphonetracking;
 import java.time.Duration;
 import java.util.regex.Pattern;
 
+import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -16,6 +17,7 @@ import com.sap.sailing.selenium.core.FindBy;
 import com.sap.sailing.selenium.pages.adminconsole.tracking.TrackedRacesBoatTablePO;
 import com.sap.sailing.selenium.pages.adminconsole.tracking.TrackedRacesCompetitorTablePO;
 import com.sap.sailing.selenium.pages.common.DataEntryDialogPO;
+import com.sap.sailing.selenium.pages.gwt.ListBoxPO;
 
 public class AddDeviceMappingsDialogPO extends DataEntryDialogPO {
     
@@ -23,6 +25,9 @@ public class AddDeviceMappingsDialogPO extends DataEntryDialogPO {
 
     @FindBy(how = BySeleniumId.class, using = "QRIdentifierURL")
     private WebElement qrCodeUrl;
+
+    @FindBy(how = BySeleniumId.class, using = "CompetitorAppListBox")
+    private WebElement competitorAppListBox;
     
     public AddDeviceMappingsDialogPO(WebDriver driver, WebElement element) {
         super(driver, element);
@@ -44,5 +49,14 @@ public class AddDeviceMappingsDialogPO extends DataEntryDialogPO {
         waitUntil(webDriver -> Pattern.compile(matcherPattern).matcher(qrCodeUrl.getText()).matches());
         return qrCodeUrl.getText();
     }    
+
+    /**
+     * Selects the app for which the link is shown, after waiting until the dialog has received the app.
+     */
+    public void selectApp(final String name) {
+        waitUntil(() -> competitorAppListBox.findElements(By.tagName("option")).stream()
+                .anyMatch((final WebElement option) -> name.equals(option.getText())));
+        ListBoxPO.create(driver, competitorAppListBox).selectOptionByLabel(name);
+    }
     
 }

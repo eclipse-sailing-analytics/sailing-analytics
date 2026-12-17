@@ -16,6 +16,7 @@ import com.google.gwt.user.client.ui.TextBox;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import com.google.gwt.user.client.ui.Widget;
 import com.sap.sailing.domain.common.BranchIOConstants;
+import com.sap.sailing.domain.common.CompetitorAppLink;
 import com.sap.sailing.domain.common.MailInvitationType;
 import com.sap.sailing.domain.common.dto.BoatDTO;
 import com.sap.sailing.domain.common.dto.CompetitorDTO;
@@ -49,6 +50,7 @@ public class RegattaLogAddDeviceMappingDialog extends DataEntryDialogWithDateTim
     protected final ListBox deviceType;
     protected final TextBox deviceId;
     protected final DeviceMappingQRCodeWidget qrWidget;
+    private final CompetitorAppSelectionPanel competitorAppSelectionPanel;
     protected final StringMessages stringMessages;
     protected MappableToDevice selectedItem;
     protected final ItemToMapToDeviceSelectionPanel itemSelectionPanel;
@@ -124,6 +126,7 @@ public class RegattaLogAddDeviceMappingDialog extends DataEntryDialogWithDateTim
                     @Override
                     public void onSelectionChange(MarkDTO mark) {
                         selectedItem = mark;
+                        competitorAppSelectionPanel.setApplicable(false);
                         qrWidget.setMappedItem(DeviceMappingConstants.URL_MARK_ID_AS_STRING, mark.getIdAsString());
                         validateAndUpdate();
                     }
@@ -131,6 +134,7 @@ public class RegattaLogAddDeviceMappingDialog extends DataEntryDialogWithDateTim
                     @Override
                     public void onSelectionChange(CompetitorDTO competitor) {
                         selectedItem = competitor;
+                        competitorAppSelectionPanel.setApplicable(true);
                         qrWidget.setMappedItem(DeviceMappingConstants.URL_COMPETITOR_ID_AS_STRING,
                                 competitor.getIdAsString());
                         validateAndUpdate();
@@ -139,6 +143,7 @@ public class RegattaLogAddDeviceMappingDialog extends DataEntryDialogWithDateTim
                     @Override
                     public void onSelectionChange(BoatDTO boat) {
                         selectedItem = boat;
+                        competitorAppSelectionPanel.setApplicable(true);
                         qrWidget.setMappedItem(DeviceMappingConstants.URL_BOAT_ID_AS_STRING,
                                 boat.getIdAsString());
                         validateAndUpdate();
@@ -149,6 +154,8 @@ public class RegattaLogAddDeviceMappingDialog extends DataEntryDialogWithDateTim
             from.setValue(mapping.from);
             to.setValue(mapping.to);
         }
+        competitorAppSelectionPanel = new CompetitorAppSelectionPanel(sailingServiceWrite, stringMessages,
+                /* appFilter */ app -> true, this::generateQRCode);
         qrWidget = setupQRCodeWidget(mailInvitationType);
         qrWidget.generateQRCode();
         this.leaderboardName = leaderboardName;
@@ -197,6 +204,7 @@ public class RegattaLogAddDeviceMappingDialog extends DataEntryDialogWithDateTim
         Label explanation = new Label(stringMessages.deviceMappingQrCodeExplanation());
         explanation.setWidth("400px");
         qrContentPanel.add(explanation);
+        qrContentPanel.add(competitorAppSelectionPanel);
         qrContentPanel.add(qrWidget);
         panel.add(leftSidePanel);
         panel.add(itemSelectionPanel);
@@ -208,6 +216,10 @@ public class RegattaLogAddDeviceMappingDialog extends DataEntryDialogWithDateTim
         entryGrid.setWidget(0, 0, new Label(stringMessages.event()));
         entryGrid.setWidget(0, 1, events);
         return panel;
+    }
+
+    private void generateQRCode() {
+        qrWidget.generateQRCode();
     }
 
     private DeviceMappingQRCodeWidget setupQRCodeWidget(final MailInvitationType mailInvitationType) {
@@ -222,27 +234,32 @@ public class RegattaLogAddDeviceMappingDialog extends DataEntryDialogWithDateTim
                 String url = DeviceMappingConstants.getDeviceMappingForRegattaLogUrl(baseUrlWithoutTrailingSlash,
                         eventIdAsString, leaderboardName, mappedItemType, mappedItemId, regattaRegisterSecret,
                         GwtUrlHelper.INSTANCE);
-                switch (mailInvitationType) {
-                case LEGACY:
-                    // URL is already legacy
-                    break;
-                case SailInsight1:
-                    url = BranchIOConstants.SAILINSIGHT_APP_BRANCHIO + "?"
-                            + BranchIOConstants.SAILINSIGHT_APP_BRANCHIO_PATH + "="
-                            + GwtUrlHelper.INSTANCE.encodeQueryString(url);
-                    break;
-                case SailInsight2:
-                    url = BranchIOConstants.SAILINSIGHT_2_APP_BRANCHIO + "?"
-                            + BranchIOConstants.OPEN_REGATTA_2_APP_BRANCHIO_PATH + "="
-                            + GwtUrlHelper.INSTANCE.encodeQueryString(url);
-                    break;
-                case SailInsight3:
-                    url = BranchIOConstants.SAILINSIGHT_3_APP_BRANCHIO + "?"
-                            + BranchIOConstants.OPEN_REGATTA_3_APP_BRANCHIO_PATH + "="
-                            + GwtUrlHelper.INSTANCE.encodeQueryString(url);
-                    break;
-                default:
-                    throw new QRCodeURLCreationException("Unknown mail invitation type: " + mailInvitationType);
+                final CompetitorAppLink competitorAppOrNull = competitorAppSelectionPanel.getSelectedAppOrNull();
+                if (competitorAppOrNull != null) {
+                    url = competitorAppOrNull.getInvitationUrl(url, GwtUrlHelper.INSTANCE);
+                } else {
+                    switch (mailInvitationType) {
+                    case LEGACY:
+                        // URL is already legacy
+                        break;
+                    case SailInsight1:
+                        url = BranchIOConstants.SAILINSIGHT_APP_BRANCHIO + "?"
+                                + BranchIOConstants.SAILINSIGHT_APP_BRANCHIO_PATH + "="
+                                + GwtUrlHelper.INSTANCE.encodeQueryString(url);
+                        break;
+                    case SailInsight2:
+                        url = BranchIOConstants.SAILINSIGHT_2_APP_BRANCHIO + "?"
+                                + BranchIOConstants.OPEN_REGATTA_2_APP_BRANCHIO_PATH + "="
+                                + GwtUrlHelper.INSTANCE.encodeQueryString(url);
+                        break;
+                    case SailInsight3:
+                        url = BranchIOConstants.SAILINSIGHT_3_APP_BRANCHIO + "?"
+                                + BranchIOConstants.OPEN_REGATTA_3_APP_BRANCHIO_PATH + "="
+                                + GwtUrlHelper.INSTANCE.encodeQueryString(url);
+                        break;
+                    default:
+                        throw new QRCodeURLCreationException("Unknown mail invitation type: " + mailInvitationType);
+                    }
                 }
                 return url;
             }

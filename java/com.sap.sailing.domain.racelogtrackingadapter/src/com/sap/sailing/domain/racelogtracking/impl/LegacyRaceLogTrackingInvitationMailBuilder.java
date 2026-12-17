@@ -2,7 +2,6 @@ package com.sap.sailing.domain.racelogtracking.impl;
 
 import java.io.DataInputStream;
 import java.util.Locale;
-import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -99,22 +98,6 @@ class LegacyRaceLogTrackingInvitationMailBuilder extends RaceLogTrackingInvitati
         final String introText = RaceLogTrackingI18n.scanQRCodeOrVisitUrlToRegisterAs(locale, appName);
         this.html.append("<p>").append(introText).append(" <b>").append(invitee).append("</b></p>");
         this.text.append(introText).append(" ").append(invitee).append(TEXT_LINE_BREAK).append(TEXT_LINE_BREAK);
-    }
-
-    private void addHtmlLink(final String url, final Function<Locale, String> textFactory) {
-        final String anchor = "<a href=\"" + url + "\" style=\"color:#fff; text-decoration:none;\">";
-        // outer href for clickablity of the whole button
-        this.html.append(anchor);
-        // table being used for the styling, as some mail clients have isssues with divs
-        this.html.append("<table width=\"100%\" style=\"background-color: #337ab7; color:#fff;\"><tr>");
-        this.html.append("<td style=\"padding: 15px; text-align: center; color:#fff;\">");
-        // inner href, so that outlook does work (it does not recognize the outer)
-        this.html.append(anchor);
-        this.html.append(textFactory.apply(locale));
-        this.html.append("</a>");
-        this.html.append("</td>");
-        this.html.append("</tr></table>");
-        this.html.append("</a>");
     }
 
     @Override

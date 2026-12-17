@@ -447,6 +447,7 @@ public class AdminConsoleViewImpl extends Composite implements AdminConsoleView 
                                     getWidget().refreshServerConfiguration();
                                     getWidget().refreshBrandingConfiguration();
                                     getWidget().refreshCORSConfiguration();
+                                    getWidget().refreshCompetitorAppLinks();
                                 }
                             }
         }, stringMessages.localServer(), new LocalServerPlace((String) null /* no place token */),

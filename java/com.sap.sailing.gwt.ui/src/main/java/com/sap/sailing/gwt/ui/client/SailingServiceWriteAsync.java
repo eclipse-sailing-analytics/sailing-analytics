@@ -14,6 +14,7 @@ import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.sap.sailing.domain.base.Fleet;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.base.Regatta;
+import com.sap.sailing.domain.common.CompetitorAppLink;
 import com.sap.sailing.domain.common.CompetitorDescriptor;
 import com.sap.sailing.domain.common.CompetitorRegistrationType;
 import com.sap.sailing.domain.common.DataImportProgress;
@@ -744,6 +745,8 @@ public interface SailingServiceWriteAsync extends FileStorageManagementGwtServic
     void getDeviceMappings(String leaderboardName, AsyncCallback<List<DeviceMappingDTO>> callback);
 
     void updateServerConfiguration(ServerConfigurationDTO serverConfiguration, AsyncCallback<Void> callback);
+
+    void setCompetitorAppLinks(ArrayList<CompetitorAppLink> competitorAppLinksOrNull, AsyncCallback<Void> callback);
 
     void deleteYellowBrickConfigurations(Collection<YellowBrickConfigurationWithSecurityDTO> selectedSet, AsyncCallback<Void> callback);
 

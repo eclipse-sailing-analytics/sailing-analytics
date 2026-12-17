@@ -16,6 +16,7 @@ import com.sap.sailing.domain.base.Mark;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.base.Regatta;
 import com.sap.sailing.domain.base.SharedDomainFactory;
+import com.sap.sailing.domain.common.CompetitorAppLink;
 import com.sap.sailing.domain.common.MailInvitationType;
 import com.sap.sailing.domain.common.NotFoundException;
 import com.sap.sailing.domain.common.racelog.tracking.NotDenotableForRaceLogTrackingException;
@@ -100,11 +101,14 @@ public interface RaceLogTrackingAdapter {
     /**
      * Invite competitors for tracking via the Tracking App by sending out emails.
      * 
+     * @param competitorAppLinks
+     *            the apps that the mail shall offer in addition to the Tracking App; may be empty
      * @throws MailException
      */
     void inviteCompetitorsForTrackingViaEmail(Event event, Leaderboard leaderboard, Regatta regatta,
             String serverUrlWithoutTrailingSlash, Set<Competitor> competitors, String iOSAppUrl, String androidAppUrl,
-            Locale locale, MailInvitationType type) throws MailException;
+            Locale locale, MailInvitationType type, Iterable<CompetitorAppLink> competitorAppLinks)
+            throws MailException;
 
     /**
      * Invite buoy tenders for buoy pinging via the Buoy Tender App by sending out emails.

@@ -23,6 +23,14 @@ public class RaceLogTrackingI18n {
         return STRING_MESSAGES.get(locale, "register");
     }
 
+    public static String otherAppsIntro(final Locale locale) {
+        return STRING_MESSAGES.get(locale, "otherAppsIntro");
+    }
+
+    public static String registerWithApp(final Locale locale, final String appName) {
+        return STRING_MESSAGES.get(locale, "registerWithApp", appName);
+    }
+
     public static String welcomeTo(final Locale locale, final String eventName, final String leaderboardName) {
         return STRING_MESSAGES.get(locale, "welcomeTo") + " " + eventName + ", " + leaderboardName;
     }

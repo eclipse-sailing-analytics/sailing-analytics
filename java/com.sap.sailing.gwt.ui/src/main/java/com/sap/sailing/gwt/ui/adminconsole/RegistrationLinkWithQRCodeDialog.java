@@ -20,7 +20,9 @@ import com.google.gwt.user.client.ui.TextBox;
 import com.google.gwt.user.client.ui.VerticalPanel;
 import com.google.gwt.user.client.ui.Widget;
 import com.sap.sailing.domain.common.BranchIO;
+import com.sap.sailing.domain.common.CompetitorAppLink;
 import com.sap.sailing.domain.common.MailInvitationType;
+import com.sap.sailing.gwt.ui.client.GwtUrlHelper;
 import com.sap.sailing.gwt.ui.client.SailingServiceAsync;
 import com.sap.sailing.gwt.ui.client.StringMessages;
 import com.sap.sailing.gwt.ui.shared.EventDTO;
@@ -47,9 +49,16 @@ public class RegistrationLinkWithQRCodeDialog extends DataEntryDialog<Registrati
     private final Image qrCodeImage;
     private final String secret;
     private final GenericListBox<EventDTO> events;
+    private final CompetitorAppSelectionPanel competitorAppSelectionPanel;
 
     private RegistrationLinkWithQRCode registrationLinkWithQRCode;
     private MailInvitationType invitationType;
+
+    /**
+     * The link for which the QR code has been requested last, or {@code null} if there is no link to show. An image
+     * received for another link is ignored.
+     */
+    private String requestedQrCodeUrlOrNull;
 
     public RegistrationLinkWithQRCodeDialog(final SailingServiceAsync sailingService,
             final StringMessages stringMessages, String regattaName,
@@ -97,6 +106,9 @@ public class RegistrationLinkWithQRCodeDialog extends DataEntryDialog<Registrati
         });
         registrationLinkPanelContent.add(eventExplain);
         registrationLinkPanelContent.add(events);
+        competitorAppSelectionPanel = new CompetitorAppSelectionPanel(sailingService, stringMessages,
+                /* appFilter */ CompetitorAppLink::isSupportsOpenRegattas, this::updateDisplayWidgets);
+        registrationLinkPanelContent.add(competitorAppSelectionPanel);
         registrationLinkExplain = new Label(stringMessages.registrationLinkUrlExplain());
         registrationLinkPanelContent.add(registrationLinkExplain);
         urlTextBox = createTextBox("URL", 100);
@@ -158,22 +170,22 @@ public class RegistrationLinkWithQRCodeDialog extends DataEntryDialog<Registrati
         parameters.put("secret", secret);
         parameters.put("server", baseUrl);
         parameters.put("event_id", eventIdAsString);
-        if (invitationType.isSupportsOpenRegattas()) {
-            String deeplinkUrl = BranchIO.generateLink(invitationType.getBranchIOopenRegattaURL(), parameters,
+        final CompetitorAppLink competitorAppOrNull = competitorAppSelectionPanel.getSelectedAppOrNull();
+        final String deeplinkUrlOrNull;
+        if (competitorAppOrNull != null) {
+            deeplinkUrlOrNull = competitorAppOrNull.getOpenRegattaUrl(baseUrl, eventIdAsString, regattaName, secret,
+                    GwtUrlHelper.INSTANCE);
+        } else if (invitationType.isSupportsOpenRegattas()) {
+            deeplinkUrlOrNull = BranchIO.generateLink(invitationType.getBranchIOopenRegattaURL(), parameters,
                     URL::encodeQueryString);
-            urlTextBox.setText(deeplinkUrl);
-            sailingService.openRegattaRegistrationQrCode(deeplinkUrl, new AsyncCallback<String>() {
-                @Override
-                public void onFailure(Throwable caught) {
-                    GWT.log("Qrcode generation failed: ", caught);
-                }
-    
-                @Override
-                public void onSuccess(String result) {
-                    GWT.log("Qrcode generated for url: " + deeplinkUrl);
-                    qrCodeImage.setUrl("data:image/png;base64, " + result);
-                }
-            });
+        } else {
+            deeplinkUrlOrNull = null;
+        }
+        urlTextBox.setText(deeplinkUrlOrNull == null ? "" : deeplinkUrlOrNull);
+        updateQrCodeImage(deeplinkUrlOrNull);
+        if (deeplinkUrlOrNull != null) {
+            // a non-breaking space keeps the height of the empty label
+            getStatusLabel().setText("\u00a0");
         } else {
             if (ClientConfiguration.getInstance().isBrandingActive()){
                 getStatusLabel().setText(stringMessages.warningSailInsightVersion(ClientConfiguration.getInstance().getBrandTitle(Optional.empty())));
@@ -183,6 +195,32 @@ public class RegistrationLinkWithQRCodeDialog extends DataEntryDialog<Registrati
 
             }
             getStatusLabel().setStyleName("errorLabel");
+        }
+    }
+
+    /**
+     * Hides the QR code until the one for {@code urlOrNull} has been received, so that the image never belongs to
+     * another link than the one shown.
+     */
+    private void updateQrCodeImage(final String urlOrNull) {
+        requestedQrCodeUrlOrNull = urlOrNull;
+        qrCodeImage.setVisible(false);
+        if (urlOrNull != null) {
+            sailingService.openRegattaRegistrationQrCode(urlOrNull, new AsyncCallback<String>() {
+                @Override
+                public void onFailure(final Throwable caught) {
+                    GWT.log("Qrcode generation failed: ", caught);
+                }
+
+                @Override
+                public void onSuccess(final String result) {
+                    if (result != null && urlOrNull.equals(requestedQrCodeUrlOrNull)) {
+                        GWT.log("Qrcode generated for url: " + urlOrNull);
+                        qrCodeImage.setUrl("data:image/png;base64, " + result);
+                        qrCodeImage.setVisible(true);
+                    }
+                }
+            });
         }
     }
 

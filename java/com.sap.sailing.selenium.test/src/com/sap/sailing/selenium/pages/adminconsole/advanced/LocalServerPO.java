@@ -45,6 +45,13 @@ public class LocalServerPO extends PageArea {
         return new IpBlocklistPanelPO(this.driver, wrappedTable);
     }
 
+    /**
+     * The panel exists only if the user may configure the apps for competitors.
+     */
+    public CompetitorAppLinksPanelPO getCompetitorAppLinksPanel() {
+        return waitForChildPO(CompetitorAppLinksPanelPO::new, "CompetitorAppLinksPanel");
+    }
+
     public void setSelfServiceServer(final boolean selfService) {
         if (selfService != isSelfServiceServerCheckbox.isSelected()) {
             clickAndAwaitServerConfigurationUpdated(isSelfServiceServerCheckbox, selfService);

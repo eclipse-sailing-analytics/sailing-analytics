@@ -111,7 +111,7 @@ public class RegattaDetailsCompositePO extends PageArea {
     
     public RegistrationLinkWithQRCodeDialogPO configureRegistrationURL() {
         registrationLinkWithQRCodeOpenButton.click();
-        WebElement dialog = findElementBySeleniumId(this.driver, "RegistrationLinkWithQRCodeDialog");
-        return new RegistrationLinkWithQRCodeDialogPO(this.driver, dialog);
+        // the dialog opens only after an answer from the server
+        return waitForPO(RegistrationLinkWithQRCodeDialogPO::new, "RegistrationLinkWithQRCodeDialog");
     }
 }
