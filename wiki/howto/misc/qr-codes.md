@@ -77,6 +77,46 @@ Example link:
 
 `https://sailinsight30-app.sapsailing.com/invite?checkinUrl=https%3A%2F%2Fdev.sapsailing.com%2Ftracking%2Fcheckin%3Fevent_id%3Db9777623-3afb-48d6-98fc-dd154129e773%26leaderboard_name%3DAudi%2BSailing%2B25.06%26competitor_id%3D5e72cdca-3644-4c6e-b68b-e80230b0c02d%26secret%3D487cce25-3037-4ebd-898c-74f4b1ef29db`
 
+### Other Apps for Competitors
+
+Competitors can also be invited to track with apps other than Sail Insight, provided the app can check in with the server and deliver its GPS fixes through the same REST API as Sail Insight. A server offers such apps in addition to Sail Insight
+
+- in the invitation e-mail for competitors (`Admin Console -> Connectors -> Smartphone Tracking`, `Invite selected competitors`), as one more button per app;
+- in the dialog that maps a device to a competitor or boat (see *Competitor or Boat Registration* above), as a selection above the QR-Code;
+- in the dialog for the public invite to an open regatta (see *Public Invite to Sail Insight App* above), as a selection above the link, for those apps that support it.
+
+Marks and buoy tenders are not affected. If no other app is configured, the e-mail and the dialogs offer only Sail Insight.
+
+#### Configure the Apps
+
+- goto `Admin Console -> Advanced -> Local Server`, section `Apps for Competitors`
+- this requires the permission `SERVER:CONFIGURE_COMPETITOR_APP_LINKS` for the server, which the role `server_admin` includes; the `Local Server` tab itself is shown to users who may, e.g., configure the local server (`SERVER:CONFIGURE_LOCAL_SERVER`)
+
+Each app has a name and one or two link templates. These are `https` URLs of the app's provider, at most 500 characters long, with placeholders after the `?` or the `#`. Each placeholder is replaced with a URL-encoded value, in which a space is written as `%20`. The check-in URL is a URL of its own. As in the link for Sail Insight, a space in its parameters is a `+`:
+
+| Template | Placeholders |
+|---|---|
+| Invitation link, opens the app for one competitor or boat | `{checkinUrl}` (required): the same check-in URL that Sail Insight receives, see [Check-In Information](/wiki/info/api/api-v1#tracking-checkin-info) |
+| Open regatta link, lets competitors register themselves (optional) | `{server}`, `{regatta_name}` and `{secret}` (required), `{event_id}` (optional): the same parameters as in Sail Insight's public invite |
+
+Example:
+
+`https://app.example.com/join#checkin={checkinUrl}`
+
+`https://app.example.com/join#server={server}&event_id={event_id}&regatta_name={regatta_name}&secret={secret}`
+
+The links contain the registration secret of the regatta, so add only apps whose provider you trust. Placeholders after the `#` are preferable because browsers do not send this part of a URL to the web server.
+
+#### Provide a Default
+
+As long as no administrator has changed the list, a server uses the one in its environment variable `COMPETITOR_APP_LINKS`, e.g., in its `env.sh`:
+
+```
+COMPETITOR_APP_LINKS='{"apps":[{"name":"My App","invitationUrlTemplate":"https://app.example.com/join#checkin={checkinUrl}","openRegattaUrlTemplate":"https://app.example.com/join#server={server}&event_id={event_id}&regatta_name={regatta_name}&secret={secret}"}]}'
+```
+
+The first change in the Admin Console copies the default list into the server's own list, which is stored in the database. `Reset to default` removes the own list again. An empty own list means that the server offers no other app, even if there is a default. An entry that can't be used is left out; the server log then has a warning that tells the reason. Replicas use the list and the default of their master.
+
 ### Race Management App
 
 With this link the SAP Sailing Race Mangager will be installed or opened and the defined device will be linked.
