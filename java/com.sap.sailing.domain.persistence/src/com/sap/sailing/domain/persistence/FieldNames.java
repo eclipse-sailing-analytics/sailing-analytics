@@ -143,6 +143,9 @@ public enum FieldNames {
     
     // local server instance fields
     SERVER_IS_STANDALONE,
+
+    // links to apps that are offered to competitors in addition to Sail Insight
+    COMPETITOR_APP_LINKS, COMPETITOR_APP_LINK_NAME, COMPETITOR_APP_LINK_INVITATION_URL_TEMPLATE, COMPETITOR_APP_LINK_OPEN_REGATTA_URL_TEMPLATE,
     
     // configurations
     CONFIGURATION_ID_AS_STRING, CONFIGURATION_NAME, @Deprecated CONFIGURATION_MATCHER, CONFIGURATION_CONFIG,

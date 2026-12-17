@@ -188,6 +188,7 @@ import com.sap.sailing.domain.base.impl.SeriesImpl;
 import com.sap.sailing.domain.base.impl.VenueImpl;
 import com.sap.sailing.domain.base.impl.WaypointImpl;
 import com.sap.sailing.domain.common.BoatClassMasterdata;
+import com.sap.sailing.domain.common.CompetitorAppLink;
 import com.sap.sailing.domain.common.CompetitorRegistrationType;
 import com.sap.sailing.domain.common.CourseDesignerMode;
 import com.sap.sailing.domain.common.DeviceIdentifier;
@@ -1188,6 +1189,25 @@ public class DomainObjectFactoryImpl implements DomainObjectFactory {
     private SailingServerConfiguration loadServerConfiguration(Document serverDBObject) {
         boolean isStandaloneServer = (Boolean) serverDBObject.get(FieldNames.SERVER_IS_STANDALONE.name());
         return new SailingServerConfigurationImpl(isStandaloneServer);
+    }
+
+    @Override
+    public List<CompetitorAppLink> loadCompetitorAppLinks() {
+        final List<CompetitorAppLink> result;
+        final Document competitorAppLinksDocument = database.getCollection(CollectionNames.COMPETITOR_APP_LINKS.name())
+                .find(eq("_id", CollectionNames.COMPETITOR_APP_LINKS.name())).first();
+        if (competitorAppLinksDocument == null) {
+            result = null;
+        } else {
+            result = new ArrayList<>();
+            for (final Document linkDocument : competitorAppLinksDocument
+                    .getList(FieldNames.COMPETITOR_APP_LINKS.name(), Document.class)) {
+                result.add(new CompetitorAppLink(linkDocument.getString(FieldNames.COMPETITOR_APP_LINK_NAME.name()),
+                        linkDocument.getString(FieldNames.COMPETITOR_APP_LINK_INVITATION_URL_TEMPLATE.name()),
+                        linkDocument.getString(FieldNames.COMPETITOR_APP_LINK_OPEN_REGATTA_URL_TEMPLATE.name())));
+            }
+        }
+        return result;
     }
 
     private RemoteSailingServerReference loadRemoteSailingSever(Document serverDBObject) {
