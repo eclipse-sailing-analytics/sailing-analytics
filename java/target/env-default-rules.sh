@@ -146,3 +146,9 @@ export GITHUB_TOKEN
 # not otherwise inherit. Unlike the other ORC-adjacent credentials it is passed as an environment variable
 # rather than a -D system property so that it is not exposed on the process command line (ps auxww).
 export ORC_API_KEY
+# Export the apps that are offered to competitors in addition to Sail Insight so the Java VM can read them via
+# System.getenv("COMPETITOR_APP_LINKS"). The value is JSON and usually contains spaces, at which the start script would
+# split a -D system property. Put it in single quotes, e.g.,
+# COMPETITOR_APP_LINKS='{"apps":[{"name":"My App","invitationUrlTemplate":"https://app.example.com/join#checkin={checkinUrl}"}]}'
+# It is used only as long as no administrator has configured the apps in the AdminConsole under "Local Server".
+export COMPETITOR_APP_LINKS

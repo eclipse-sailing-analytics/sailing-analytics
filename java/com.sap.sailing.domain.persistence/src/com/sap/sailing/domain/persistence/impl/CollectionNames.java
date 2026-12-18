@@ -1,6 +1,7 @@
 package com.sap.sailing.domain.persistence.impl;
 
 import com.sap.sailing.domain.base.RaceDefinition;
+import com.sap.sailing.domain.common.CompetitorAppLink;
 import com.sap.sailing.domain.common.tracking.GPSFix;
 import com.sap.sailing.domain.maneuverhash.ManeuverRaceFingerprint;
 import com.sap.sailing.domain.markpassinghash.MarkPassingRaceFingerprint;
@@ -51,6 +52,12 @@ public enum CollectionNames {
      * Stores the configuration of the server instance.
      */
     SERVER_CONFIGURATION,
+
+    /**
+     * Stores the {@link CompetitorAppLink}s configured for this server, all of them in a single document. No document
+     * means that this server has no own links and uses its default.
+     */
+    COMPETITOR_APP_LINKS,
 
     /**
      * Stores regatta definitions including their series layout and fleets and race columns. Regattas can reference

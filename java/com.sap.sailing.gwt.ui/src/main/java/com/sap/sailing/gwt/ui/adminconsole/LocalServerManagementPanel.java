@@ -75,6 +75,11 @@ public class LocalServerManagementPanel extends SimplePanel {
     private Label activeBrandingIdLabel;
     private StringListEditorComposite corsAllowedOriginsTextArea;
 
+    /**
+     * {@code null} if the user did not have the permission to configure these links when this panel was created
+     */
+    private final CompetitorAppLinksPanel competitorAppLinksPanel;
+
     private ServerInfoDTO currentServerInfo;
     private final UserService userService;
 
@@ -102,6 +107,13 @@ public class LocalServerManagementPanel extends SimplePanel {
         if (userService.hasServerPermission(ServerActions.CONFIGURE_CORS_FILTER)) {
             mainPanel.add(createCORSFilterConfigurationUI());
             refreshCORSConfiguration();
+        }
+        if (userService.hasServerPermission(ServerActions.CONFIGURE_COMPETITOR_APP_LINKS)) {
+            competitorAppLinksPanel = new CompetitorAppLinksPanel(sailingService, userService, errorReporter,
+                    stringMessages);
+            mainPanel.add(competitorAppLinksPanel);
+        } else {
+            competitorAppLinksPanel = null;
         }
         refreshBrandingConfiguration();
         mainPanel.add(createDebrandingConfigurationUI());
@@ -303,6 +315,12 @@ public class LocalServerManagementPanel extends SimplePanel {
     public void refreshCORSConfiguration() {
         if (userService.hasServerPermission(ServerActions.CONFIGURE_CORS_FILTER)) {
             userService.getUserManagementService().getCORSFilterConfiguration(new RefreshAsyncCallback<>(this::updateCORSFilterConfiguration));
+        }
+    }
+
+    public void refreshCompetitorAppLinks() {
+        if (competitorAppLinksPanel != null) {
+            competitorAppLinksPanel.refresh();
         }
     }
 

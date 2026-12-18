@@ -15,6 +15,7 @@ import com.google.gwt.user.client.rpc.RemoteService;
 import com.sap.sailing.domain.abstractlog.race.RaceLog;
 import com.sap.sailing.domain.abstractlog.race.RaceLogTagEvent;
 import com.sap.sailing.domain.abstractlog.race.state.ReadonlyRaceState;
+import com.sap.sailing.domain.common.CompetitorAppLinksConfiguration;
 import com.sap.sailing.domain.common.CompetitorDescriptor;
 import com.sap.sailing.domain.common.DetailType;
 import com.sap.sailing.domain.common.LegIdentifier;
@@ -251,6 +252,12 @@ public interface SailingService extends RemoteService, RemoteReplicationService 
     WindInfoForRaceDTO getWindSourcesInfo(RegattaAndRaceIdentifier raceIdentifier) throws UnauthorizedException;
 
     ServerConfigurationDTO getServerConfiguration() throws UnauthorizedException;
+
+    /**
+     * Tells which apps this server offers to competitors in addition to Sail Insight. No permission is required because
+     * every organizer who invites competitors needs to know these apps, and the URL templates contain no secrets.
+     */
+    CompetitorAppLinksConfiguration getCompetitorAppLinksConfiguration();
 
     List<RemoteSailingServerReferenceDTO> getRemoteSailingServerReferences() throws UnauthorizedException;
 

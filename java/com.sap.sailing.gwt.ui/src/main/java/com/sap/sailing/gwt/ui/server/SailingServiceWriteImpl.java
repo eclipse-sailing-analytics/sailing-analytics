@@ -159,6 +159,8 @@ import com.sap.sailing.domain.base.impl.EventBaseImpl;
 import com.sap.sailing.domain.base.impl.PersonImpl;
 import com.sap.sailing.domain.base.impl.SailingServerConfigurationImpl;
 import com.sap.sailing.domain.base.impl.TeamImpl;
+import com.sap.sailing.domain.common.CompetitorAppLink;
+import com.sap.sailing.domain.common.CompetitorAppLinksConfiguration;
 import com.sap.sailing.domain.common.CompetitorDescriptor;
 import com.sap.sailing.domain.common.CompetitorRegistrationType;
 import com.sap.sailing.domain.common.CourseDesignerMode;
@@ -332,6 +334,7 @@ import com.sap.sailing.server.operationaltransformation.RemoveRemoteSailingServe
 import com.sap.sailing.server.operationaltransformation.RemoveSeries;
 import com.sap.sailing.server.operationaltransformation.RenameEvent;
 import com.sap.sailing.server.operationaltransformation.RenameLeaderboardColumn;
+import com.sap.sailing.server.operationaltransformation.SetCompetitorAppLinks;
 import com.sap.sailing.server.operationaltransformation.SetRaceIsKnownToStartUpwind;
 import com.sap.sailing.server.operationaltransformation.SetSuppressedFlagForCompetitorInLeaderboard;
 import com.sap.sailing.server.operationaltransformation.StopTrackingRace;
@@ -2856,7 +2859,7 @@ public class SailingServiceWriteImpl extends SailingServiceImpl implements Saili
         getSecurityService().checkCurrentUserUpdatePermission(regatta);
         getRaceLogTrackingAdapter().inviteCompetitorsForTrackingViaEmail(event, leaderboard, regatta,
                 serverUrlWithoutTrailingSlash, competitors, iOSAppUrl, androidAppUrl, getLocale(localeInfoName),
-                getMailType());
+                getMailType(), getService().getCompetitorAppLinksConfiguration().getEffectiveLinks());
     }
 
     @Override
@@ -3971,6 +3974,19 @@ public class SailingServiceWriteImpl extends SailingServiceImpl implements Saili
         getSecurityService().checkCurrentUserReadPermission(getLeaderboardByName(leaderboardName));
         RegattaLog regattaLog = getRegattaLogInternal(leaderboardName);
         return getDeviceMappings(regattaLog);
+    }
+
+    @Override
+    public void setCompetitorAppLinks(final ArrayList<CompetitorAppLink> competitorAppLinksOrNull) {
+        getSecurityService().checkCurrentUserServerPermission(ServerActions.CONFIGURE_COMPETITOR_APP_LINKS);
+        if (competitorAppLinksOrNull != null) {
+            final Set<CompetitorAppLink.Problem> problems = CompetitorAppLinksConfiguration
+                    .getProblems(competitorAppLinksOrNull);
+            if (!problems.isEmpty()) {
+                throw new IllegalArgumentException("Invalid competitor app links: " + problems);
+            }
+        }
+        getService().apply(new SetCompetitorAppLinks(competitorAppLinksOrNull));
     }
 
     @Override

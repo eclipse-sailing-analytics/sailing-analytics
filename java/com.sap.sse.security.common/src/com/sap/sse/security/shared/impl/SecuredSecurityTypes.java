@@ -116,12 +116,18 @@ public class SecuredSecurityTypes extends HasPermissionsImpl {
          * Access to the CORS configuration that controls through which URLs web browser clients may
          * access this server's REST APIs. See also {@code CORSFilter}.
          */
-        CONFIGURE_CORS_FILTER
+        CONFIGURE_CORS_FILTER,
+        /**
+         * Permission to change the list of apps that are offered to competitors in addition to Sail Insight when they
+         * are invited to track with their smartphone. The links to these apps carry the regattas' registration secrets.
+         */
+        CONFIGURE_COMPETITOR_APP_LINKS
         ;
 
         private static final Action[] ALL_ACTIONS = new Action[] { CONFIGURE_FILE_STORAGE, CONFIGURE_LOCAL_SERVER,
                 CONFIGURE_REMOTE_INSTANCES, CREATE_OBJECT, CAN_IMPORT_MASTERDATA, CAN_EXPORT_MASTERDATA, DATA_MINING,
                 REPLICATE, START_REPLICATION, READ_REPLICATOR, THREADS, CONFIGURE_AI_AGENT, CONFIGURE_CORS_FILTER,
+                CONFIGURE_COMPETITOR_APP_LINKS,
                 DefaultActions.CHANGE_OWNERSHIP, DefaultActions.CHANGE_ACL, DefaultActions.CREATE,
                 DefaultActions.DELETE, DefaultActions.READ, DefaultActions.UPDATE };
     }
