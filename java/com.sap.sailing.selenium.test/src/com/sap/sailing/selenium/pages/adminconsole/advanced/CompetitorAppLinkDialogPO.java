@@ -1,5 +1,8 @@
 package com.sap.sailing.selenium.pages.adminconsole.advanced;
 
+import java.util.Arrays;
+import java.util.List;
+
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 
@@ -36,6 +39,15 @@ public class CompetitorAppLinkDialogPO extends DataEntryDialogPO {
 
     public void setOpenRegattaUrlTemplate(final String openRegattaUrlTemplate) {
         TextBoxPO.create(driver, openRegattaUrlTemplateTextBox).setText(openRegattaUrlTemplate);
+    }
+
+    /**
+     * @return what screen readers announce for the name and the two templates
+     */
+    public List<String> getAccessibleNames() {
+        return Arrays.asList(nameTextBox.getAttribute("aria-label"),
+                invitationUrlTemplateTextBox.getAttribute("aria-label"),
+                openRegattaUrlTemplateTextBox.getAttribute("aria-label"));
     }
 
     /**

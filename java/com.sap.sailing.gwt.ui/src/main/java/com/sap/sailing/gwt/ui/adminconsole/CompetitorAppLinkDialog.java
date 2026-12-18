@@ -5,6 +5,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
+import com.google.gwt.aria.client.Roles;
 import com.google.gwt.user.client.ui.Focusable;
 import com.google.gwt.user.client.ui.Grid;
 import com.google.gwt.user.client.ui.Label;
@@ -44,14 +45,20 @@ class CompetitorAppLinkDialog extends DataEntryDialog<CompetitorAppLink> {
         nameTextBox = createTextBox(linkToEditOrNull == null ? "" : linkToEditOrNull.getName());
         nameTextBox.setMaxLength(CompetitorAppLink.MAXIMUM_NAME_LENGTH);
         nameTextBox.ensureDebugId("NameTextBox");
+        // the labels in front of the text boxes are not associated with them, so screen readers need these
+        Roles.getTextboxRole().setAriaLabelProperty(nameTextBox.getElement(), stringMessages.name());
         invitationUrlTemplateTextBox = createTextBox(
                 linkToEditOrNull == null ? "" : linkToEditOrNull.getInvitationUrlTemplate(),
                 VISIBLE_LENGTH_OF_URL_TEMPLATES);
         invitationUrlTemplateTextBox.ensureDebugId("InvitationUrlTemplateTextBox");
+        Roles.getTextboxRole().setAriaLabelProperty(invitationUrlTemplateTextBox.getElement(),
+                stringMessages.invitationUrlTemplate());
         openRegattaUrlTemplateTextBox = createTextBox(
                 linkToEditOrNull == null ? "" : linkToEditOrNull.getOpenRegattaUrlTemplate(),
                 VISIBLE_LENGTH_OF_URL_TEMPLATES);
         openRegattaUrlTemplateTextBox.ensureDebugId("OpenRegattaUrlTemplateTextBox");
+        Roles.getTextboxRole().setAriaLabelProperty(openRegattaUrlTemplateTextBox.getElement(),
+                stringMessages.openRegattaUrlTemplate());
     }
 
     /**

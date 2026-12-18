@@ -72,6 +72,7 @@ public class TestCompetitorAppLinks extends AbstractSeleniumTest {
         final String sailInsightPattern = "https://sailinsight30-app\\.sapsailing\\.com/publicInvite\\?.*";
         final String sailInsightUrl = registrationLinkDialog.getRegistrationLinkUrl(sailInsightPattern);
         final String sailInsightQrCode = registrationLinkDialog.getQrCodeImageUrl();
+        assertEquals("App", registrationLinkDialog.getAppSelectionAccessibleName());
         registrationLinkDialog.selectApp("Example App");
         assertEquals(
                 "https://app.example.com/open?server=" + encodedServerUrl + "&event_id=" + event.getId()
@@ -93,6 +94,7 @@ public class TestCompetitorAppLinks extends AbstractSeleniumTest {
         final String encodedCheckinUrl = encodedServerUrl + "%2Ftracking%2Fcheckin%3Fevent_id%3D" + event.getId()
                 + "%26leaderboard_name%3DFriends%2B%2526%2BFamily%2BCup%2B(49er)%26competitor_id%3D" + competitorId
                 + "%26secret%3D" + event.getSecret();
+        assertEquals("App", deviceMappingDialog.getAppSelectionAccessibleName());
         deviceMappingDialog.selectApp("Example App");
         assertEquals("https://app.example.com/join#checkin=" + encodedCheckinUrl,
                 deviceMappingDialog.getQrCodeUrl("https://app\\.example\\.com/.*"));
@@ -117,6 +119,30 @@ public class TestCompetitorAppLinks extends AbstractSeleniumTest {
         // look at what the server has
         setUpAuthenticatedSession(getWebDriver());
         goToCompetitorAppLinksPanel().waitForAppNames("First");
+    }
+
+    /**
+     * The dialog refuses what the server would refuse and tells why, so nothing is sent to the server.
+     */
+    @SeleniumTestCase
+    public void testDialogRefusesInvalidApp() {
+        final CompetitorAppLinksPanelPO panel = goToCompetitorAppLinksPanel();
+        final CompetitorAppLinkDialogPO dialog = panel.startAddingApp();
+        assertEquals(Arrays.asList("Name", "Invitation link", "Open regatta link"), dialog.getAccessibleNames());
+        dialog.setName("sail insight");
+        dialog.setInvitationUrlTemplate(INVITATION_URL_TEMPLATE);
+        assertEquals("An app with this name already exists.", dialog.getStatusMessage());
+        assertFalse(dialog.isOkButtonEnabled());
+        dialog.setName("Example App");
+        dialog.setInvitationUrlTemplate("https://app..example.com/join#checkin={checkinUrl}");
+        final String statusMessage = dialog.getStatusMessage();
+        assertTrue(statusMessage != null && statusMessage.startsWith("The invitation link must be a valid link"),
+                statusMessage);
+        assertFalse(dialog.isOkButtonEnabled());
+        dialog.setInvitationUrlTemplate(INVITATION_URL_TEMPLATE);
+        assertTrue(dialog.isOkButtonEnabled());
+        dialog.pressCancel();
+        assertFalse(goToCompetitorAppLinksPanel().isUsingOwnList());
     }
 
     @SeleniumTestCase

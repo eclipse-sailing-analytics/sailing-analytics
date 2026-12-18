@@ -598,10 +598,11 @@ Replicator {
 
     /**
      * Held while {@link #competitorAppLinksConfiguration} is replaced, including storing the change in the database and
-     * handing it to the replication. This way, when two changes are made at the same time, memory, database and
-     * replicas all end up with the same one of them. Threads that only read {@link #competitorAppLinksConfiguration}
-     * don't need this lock. It does not order two changes made at the same time on a replica: like all operations,
-     * they are sent to the master only after they have been applied on the replica.
+     * handing it to the replication. This way, when two changes are made on a master at the same time, its memory, its
+     * database and its replicas all end up with the same one of them. Threads that only read
+     * {@link #competitorAppLinksConfiguration} don't need this lock. It does not order changes made on a replica: like
+     * all operations, they are applied on the replica before they are sent to the master, which may receive them in
+     * another order and then keep a list other than the replica's until the next change.
      * <p>
      * While holding this lock, no other lock may be acquired except those used by the database driver and by
      * {@link #replicate(OperationWithResult)}.
@@ -1878,8 +1879,19 @@ Replicator {
         synchronized (competitorAppLinksLock) {
             final CompetitorAppLinksConfiguration newConfiguration = new CompetitorAppLinksConfiguration(
                     competitorAppLinksOrNull, competitorAppLinksConfiguration.getDefaultLinks());
-            mongoObjectFactory.storeCompetitorAppLinks(newConfiguration.getOwnLinksOrNull());
-            competitorAppLinksConfiguration = newConfiguration;
+            if (getMasterDescriptor() == null) {
+                // a change that can't be stored is refused
+                mongoObjectFactory.storeCompetitorAppLinks(newConfiguration.getOwnLinksOrNull());
+                competitorAppLinksConfiguration = newConfiguration;
+            } else {
+                // a replica never reads its database, so it uses the change even if it can't store it
+                try {
+                    mongoObjectFactory.storeCompetitorAppLinks(newConfiguration.getOwnLinksOrNull());
+                } catch (final RuntimeException e) {
+                    logger.log(Level.WARNING, "This replica could not store the competitor app links", e);
+                }
+                competitorAppLinksConfiguration = newConfiguration;
+            }
             replicate(new SetCompetitorAppLinks(newConfiguration.getOwnLinksOrNull()));
         }
     }

@@ -2,6 +2,7 @@ package com.sap.sailing.gwt.ui.adminconsole;
 
 import java.util.function.Predicate;
 
+import com.google.gwt.aria.client.Roles;
 import com.google.gwt.user.client.rpc.AsyncCallback;
 import com.google.gwt.user.client.ui.HasVerticalAlignment;
 import com.google.gwt.user.client.ui.HorizontalPanel;
@@ -34,6 +35,8 @@ class CompetitorAppSelectionPanel extends HorizontalPanel {
         appListBox = new GenericListBox<>(
                 appOrNull -> appOrNull == null ? stringMessages.sailInSightName() : appOrNull.getName());
         appListBox.ensureDebugId("CompetitorAppListBox");
+        // the label in front of the list box is not associated with it, so screen readers need this
+        Roles.getListboxRole().setAriaLabelProperty(appListBox.getElement(), stringMessages.competitorApp());
         appListBox.addItem((CompetitorAppLink) /* Sail Insight */ null);
         appListBox.addChangeHandler(event -> selectionChangedCallback.run());
         setSpacing(5);

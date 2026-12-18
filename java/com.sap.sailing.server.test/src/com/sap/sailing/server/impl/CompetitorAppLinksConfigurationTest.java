@@ -48,6 +48,7 @@ import com.sap.sailing.server.operationaltransformation.SetCompetitorAppLinks;
 import com.sap.sse.common.Duration;
 import com.sap.sse.replication.OperationExecutionListener;
 import com.sap.sse.replication.OperationWithResult;
+import com.sap.sse.replication.ReplicationMasterDescriptor;
 import com.sap.sse.shared.util.Wait;
 
 /**
@@ -221,6 +222,39 @@ public class CompetitorAppLinksConfigurationTest {
         service.setCompetitorAppLinks(LATER_LINKS);
         assertEquals(LATER_LINKS, service.getCompetitorAppLinksConfiguration().getOwnLinksOrNull());
         verify(replica).setCompetitorAppLinks(LATER_LINKS);
+    }
+
+    /**
+     * The administration applies a change as an operation, the way the replication does.
+     */
+    @Test
+    public void testOperationThatCannotBeStoredIsRefused() {
+        final MongoObjectFactory mongoObjectFactory = mock(MongoObjectFactory.class);
+        final RacingEventServiceImpl service = createServiceUsingMocks(EARLIER_LINKS, mongoObjectFactory);
+        final RacingEventService replica = mock(RacingEventService.class);
+        replicate(service, replica);
+        doThrow(new MongoException("Expected by this test")).when(mongoObjectFactory).storeCompetitorAppLinks(any());
+        assertThrows(MongoException.class, () -> service.apply(new SetCompetitorAppLinks(LATER_LINKS)));
+        assertEquals(EARLIER_LINKS, service.getCompetitorAppLinksConfiguration().getOwnLinksOrNull());
+        verifyNoInteractions(replica);
+    }
+
+    /**
+     * The master has stored a change before a replica receives it, and replicas don't read their database. A replica
+     * that can't store the change must use it and pass it on all the same.
+     */
+    @Test
+    public void testReplicaUsesChangeFromMasterThatItCannotStore() {
+        final MongoObjectFactory mongoObjectFactory = mock(MongoObjectFactory.class);
+        final RacingEventServiceImpl replica = createServiceUsingMocks(EARLIER_LINKS, mongoObjectFactory);
+        replica.startedReplicatingFrom(mock(ReplicationMasterDescriptor.class));
+        final RacingEventService replicaOfReplica = mock(RacingEventService.class);
+        replicate(replica, replicaOfReplica);
+        doThrow(new MongoException("Expected by this test")).when(mongoObjectFactory).storeCompetitorAppLinks(any());
+        replica.applyReceivedReplicated(new SetCompetitorAppLinks(LATER_LINKS));
+        assertEquals(LATER_LINKS, replica.getCompetitorAppLinksConfiguration().getOwnLinksOrNull());
+        verify(mongoObjectFactory).storeCompetitorAppLinks(LATER_LINKS);
+        verify(replicaOfReplica).setCompetitorAppLinks(LATER_LINKS);
     }
 
     /**

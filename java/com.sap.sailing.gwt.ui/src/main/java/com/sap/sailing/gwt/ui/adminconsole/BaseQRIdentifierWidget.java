@@ -84,8 +84,11 @@ public abstract class BaseQRIdentifierWidget implements IsWidget {
             String qrCodeUrl = generateEncodedQRCodeContent();
             error.setText("");
             url.setText(qrCodeUrl);
-            qrCodeComposite.setQrCodeContent(qrCodeUrl);
-            setQRCodeVisible(true);
+            // without content, e.g., while a field is empty, there is no QR code to show
+            if (qrCodeUrl != null) {
+                qrCodeComposite.setQrCodeContent(qrCodeUrl);
+                setQRCodeVisible(true);
+            }
         } catch (QRCodeURLCreationException e) {
             setError(e.getMessage());
         } catch (final JavaScriptException e) {

@@ -51,6 +51,13 @@ public class AddDeviceMappingsDialogPO extends DataEntryDialogPO {
     }    
 
     /**
+     * @return what screen readers announce for the selection of the app
+     */
+    public String getAppSelectionAccessibleName() {
+        return competitorAppListBox.getAttribute("aria-label");
+    }
+
+    /**
      * Selects the app for which the link is shown, after waiting until the dialog has received the app.
      */
     public void selectApp(final String name) {

@@ -92,7 +92,7 @@ Marks and buoy tenders are not affected. If no other app is configured, the e-ma
 - goto `Admin Console -> Advanced -> Local Server`, section `Apps for Competitors`
 - this requires the permission `SERVER:CONFIGURE_COMPETITOR_APP_LINKS` for the server, which the role `server_admin` includes; the `Local Server` tab itself is shown to users who may, e.g., configure the local server (`SERVER:CONFIGURE_LOCAL_SERVER`)
 
-Each app has a name and one or two link templates. These are `https` URLs of the app's provider, at most 500 characters long, with placeholders after the `?` or the `#`. Each placeholder is replaced with a URL-encoded value, in which a space is written as `%20`. The check-in URL is a URL of its own. As in the link for Sail Insight, a space in its parameters is a `+`:
+Each app has a name of its own and one or two link templates. Names that differ only in invisible characters, in the number of spaces between words or in upper and lower case count as the same, and `Sail Insight` is taken. Upper and lower case count for letters such as `a` and `A` or `ä` and `Ä`, not for Greek or Cyrillic letters, for example. The templates are `https` URLs of the app's provider with a domain name, not an IP address, at most 500 characters long, with placeholders after the `?` or the `#`. Each placeholder is replaced with a URL-encoded value, in which a space is written as `%20`. The check-in URL is a URL of its own. As in the link for Sail Insight, a space in its parameters is a `+`:
 
 | Template | Placeholders |
 |---|---|
@@ -112,7 +112,7 @@ The links contain the registration secret of the regatta, so add only apps whose
 As long as no administrator has changed the list, a server uses the one in its environment variable `COMPETITOR_APP_LINKS`, e.g., in its `env.sh`:
 
 ```
-COMPETITOR_APP_LINKS='{"apps":[{"name":"My App","invitationUrlTemplate":"https://app.example.com/join#checkin={checkinUrl}","openRegattaUrlTemplate":"https://app.example.com/join#server={server}&event_id={event_id}&regatta_name={regatta_name}&secret={secret}"}]}'
+export COMPETITOR_APP_LINKS='{"apps":[{"name":"My App","invitationUrlTemplate":"https://app.example.com/join#checkin={checkinUrl}","openRegattaUrlTemplate":"https://app.example.com/join#server={server}&event_id={event_id}&regatta_name={regatta_name}&secret={secret}"}]}'
 ```
 
 The first change in the Admin Console copies the default list into the server's own list, which is stored in the database. `Reset to default` removes the own list again. An empty own list means that the server offers no other app, even if there is a default. An entry that can't be used is left out; the server log then has a warning that tells the reason. Replicas use the list and the default of their master.

@@ -204,6 +204,12 @@ public class CompetitorAppLinkTest {
                 "https://localhost#{checkinUrl}", "https://a?{checkinUrl}",
                 "https://app.example.com:65535/join#{checkinUrl}", "https://app.example.com:10000/join#{checkinUrl}",
                 "https://APP-1.example.com:1/a%20b/?x=%c3%A4&checkin={checkinUrl}#/route?a=b",
+                "https://xn--phapev-cxa.my--app.example/join#{checkinUrl}",
+                "https://app.example.com/a/../join?x=..&y=-.-#{checkinUrl}..",
+                // the host ends before "?", "#" or ":", and its last label is no number
+                "https://app.example.com?x=..&y=-.-#{checkinUrl}", "https://app.example.com#..{checkinUrl}-.",
+                "https://app.example.com:8443?a=.-&c={checkinUrl}", "https://1.example.com/join?x=1.2#{checkinUrl}",
+                "https://0x1f.app.example1/join#{checkinUrl}", "https://app.example.1a#{checkinUrl}",
                 " \t" + INVITATION_URL_TEMPLATE + "\r\n")) {
             assertEquals(NO_PROBLEMS, getProblemsOfInvitationUrlTemplate(template), template);
         }
@@ -224,6 +230,12 @@ public class CompetitorAppLinkTest {
                 "https://app.example.com:123456/join#{checkinUrl}", "https://app.example.com:80a/join#{checkinUrl}",
                 "https://-app.example.com/join#{checkinUrl}", "https://app.example.com-/join#{checkinUrl}",
                 "https://.example.com/join#{checkinUrl}", "https://app_1.example.com/join#{checkinUrl}",
+                "https://app..example.com/join#{checkinUrl}", "https://app.example..com:8443/join#{checkinUrl}",
+                "https://app-.example.com/join#{checkinUrl}", "https://app.-example.com/join#{checkinUrl}",
+                "https://app.example.com../join#{checkinUrl}", "https://app..example.com?{checkinUrl}",
+                "https://999.1.1.1/join#{checkinUrl}", "https://192.168.0.1:8443/join#{checkinUrl}",
+                "https://app.example.123/join#{checkinUrl}", "https://app.0x1F?{checkinUrl}",
+                "https://app.0x#{checkinUrl}", "https://1#{checkinUrl}",
                 "https://[::1]/join#{checkinUrl}", "https://app.ex%61mple.com/join#{checkinUrl}",
                 // path, query and fragment
                 "https://app.example.com/join#a#{checkinUrl}", "https://app.example.com/join#{checkinUrl}#",
@@ -341,7 +353,8 @@ public class CompetitorAppLinkTest {
                 "P\u00fchap\u00e4eva \u5e06\u8239", "Sail \ud83d\ude00", "  My App\r\n")) {
             assertEquals(NO_PROBLEMS, createLink(name).getProblems(), name);
         }
-        for (final String name : Arrays.asList(/* missing */ null, "", " ", "\n", nameOfMaximumLength + "a")) {
+        for (final String name : Arrays.asList(/* missing */ null, "", " ", "\n", nameOfMaximumLength + "a", "\u00a0",
+                "\u200b", "\u3164", "\u2007\u200b\u00ad")) {
             assertEquals(EnumSet.of(Problem.INVALID_NAME), createLink(name).getProblems(), name);
         }
     }
@@ -352,6 +365,23 @@ public class CompetitorAppLinkTest {
             final boolean isControlCharacter = character < 0x20 || character >= 0x7f && character <= 0x9f;
             assertEquals(isControlCharacter ? EnumSet.of(Problem.INVALID_NAME) : NO_PROBLEMS,
                     createLink("My" + character + "App").getProblems(), "character " + (int) character);
+        }
+    }
+
+    /**
+     * A line or paragraph separator would break a line in an invitation mail like a control character, and controls
+     * that embed, override or isolate the direction of text could make a name look like another one.
+     */
+    @Test
+    public void testSeparatorsAndDirectionalCharactersInNames() {
+        final String refusedCharacters = "\u2028\u2029\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069";
+        for (final char character : refusedCharacters.toCharArray()) {
+            assertEquals(EnumSet.of(Problem.INVALID_NAME), createLink("My" + character + "App").getProblems(),
+                    "character " + (int) character);
+        }
+        for (final char character : "\u00a0\u200e\u200f\u2027\u202f\u206a".toCharArray()) {
+            assertEquals(NO_PROBLEMS, createLink("My" + character + "App").getProblems(),
+                    "character " + (int) character);
         }
     }
 
@@ -473,11 +503,36 @@ public class CompetitorAppLinkTest {
     @Test
     public void testProblemsOfList() {
         assertEquals(NO_PROBLEMS, CompetitorAppLinksConfiguration.getProblems(Collections.emptyList()));
-        // names are compared as written, ignoring only surrounding white space
         assertEquals(NO_PROBLEMS, CompetitorAppLinksConfiguration
-                .getProblems(Arrays.asList(createLink("My App"), createLink("my app"), createLink("My  App"))));
+                .getProblems(Arrays.asList(createLink("My App"), createLink("MyApp"), createLink("My App 2"))));
         assertEquals(EnumSet.of(Problem.DUPLICATE_NAME), CompetitorAppLinksConfiguration
                 .getProblems(Arrays.asList(createLink("My App"), createLink("Other App"), createLink(" My App "))));
+        // names that differ only in the kind or number of white space characters, in invisible characters or in the
+        // case of Latin-1 and Latin Extended-A letters look alike
+        for (final String name : Arrays.asList("my app", "MY APP", "My  App", "My\u00a0App", "My \u3000App",
+                "\u00a0My App\u2009", "My App\u200b", "\u200eMy\u00ad App", "\ufeffMy App\u2060", "My App\u034f",
+                "My\u206a App", "My App\ufe0f")) {
+            assertEquals(EnumSet.of(Problem.DUPLICATE_NAME),
+                    CompetitorAppLinksConfiguration.getProblems(Arrays.asList(createLink("My App"), createLink(name))),
+                    name);
+        }
+        assertEquals(EnumSet.of(Problem.DUPLICATE_NAME), CompetitorAppLinksConfiguration.getProblems(
+                Arrays.asList(createLink("\u00c4pp \u0160\u0178\u0152"), createLink("\u00e4PP \u0161\u00ff\u0153"))));
+        assertEquals(EnumSet.of(Problem.DUPLICATE_NAME), CompetitorAppLinksConfiguration
+                .getProblems(Arrays.asList(createLink("Stra\u00dfe"), createLink("STRASSE"))));
+        // other letters keep their case, because Java and JavaScript don't put all of them in lower case alike
+        assertEquals(NO_PROBLEMS, CompetitorAppLinksConfiguration
+                .getProblems(Arrays.asList(createLink("\u039f\u03a3"), createLink("\u03bf\u03c3"))));
+        // invitations always offer Sail Insight, so no other app may have its name
+        for (final String name : Arrays.asList(CompetitorAppLink.SAIL_INSIGHT_NAME, " Sail Insight ", "sail insight",
+                "Sail\u00a0Insight", "Sail Insight\u200b", "SAIL INSIGHT\u034f", "Sail In\u017fight")) {
+            assertEquals(EnumSet.of(Problem.DUPLICATE_NAME),
+                    CompetitorAppLinksConfiguration.getProblems(Arrays.asList(createLink("My App"), createLink(name))),
+                    name);
+        }
+        // a missing element is an app without name and template
+        assertEquals(EnumSet.of(Problem.INVALID_NAME, Problem.INVALID_INVITATION_URL_TEMPLATE),
+                CompetitorAppLinksConfiguration.getProblems(Arrays.asList(createLink("My App"), /* missing */ null)));
         assertEquals(EnumSet.allOf(Problem.class),
                 CompetitorAppLinksConfiguration.getProblems(Arrays.asList(createLink("My App"),
                         createLink(/* name */ null),

@@ -51,14 +51,17 @@ public class CompetitorAppLink implements Serializable {
      */
     public static enum Problem {
         /**
-         * The name is missing, longer than {@link CompetitorAppLink#MAXIMUM_NAME_LENGTH}, starts or ends with white
-         * space or contains control characters such as line breaks.
+         * The name is missing or has no visible character, is longer than
+         * {@link CompetitorAppLink#MAXIMUM_NAME_LENGTH}, starts or ends with a space or contains control characters,
+         * line or paragraph separators or controls that embed, override or isolate the direction of text.
          */
         INVALID_NAME,
 
         /**
-         * Another app in the same list has the same name, so users could not tell them apart. See
-         * {@link CompetitorAppLinksConfiguration#getProblems(Iterable)}.
+         * Another app in the same list has the same name, or the name is {@link CompetitorAppLink#SAIL_INSIGHT_NAME},
+         * so users could not tell the apps apart. Names count as the same if they differ only in invisible characters,
+         * in the kind or number of white space characters where they have white space, or in the case of the letters of
+         * Latin-1 and Latin Extended-A. See {@link CompetitorAppLinksConfiguration#getProblems(Iterable)}.
          */
         DUPLICATE_NAME,
 
@@ -81,6 +84,12 @@ public class CompetitorAppLink implements Serializable {
     public static final int MAXIMUM_NAME_LENGTH = 40;
 
     /**
+     * Sail Insight's name in the dialogs with QR codes, which always offer it. No other app may have this name; see
+     * {@link Problem#DUPLICATE_NAME}.
+     */
+    public static final String SAIL_INSIGHT_NAME = "Sail Insight";
+
+    /**
      * More than a link needs. A much longer one would not fit into a QR code.
      */
     public static final int MAXIMUM_URL_TEMPLATE_LENGTH = 500;
@@ -92,9 +101,10 @@ public class CompetitorAppLink implements Serializable {
     public static final String EVENT_ID_PLACEHOLDER = "{" + DeviceMappingConstants.URL_EVENT_ID + "}";
 
     /**
-     * At least one character, none of them a control character
+     * At least one character, none of them a control character, a line or paragraph separator or a control that embeds,
+     * overrides or isolates the direction of text
      */
-    private static final String NAME_PATTERN = "[^\\x00-\\x1f\\x7f-\\x9f]+";
+    private static final String NAME_PATTERN = "[^\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029\\u202a-\\u202e\\u2066-\\u2069]+";
 
     /**
      * The content of a character class with all characters allowed in path, query and fragment of a URL; the "-" must
@@ -113,9 +123,15 @@ public class CompetitorAppLink implements Serializable {
      * This pattern runs on the server as well as, compiled by GWT, in the browser. Therefore, it uses only syntax that
      * has the same meaning in Java and JavaScript. It contains no repeated group because Java matches those
      * recursively, so that a long text could cause a {@link StackOverflowError}.
+     * <p>
+     * The host must be a domain name, not an IP address: browsers take a host whose last label is a number for an IPv4
+     * address, and refuse, e.g., {@code https://999.1.1.1/}. Labels that start with {@code xn--} are not checked for
+     * valid Punycode, which a regular expression can't do.
      */
     private static final String URL_TEMPLATE_PATTERN = "(?!.*%(?![0-9A-Fa-f]{2}))" // "%" only as part of %HH
-            + "https://[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::" + PORT_PATTERN + ")?" // host and port
+            + "https://(?![^/?#:]*(?:\\.\\.|\\.-|-\\.))" // no empty label, none starting or ending with "-"
+            + "(?!(?:[^/?#:]*\\.)?(?:[0-9]+|0[xX][0-9A-Fa-f]*)(?:[/?#:]|$))" // not an IP address
+            + "[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?(?::" + PORT_PATTERN + ")?" // host and port
             + "(?:/[" + URL_CHARACTERS + "]*)?" // path
             + "(?:\\?[?{}" + URL_CHARACTERS + "]*)?" // query
             + "(?:#[?{}" + URL_CHARACTERS + "]*)?"; // fragment
@@ -244,7 +260,7 @@ public class CompetitorAppLink implements Serializable {
 
     private boolean isValidName() {
         return name != null && name.length() <= MAXIMUM_NAME_LENGTH && name.equals(name.trim())
-                && name.matches(NAME_PATTERN);
+                && name.matches(NAME_PATTERN) && !CompetitorAppLinksConfiguration.getComparableName(name).isEmpty();
     }
 
     private static boolean isValidUrlTemplate(final String urlTemplate, final Iterable<String> requiredPlaceholders,

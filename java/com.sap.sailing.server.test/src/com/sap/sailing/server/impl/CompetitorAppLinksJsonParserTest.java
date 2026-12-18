@@ -254,6 +254,12 @@ public class CompetitorAppLinksJsonParserTest {
         assertEquals(/* expected */ 1, logRecords.size());
     }
 
+    @Test
+    public void testAppWithTheNameOfSailInsightIsIgnored() {
+        assertAppIgnoredWithOneWarning(app(CompetitorAppLink.SAIL_INSIGHT_NAME), "DUPLICATE_NAME");
+        assertAppIgnoredWithOneWarning(app("sail insight"), "DUPLICATE_NAME");
+    }
+
     /**
      * Runs {@code runnable} in a thread whose stack has the default size of Java on a 64 bit system. The build runs the
      * tests with a stack that is a hundred times larger, which could hide a {@link StackOverflowError}.

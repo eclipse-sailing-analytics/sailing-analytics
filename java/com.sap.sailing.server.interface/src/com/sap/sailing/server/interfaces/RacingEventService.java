@@ -840,7 +840,9 @@ public interface RacingEventService extends TrackedRegattaRegistry, RegattaFetch
     /**
      * Replaces this server's {@link CompetitorAppLinksConfiguration#getOwnLinksOrNull() own links} to apps that are
      * offered to competitors in addition to Sail Insight. The change is stored in the database and replicated. The
-     * default links, as provided by this server's environment, are not affected.
+     * default links, as provided by this server's environment, are not affected. On a master, a change that can't be
+     * stored is refused with the database's exception and changes nothing; a replica, which never reads its database,
+     * uses the change all the same.
      * <p>
      * This method does not check the links; see {@link CompetitorAppLinksConfiguration#getProblems(Iterable)}.
      * 
