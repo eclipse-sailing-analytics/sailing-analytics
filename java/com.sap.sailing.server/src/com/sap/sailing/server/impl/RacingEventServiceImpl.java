@@ -604,8 +604,8 @@ Replicator {
      * all operations, they are applied on the replica before they are sent to the master, which may receive them in
      * another order and then keep a list other than the replica's until the next change.
      * <p>
-     * While holding this lock, no other lock may be acquired except those used by the database driver and by
-     * {@link #replicate(OperationWithResult)}.
+     * While holding this lock, no other lock may be acquired except those used by the database driver, by the logging
+     * and by {@link #replicate(OperationWithResult)}.
      */
     private final Object competitorAppLinksLock = new Object();
 

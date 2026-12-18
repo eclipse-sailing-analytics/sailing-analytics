@@ -53,7 +53,8 @@ public class CompetitorAppLink implements Serializable {
         /**
          * The name is missing or has no visible character, is longer than
          * {@link CompetitorAppLink#MAXIMUM_NAME_LENGTH}, starts or ends with a space or contains control characters,
-         * line or paragraph separators or controls that embed, override or isolate the direction of text.
+         * line or paragraph separators, controls that embed, override or isolate the direction of text, or half of a
+         * character that needs two {@code char}s.
          */
         INVALID_NAME,
 
@@ -260,7 +261,27 @@ public class CompetitorAppLink implements Serializable {
 
     private boolean isValidName() {
         return name != null && name.length() <= MAXIMUM_NAME_LENGTH && name.equals(name.trim())
-                && name.matches(NAME_PATTERN) && !CompetitorAppLinksConfiguration.getComparableName(name).isEmpty();
+                && name.matches(NAME_PATTERN) && hasOnlyWholeCharacters(name)
+                && !CompetitorAppLinksConfiguration.getComparableName(name).isEmpty();
+    }
+
+    /**
+     * @return whether each surrogate in {@code text} is part of a pair; half a character can't be shown, and removing a
+     *         character between two halves would join them
+     */
+    private static boolean hasOnlyWholeCharacters(final String text) {
+        boolean result = true;
+        int index = 0;
+        while (result && index < text.length()) {
+            if (Character.isHighSurrogate(text.charAt(index))) {
+                result = index + 1 < text.length() && Character.isLowSurrogate(text.charAt(index + 1));
+                index += 2;
+            } else {
+                result = !Character.isLowSurrogate(text.charAt(index));
+                index++;
+            }
+        }
+        return result;
     }
 
     private static boolean isValidUrlTemplate(final String urlTemplate, final Iterable<String> requiredPlaceholders,

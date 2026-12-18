@@ -38,7 +38,8 @@ public class CompetitorAppLinksConfiguration implements Serializable {
     private static final String SPACES = "[ \\u00a0\\u1680\\u2000-\\u200a\\u202f\\u205f\\u3000]+";
 
     /**
-     * The characters that Unicode marks as default ignorable, except those that need two {@code char}s
+     * The characters that Unicode marks as default ignorable, except those that need two {@code char}s; for these, see
+     * {@link #isInvisibleCharacterOfTwoChars(int)}
      */
     private static final String INVISIBLE_CHARACTERS = "[\\u00ad\\u034f\\u061c\\u115f\\u1160\\u17b4\\u17b5"
             + "\\u180b-\\u180f\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u206f\\u3164\\ufe00-\\ufe0f\\ufeff\\uffa0"
@@ -130,7 +131,19 @@ public class CompetitorAppLinksConfiguration implements Serializable {
      *         empty result looks blank
      */
     static String getComparableName(final String name) {
-        final String visibleName = name.replaceAll(INVISIBLE_CHARACTERS, "").replaceAll(SPACES, " ").trim();
+        // a regular expression would see a character of two chars as one in Java, but as two in JavaScript
+        final StringBuilder withoutInvisibleCharactersOfTwoChars = new StringBuilder();
+        int index = 0;
+        while (index < name.length()) {
+            final int codePoint = name.codePointAt(index);
+            final int end = index + Character.charCount(codePoint);
+            if (!isInvisibleCharacterOfTwoChars(codePoint)) {
+                withoutInvisibleCharactersOfTwoChars.append(name.substring(index, end));
+            }
+            index = end;
+        }
+        final String visibleName = withoutInvisibleCharactersOfTwoChars.toString().replaceAll(INVISIBLE_CHARACTERS, "")
+                .replaceAll(SPACES, " ").trim();
         final StringBuilder result = new StringBuilder();
         for (final char character : visibleName.toCharArray()) {
             // via upper case, so that, e.g., the long s counts as an s
@@ -139,6 +152,14 @@ public class CompetitorAppLinksConfiguration implements Serializable {
                     : String.valueOf(character));
         }
         return result.toString();
+    }
+
+    /**
+     * @return whether Unicode marks {@code codePoint}, which needs two {@code char}s, as default ignorable
+     */
+    private static boolean isInvisibleCharacterOfTwoChars(final int codePoint) {
+        return codePoint >= 0x1bca0 && codePoint <= 0x1bca3 || codePoint >= 0x1d173 && codePoint <= 0x1d17a
+                || codePoint >= 0xe0000 && codePoint <= 0xe0fff;
     }
 
     @Override
