@@ -68,7 +68,7 @@ To start contributing, read the onboarding document at the following URL: [https
 
 The project welcomes contributions in the form of pull requests, for example, enhancements of the Data Mining functionality, including any sailing-specific metric or dimension you may think of and that you find is still missing so far; or new connectors to exciting new tracking systems; or additional features for the race viewer; or a map visualization that does not require a Google Map but uses Open Street Map / Open Layers; landscape automation; improved start sequence analytics; major UI improvements for the administrative layer ("AdminConsole"), etc.
 
-The issue tracker at [https://bugzilla.sapsailing.com](https://bugzilla.sapsailing.com) is currently used for any sort of issue and enhancement request tracking. Help to migrate this smoothly to Github Issues would be much appreciated, ideally keeping issue numbers stable due to many references to those Bugzilla bug numbers, be it in the source code, the Wiki, or the build infrastructure.
+Use [GitHub Issues](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues) for bug reports and enhancement requests. Note: older issues were previously tracked in Bugzilla at [https://bugzilla.sapsailing.com](https://bugzilla.sapsailing.com) — references to those bug numbers still exist in the source code, Wiki, and build infrastructure.
 
 ## Code of Conduct
 

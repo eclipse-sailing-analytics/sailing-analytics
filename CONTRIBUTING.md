@@ -71,16 +71,16 @@ Validated issues are then moved into one of these buckets:
 * Issues that are less urgent will be left open as "contribution welcome"
 * Certain issues may be moved to our internal issue tracking system if we don't think they belong to the Sailing Analytics.
 
-Issues are closed when the fix is merged to develop. The release that contains the fix will be noted in the comments and the release changelog.
+Issues are closed when the fix is merged to main. The release that contains the fix will be noted in the comments and the release changelog.
 
-### How We Use Bugzilla Priorities
+### How We Use GitHub Issue Priorities
 
-Our Bugzilla set-up supports five priorities (1-5):
+The repository uses `priority: P1` through `priority: P5` labels on GitHub Issues:
 
-* "1" is meant for show stoppers where, e.g., the website locks up, wrong data is being reported or the application crashes. Issues with thie priority need immediate action to unblock a live event using the solution.
-* "2" is used for things that definitely need fixing but that are not necessarily holding up general operations at a live event.
-* "3" identifies nice to have things we would like to see fixed at some point, but there is no specific urgency. Topics with this priority may be good candidates to start working on the project.
-* "4" and "5" are what you use to make sure an idea is recorded and not forgotten, but other than when searching for a neat onboarding task for someone who would like to join the project, tasks with these priorities are hardly ever looked at.
+* `priority: P1` is meant for show stoppers where, e.g., the website locks up, wrong data is being reported or the application crashes. Issues with this priority need immediate action to unblock a live event using the solution.
+* `priority: P2` is used for things that definitely need fixing but that are not necessarily holding up general operations at a live event.
+* `priority: P3` identifies nice to have things we would like to see fixed at some point, but there is no specific urgency. Topics with this priority may be good candidates to start working on the project.
+* `priority: P4` and `priority: P5` are what you use to make sure an idea is recorded and not forgotten, but other than when searching for a neat onboarding task for someone who would like to join the project, tasks with these priorities are hardly ever looked at.
 
 ### Issue Reporting Disclaimer
 
@@ -94,7 +94,7 @@ That being said, we will try our very best to ensure the Sailing Analytics codeb
 
 We welcome contributions to the Sailing Analytics codebase. Before you start your first contribution, here are some things you should know:
 
-1. You must be aware of the Apache License (which describes contributions), and you must agree to the [Contributors License Agreement](LICENSE.md). This is common practice for most open source projects.
+1. You must be aware of the Apache License (which describes contributions), and you must agree to the [Apache License](LICENSE). This is common practice for most open source projects.
 
     * For company contributors, special rules apply. See the respective section below for details.
 
@@ -154,7 +154,7 @@ Submit the form to us through one of the following methods:
 
   1. Give reasonable commit messages; a short first line, and if you'd like to write additional, more verbose comments, finish the first line with a semicolon, add an empty line, then add more comments.
 
-  1. If your change fixes an issue reported in Bugzilla, add the following line to the commit message:
+  1. If your change fixes an issue reported in GitHub Issues, add the following line to the commit message:
 
       ```bug{issueNumber}: ...```
 
@@ -165,7 +165,6 @@ Submit the form to us through one of the following methods:
 
 1. After the change has been approved, we will inform you in a comment.
 
-1. Due to internal SAP processes, your pull request cannot be merged directly into the [downstream branch](https://github.com/SAP/sailing-analytics). It will be merged internally, and will also immediately appear in the public repository.
-1. We will close the pull request. At that point, you can delete your branch.
+1. After approval, a maintainer will merge your pull request into the [upstream repository](https://github.com/eclipse-sailing-analytics/sailing-analytics). The SAP downstream repository, which runs sapsailing.com, regularly pulls in upstream changes, so your contribution will also reach sapsailing.com with a later downstream release. After the merge, you can delete your branch.
 
 We look forward to hearing from you!
