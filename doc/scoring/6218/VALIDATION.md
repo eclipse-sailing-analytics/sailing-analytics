@@ -1,5 +1,9 @@
 # Proposal validation — 19 December 2026
 
+Subsequent Java verification is recorded in [TIE_TEST_CHECKPOINT.md](TIE_TEST_CHECKPOINT.md).
+The results below remain the independent arithmetic validation of the original
+proposal, rather than production implementation acceptance.
+
 `python3 validate-proposal-examples.py` passed. The script is a small independent
 arithmetic/fixture check; it does not import, implement or validate the production
 Sailing Analytics scoring integration.

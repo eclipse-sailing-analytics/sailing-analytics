@@ -3,7 +3,9 @@
 Implementation and test proposal, 19 December 2026, based on the extensible
 ranking-policy refactor on `bug5788` and issue
 [#6218](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues/6218).
-This is a design checkpoint; the proposed Java implementation/tests are pending.
+The production implementation is pending. The subsequent tests-first checkpoint
+adds [20 executable tie cases](TIE_TEST_CHECKPOINT.md): 17 pass against the closest
+existing preset and three expose missing unsailed-Final behavior.
 
 ## Documents
 
@@ -15,6 +17,8 @@ This is a design checkpoint; the proposed Java implementation/tests are pending.
   16 ordinary terminal winner sequences and 1,956 full Final finishing histories.
 - [Example validation](VALIDATION.md): independent arithmetic checks. Run
   `python3 validate-proposal-examples.py`; output is `example-validation.json`.
+- [Executable tie-test checkpoint](TIE_TEST_CHECKPOINT.md): requested nested
+  Qualification ties, Final ties and non-sailed Final; exact gaps and test results.
 
 ## Latest user decisions
 
@@ -24,7 +28,8 @@ This is a design checkpoint; the proposed Java implementation/tests are pending.
   Marathon exclusion cap remain the existing follow-up concern.
 - Promotion counts remain hard-coded: Qualification 6–10 to Quarterfinal;
   3–5 plus Quarterfinal top two to Semifinal; 1–2 plus Semifinal top two to Final.
-- Retain the earned-win carry column, ordinarily 1,1,0,0 for the four finalists.
+- Retain the **manually entered** earned-win carry column, ordinarily 1,1,0,0 for
+  the four finalists. No automatic carry award is required.
 - Live standings assume the regatta will complete. Semifinal fallback after an
   aborted Final is the working sporting assumption; prefer removing/invalidating
   Final results through existing model operations. Residual carry/assignments
