@@ -1,0 +1,68 @@
+# #6218: Formula Kite/iQFOiL scoring proposal
+
+Implementation and test proposal, 19 December 2026, based on the extensible
+ranking-policy refactor on `bug5788` and issue
+[#6218](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues/6218).
+This is a design checkpoint; the proposed Java implementation/tests are pending.
+
+## Documents
+
+- [Sporting specification](SPECIFICATION.md): source clauses, ties, progression,
+  result validity and remaining interpretations.
+- [Implementation design](IMPLEMENTATION.md): reusable ranking components,
+  independent Qualification evidence and integration with the existing model.
+- [Test matrix](TEST_MATRIX.md): 101 named cases, complete leaderboard examples,
+  16 ordinary terminal winner sequences and 1,956 full Final finishing histories.
+- [Example validation](VALIDATION.md): independent arithmetic checks. Run
+  `python3 validate-proposal-examples.py`; output is `example-validation.json`.
+
+## Latest user decisions
+
+- Win-based race columns display wins; their leg columns display race ranks.
+- Qualification discards use ordinary authoritative configuration, preserving
+  separate Preliminary/Elimination pools. Cross-Series discard brackets and a
+  Marathon exclusion cap remain the existing follow-up concern.
+- Promotion counts remain hard-coded: Qualification 6–10 to Quarterfinal;
+  3–5 plus Quarterfinal top two to Semifinal; 1–2 plus Semifinal top two to Final.
+- Retain the earned-win carry column, ordinarily 1,1,0,0 for the four finalists.
+- Live standings assume the regatta will complete. Semifinal fallback after an
+  aborted Final is the working sporting assumption; prefer removing/invalidating
+  Final results through existing model operations. Residual carry/assignments
+  must not keep the invalidated Final active.
+- Editable Series promotion properties and a new event-closure mechanism are
+  not prerequisites for this first preset implementation.
+- Fortaleza is the intended event/deployment context. No special Fortaleza
+  scoring variation has been established from the cited sources.
+
+## Source provenance
+
+Requested specification:
+<https://github.com/user-attachments/files/34682390/2.SAL_05_Competition_Format.pdf>.
+The issue's other attachment, `34574713`, is byte-identical. PDF footer:
+*IOC – World Sailing – ORIS: Sailing, Competition Format, Release 9 Version 0 –
+25 Aug 2026*. Size 1,252,198 bytes; SHA-256:
+
+```
+b988e755ed15ca9c9f6d8938000e1a0105434bcc1a185283a73d7a41035bc024
+```
+
+Rendered pages 3–4 were inspected: green additions are retained and red text is
+deleted. This matters for discard thresholds 5/10, promotion ranges, Final
+rank-based ties and incomplete-stage classification. The PDF is an Olympic-format
+draft; remaining interpretations are explicitly marked in the specification.
+
+Appendix A8 reference: World Sailing
+[2025–2028 Racing Rules of Sailing with Changes and Corrections](https://media.sailing.org/sailing/wp-content/uploads/2025/07/29083752/2025-2028-RRS-with-Changes-and-Corrections.pdf),
+printed p. 61. Retained PDF SHA-256:
+`4d37c61a65d6b7a67b1b59ada489d87cdf9edf3f90fa5aa70b7e19d0e5f79d10`.
+
+Examined source baseline:
+`6aa925264c9957cfe4a6334b2521de6880f04c0d`, merging `eclipse-main` into
+`bug5788`, including ranking-policy commit
+`a65b1b7bf8ecb843df5dd9bf8fb9481042025f9e`.
+
+Raw PDFs, rendered pages, issue captures and pinned-source hashes are preserved
+in the durable research archive:
+`/home/uhl/data/SAP/sailing/research/bug6218/fortaleza-proposal-20261219/`.
+These committed documents are the reviewable proposal checkpoint; retain the
+archive's handoff and raw evidence when revising them.

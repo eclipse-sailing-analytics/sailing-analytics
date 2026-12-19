@@ -1,0 +1,37 @@
+{
+  "purpose": "Proposal arithmetic and fixture consistency only; not production Java validation",
+  "qualificationBoundaryCases": 9,
+  "qualificationPairCases": 6,
+  "qualificationTripleOrder": "BCA",
+  "separateDiscardPoolExamples": 2,
+  "winCellLegRankExample": "I21",
+  "twoRaceLiveOrder": "DABC",
+  "literalFinalCases": 9,
+  "completeEventCases": 6,
+  "terminalWinnerSequences": [
+    "A",
+    "B",
+    "CA",
+    "CB",
+    "CC",
+    "DA",
+    "DB",
+    "DD",
+    "CDA",
+    "CDB",
+    "CDC",
+    "CDD",
+    "DCA",
+    "DCB",
+    "DCC",
+    "DCD"
+  ],
+  "terminalFinishHistoriesByLength": {
+    "1": 12,
+    "2": 216,
+    "3": 1728
+  },
+  "terminalFinishHistories": 1956,
+  "nonterminalFinishPrefixes": 85,
+  "result": "PASS"
+}
