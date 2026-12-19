@@ -1,0 +1,161 @@
+# Composed #6218 preset — 19 December 2026
+
+Axel subsequently authorized production implementation. The tests-first stopping
+point is superseded. The new preset is
+`LOW_POINT_2026_OLYMPIC_KITE_AND_IQFOIL`; the specification factory now selects it.
+
+## Components and compatibility
+
+- `RankingResultDefinition` and the calculation-local resolver publish completed,
+  read-only dependent evidence. Cycles fail explicitly; competing first requests
+  may calculate independently, with no wait for unfinished evaluators. The public
+  context method is default-compatible with external implementations. See the
+  [lock review](DEPENDENT_RESULT_LOCK_REVIEW.md).
+- `IndependentRankingResult` evaluates Qualification over the original population,
+  selected columns and authoritative discard pools. It excludes display ordering
+  and exposes best/worst rank bounds for unresolved sporting cutoffs.
+- `DirectQualificationPromotions` shares stage protection decisions with historical
+  iQFOiL and Kite. `StagePromotionConnection` and `EliminationStageRankingRule`
+  compose direct entrants with source-stage advancers. Event-wide stage activation
+  prevents pair-dependent treatment of missing individual live results. A carry
+  or future assignment alone cannot activate the new format's Final.
+- `WinCountRanking`, `ReverseRaceColumnComparison` and `WinBasedStageRanking`
+  implement independent win, chronological tie and fallback operations.
+  `FirstToWinRaceScope` stops the new Final's contributing sequence after the
+  first two-win race. `HeatStageRanking` preserves old Kite's independently ranked
+  heats and subsequent interleaving.
+- Historical policies preserve their participation, target gate, carry treatment,
+  sequential heat positions, lazy Opening result and recursive preceding-stage
+  callbacks. Their behavior is deliberately different from the new format's
+  direct Qualification fallback. Unreviewed subclasses retain callback selection.
+  In particular the unusual first-to-two last-Medal iterator behavior is retained;
+  a cleaner-looking reverse traversal failed an existing carry regression.
+- The new preset uses the existing public policy executor and shared components.
+  Its enum entry is an adapter for existing selection/persistence APIs, not a new
+  closed ranking-rule catalogue. The existing 28 enum entries and localized names
+  and descriptions are unchanged.
+
+## Binding and operator setup
+
+1. Select **Formula Kite / iQFOiL 2026** in the existing Administration Console
+   scheme selector. English and German names and descriptions are supplied.
+2. Keep Qualification in one or more non-Medal Series. Configure its ordinary
+   discard thresholds explicitly; the draft's example is `[5,10]`. Separate
+   Preliminary/Elimination pools retain their own rules. This does not resolve
+   the separate Marathon cross-Series exclusion-cap problem.
+3. Create three Medal Series in sporting order: Quarterfinal, Semifinal, Final.
+   Each starts with zero score and has an **explicit empty discard rule**. The
+   first two each contain one race. Only Final starts with a non-discardable
+   earned-win carry column, followed by its races. Elimination factors must be 1.
+   Contradictory settings are reported rather than silently overwritten.
+4. Assign Qualification 6–10 to Quarterfinal; 3–5 and its two advancers to
+   Semifinal; 1–2 and the Semifinal's two advancers to Final. Assignments remain
+   operator inputs. Enter Final carry values manually, ordinarily `1,1,0,0`.
+5. A real flexible leaderboard binds its first two Medal columns to Quarterfinal
+   and Semifinal, its third to manual Final carry, and later Medal columns to
+   Final races. Non-Medal columns form Qualification. Its stage resets are supplied
+   by that fixed recipe because flexible columns have no Series reset/carry flags.
+
+Names may be translated or changed: binding uses Series/column order and identity,
+not labels. The new format's Final compares all win totals, including provisional
+totals below two, then reverse Final race ranks excluding carry, then Qualification.
+Later entered race results cannot replace the first-to-two outcome or its medal
+tie evidence. Correcting that outcome rebuilds the valid prefix.
+
+Viewer race cells use a new default-compatible projection hook: Final cells show
+wins, while total-points fields retain effective scores for correction editing.
+Carry values remain earned wins; leg details retain their existing race-rank path.
+Uncorrected points are still filled only when explicitly requested. Historical
+schemes' cell projection is unchanged.
+
+The correction editor was traced separately: `EditableLeaderboardPanel` replaces
+viewer race cells with `TotalPointsEditCellProvider`, which renders and edits
+`totalPoints`, not projected `netPoints`. Its correction/penalty callbacks retain
+their effective total/net-point triples. A full viewer DTO subsequently projects
+wins again; the two API paths deliberately retain distinct meanings. This review
+does not claim browser end-to-end coverage. Actual DTO assertions cover ten
+ordinary Quarterfinal/Semifinal cells, four Final win cells, their carries and
+absent unrequested uncorrected values. Leg-rank preservation has a tracked-rank
+assertion and source-path review, not an actual leg-detail DTO fixture.
+
+For the working aborted-Final interpretation, unlink **all** Final tracked races,
+remove absolute and incremental Final score corrections, and clear Final penalty
+reasons. Leaving another source intact can reveal its score. The regression does
+these operations, retains carries/assignments, checks Semifinal fallback, then
+re-enters a Final result. A race-log status change alone is not asserted to remove
+manually corrected results. Existing historical time semantics remain unchanged:
+a race prefix is not a persisted audit of earlier correction revisions.
+
+## Verification
+
+All runs use the assertion-enabled Eclipse launcher and are serialized to avoid
+the previously observed concurrent JUnit-result contamination.
+
+| Suite | Passed | Existing skips |
+|---|---:|---:|
+| Formula Kite 2026 specification | 34 | 0 |
+| Composed/callback differential | 24 | 0 |
+| Scheme interactions | 34 | 0 |
+| Offline production replays | 38 | 0 |
+| Historical three-win Kite | 7 | 0 |
+| Historical iQFOiL promotions | 7 | 0 |
+| Leaderboard scoring/ranking | 67 | 0 |
+| LowPoint scoring/ranking | 13 | 0 |
+| Elimination scoring/ranking | 68 | 0 |
+| Untracked score corrections | 1 | 0 |
+| Comparator contracts | 4 | 0 |
+| DTO cache invalidation | 3 | 0 |
+| Race-column cache | 1 | 0 |
+| Score scaling | 6 | 0 |
+| External ranking policies | 7 | 0 |
+| Dependent-result lifecycle/concurrency | 4 | 0 |
+| Existing cross-fleet suite | 0 | 10 |
+| **Total** | **318** | **10** |
+
+The 34-case specification includes the original 20 cases; all **1,956 normal
+terminal Final histories** (12 one-race, 216 two-race, 1,728 three-race histories)
+inside one independently enumerated test; provisional standings; missing individual
+Final scores; removal/re-entry; prefix isolation; actual flexible leaderboards;
+win totals/race cells/tracked ranks; first-to-target and correction reopening;
+separate discard pools with a discriminating opposite pooled outcome; discard
+boundaries and non-default authoritative settings; rejected elimination discards;
+and Java serialization followed by a fresh composed ranking calculation.
+
+Domain, domain-common, domain-test and GWT UI projects report **zero errors and
+warnings**. Full workspace still has the pre-existing **482 errors / one warning**
+from unresolved Igtimi/NMEA bundles; this is not a successful whole-workspace build.
+
+Raw JUnit XML (and the exact MCP summary for the latest in-memory external-policy
+run), the assertion-enabled launcher, 139 source snapshots and SHA-256 manifest:
+`/home/uhl/data/SAP/sailing/research/bug6218/fortaleza-proposal-20261219/implementation-20261219/verified-v2/`.
+The later strengthened race-cell assertion and its 34/34 rerun are preserved in
+the adjacent `display-review-v3/` supplement, including the final test source.
+This is functional verification, not a performance-acceptance campaign.
+
+## Remaining decisions and delivery boundaries
+
+The full [101-case matrix](TEST_MATRIX.md) remains broader than this checkpoint.
+The following are explicit remaining questions, not passing normative assertions:
+
+- Final race rank currently means rank induced by effective corrected scores;
+  a unique lowest eligible score earns a win. A tied lowest score earns no
+  invented win. Final event instructions must settle score-versus-finish meaning,
+  redress, tied wins and simultaneous target attainment. The inherited win-stage
+  standard-penalty adjustment and penalty population also need that sporting review.
+- The implementation consumes applicable result sources; it does not automatically
+  count eligible finishers, abandon/resail insufficient-finisher races, or create
+  stage assignments. Unresolved Qualification cutoff ties retain bounds rather
+  than gaining promotion by a display name; explicit sporting assignments remain
+  authoritative inputs requiring resolution by the event officials.
+- Semifinal fallback after Final-source removal is the agreed working assumption,
+  not confirmation of final published sailing instructions.
+- Existing MongoDB/REST paths store the enum name and reconstruct through the
+  factory; the new recipe adds no persisted calculation state. Java serialization
+  is tested. A real database round trip, mixed-version deployment, arbitrary
+  editable definition persistence/replication/migration, the separate management
+  console, result explanations and tutorial recordings remain later coordinated
+  #5788 delivery. They are not certified by this preset checkpoint.
+
+Local extraction commits: `727d5fb` (legacy rule composition), `d946237`
+(dependent results/lock review), `bae4be7` (heat interleaving/stage protection).
+No push or benchmark interval was performed.

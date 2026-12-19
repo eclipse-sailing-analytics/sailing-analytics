@@ -53,3 +53,41 @@ Assertion-enabled `CalculationLocalRankingResultsTest`: **4/4 passed**. Tests
 cover lazy reuse and calculation isolation, recursive dependencies and cleanup,
 retry after failure, and concurrent publication/older-completion behavior.
 No new concrete lock inversion was found in the shipped evaluator paths.
+
+## Final race-cell projection review
+
+The additional `ScoringScheme.getNetPointsForDisplay` callback is called by
+`AbstractLeaderboardWithCache.getLeaderboardEntryDTO` in an existing per-entry
+executor task. Its `rankingInfoCache.computeIfAbsent` (when leg details are
+requested) and `getEntry` calls have returned before projection starts; the hook
+is not inside a concurrent-map mapping function or the course read-lock section.
+The coordinator joins entry futures without adding a leaderboard, resolver or
+course lock around that wait. The earlier course read lock used to collect leg
+ranks is released before entry tasks are submitted.
+
+The shipped projection runs `isWin`, which reads penalty reasons, column fleet
+assignments and competitors' effective total points sequentially. Total points
+use `ScoreCorrectionImpl.getCorrectedScore`, with the existing tracked-rank
+provider when there is no absolute correction. Projection adds no outer lock
+around those domain reads, no resolver/Opening request, no nested DTO request,
+and no asynchronous task or wait. In particular there is no new ordering
+`entry/DTO lock → ranking cache/domain lock`: no entry/DTO lock is held here.
+The existing tracking implementation's internal lock/wait contracts still apply;
+this is a review of the added callback path, not a proof for arbitrary ranking
+metrics or external scoring extensions.
+
+Correction/removal paths still update existing correction maps and notify the
+existing cache listeners. `ScoreCorrectionImpl` copies its listener set under
+its listener monitor and invokes listeners after releasing that monitor.
+Projection neither registers listeners nor publishes into the leaderboard cache;
+it returns a scalar into the task's new DTO. There is no new lifecycle reset that
+could let an older calculation undo a later input change. Existing DTO-cache
+generation/publication behavior is unchanged. The scheme serializes its recipe,
+not a projection closure, dependent result or ongoing computation.
+
+No new concrete competing-thread cycle was identified requiring an additional
+latch regression. Existing dependent-result latch tests (4/4), DTO cache
+invalidation tests (3/3), and the specification's correction reopening and
+Final-source removal/re-entry cases pass. Arbitrary extension callbacks must
+remain read-only and must not await a DTO/calculation that depends on their own
+entry task. No lock upgrade or changed monitor/condition protocol is introduced.

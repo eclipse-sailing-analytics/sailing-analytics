@@ -1,9 +1,10 @@
 # Proposed executable specification tests
 
-These are test specifications. The later [executable tie-test checkpoint](TIE_TEST_CHECKPOINT.md)
-implements 20 concrete sub-cases for the requested tie/incomplete-Final paths:
-17 pass against the closest existing preset, three fail pending new-format
-implementation. The remaining matrix is not a claim of passing Java tests.
+These are test specifications. The historical [tests-first checkpoint](TIE_TEST_CHECKPOINT.md)
+implemented 20 concrete sub-cases, initially 17 passing and three failing.
+The subsequent [implementation checkpoint](IMPLEMENTATION_CHECKPOINT.md) has
+34 passing cases against the new preset, including all 20 originals and 1,956
+normal terminal Final histories. The remaining matrix is not a claim of passing Java tests.
 Each case should cite its S-clause from SPECIFICATION.md in Javadoc and assert
 the deciding rule/evidence as well as values and sporting order. Cases under
 “Open-interpretation probes” deliberately have conditional expectations.

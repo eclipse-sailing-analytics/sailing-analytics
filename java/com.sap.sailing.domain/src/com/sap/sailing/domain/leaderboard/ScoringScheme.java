@@ -322,6 +322,19 @@ public interface ScoringScheme extends Serializable {
             RaceColumn raceColumn, TimePoint timePoint, final Set<RaceColumn> discardedRaceColumns) {
         return leaderboard.getNetPoints(competitor, raceColumn, timePoint, discardedRaceColumns);
     }
+
+    /**
+     * Projects an already calculated net score into the race cell shown to viewers. Most schemes display
+     * that score unchanged. A win-based stage may instead display one for a win and zero for a non-win,
+     * while retaining effective points in the entry's total-points field for editing and sporting ties.
+     * Leg details still carry the rank within the race. This hook must not request uncorrected points:
+     * those are computed separately only when explicitly requested by an editing client.
+     */
+    default Double getNetPointsForDisplay(final Leaderboard leaderboard, final Competitor competitor,
+            final RaceColumn raceColumn, final Double netPoints, final TimePoint timePoint,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        return netPoints;
+    }
     
     default Pair<Integer, Boolean> getNewNumberOfMedalRacesWon(int numberOfMedalRacesWonSoFar,
             boolean clearNumberOfMedalRacesWonUponNextValidMedalRaceScore,

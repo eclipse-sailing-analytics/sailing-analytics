@@ -3,12 +3,17 @@
 Implementation and test proposal, 19 December 2026, based on the extensible
 ranking-policy refactor on `bug5788` and issue
 [#6218](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues/6218).
-The production implementation is pending. The subsequent tests-first checkpoint
-adds [20 executable tie cases](TIE_TEST_CHECKPOINT.md): 17 pass against the closest
-existing preset and three expose missing unsailed-Final behavior.
+Production implementation was subsequently authorized. The
+[composed-preset checkpoint](IMPLEMENTATION_CHECKPOINT.md) records 34 passing
+specification cases (including 1,956 normal terminal Final histories), shared
+legacy components, 318 passing regression tests and the remaining sporting and
+integration questions. The earlier [tests-first result](TIE_TEST_CHECKPOINT.md)
+is retained as historical evidence.
 
 ## Documents
 
+- [Implementation checkpoint](IMPLEMENTATION_CHECKPOINT.md): setup, components,
+  verification and remaining work; [dependent-result lock review](DEPENDENT_RESULT_LOCK_REVIEW.md).
 - [Sporting specification](SPECIFICATION.md): source clauses, ties, progression,
   result validity and remaining interpretations.
 - [Implementation design](IMPLEMENTATION.md): reusable ranking components,

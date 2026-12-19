@@ -677,7 +677,8 @@ public abstract class AbstractLeaderboardWithCache implements Leaderboard {
         }
         entryDTO.incrementalScoreCorrectionInPoints = entry.getIncrementalScoreCorrectionInPoints();
         entryDTO.totalPointsCorrected = entry.isTotalPointsCorrected();
-        entryDTO.netPoints = entry.getNetPoints();
+        entryDTO.netPoints = getScoringScheme().getNetPointsForDisplay(this, competitor, raceColumn,
+                entry.getNetPoints(), timePoint, cache);
         entryDTO.reasonForMaxPoints = entry.getMaxPointsReason();
         entryDTO.discarded = entry.isDiscarded();
         final GPSFixTrack<Competitor, GPSFixMoving> track = trackedRace == null ? null : trackedRace.getTrack(competitor);

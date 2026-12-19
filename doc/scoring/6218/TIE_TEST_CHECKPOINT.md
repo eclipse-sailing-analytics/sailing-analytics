@@ -1,5 +1,10 @@
 # Executable tie specifications — 19 December 2026
 
+Historical tests-first checkpoint. The subsequent authorized
+[implementation](IMPLEMENTATION_CHECKPOINT.md) switches the factory to the new
+preset and passes all 20 original cases, with expanded verification. Counts and
+temporary-factory descriptions below record the original checkpoint unchanged.
+
 Axel requested **tests first**, before implementing the new composed preset.
 [`FormulaKite2026TieSpecificationTest.java`](../../../java/com.sap.sailing.domain.test/src/com/sap/sailing/domain/test/FormulaKite2026TieSpecificationTest.java)
 contains 20 active JUnit cases through real production leaderboards. Its temporary

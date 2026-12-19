@@ -4,8 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -16,6 +21,7 @@ import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 
 import com.sap.sailing.domain.base.Competitor;
@@ -23,6 +29,7 @@ import com.sap.sailing.domain.base.CompetitorWithBoat;
 import com.sap.sailing.domain.base.DomainFactory;
 import com.sap.sailing.domain.base.Fleet;
 import com.sap.sailing.domain.base.RaceColumn;
+import com.sap.sailing.domain.base.RaceColumnInSeries;
 import com.sap.sailing.domain.base.Regatta;
 import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.base.impl.FleetImpl;
@@ -32,6 +39,9 @@ import com.sap.sailing.domain.base.impl.SeriesImpl;
 import com.sap.sailing.domain.common.CompetitorRegistrationType;
 import com.sap.sailing.domain.common.MaxPointsReason;
 import com.sap.sailing.domain.common.ScoringSchemeType;
+import com.sap.sailing.domain.common.dto.LeaderboardDTO;
+import com.sap.sailing.domain.common.dto.LeaderboardEntryDTO;
+import com.sap.sailing.domain.common.dto.LeaderboardRowDTO;
 import com.sap.sailing.domain.common.racelog.tracking.CompetitorRegistrationOnRaceLogDisabledException;
 import com.sap.sailing.domain.leaderboard.FlexibleLeaderboard;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
@@ -54,9 +64,7 @@ import com.sap.sse.common.impl.MillisecondsTimePoint;
  * Final race ranks from last to first and then Qualification. The first two qualifiers remain better than every
  * Semifinalist when the Final has not been sailed.
  * <p>
- * {@link #createCandidateScheme()} deliberately selects the closest existing win-based production preset until the
- * new composed scheme exists. Failures here describe the new format's missing behavior, not a request to change the
- * historical preset. Switch that one factory when implementing #6218. These tests are active: no disabled cases,
+ * {@link #createCandidateScheme()} selects the new composed production preset. These tests are active: no disabled cases,
  * expected-failure assertions, or test-only implementation of the requested ranking algorithm hides a missing rule.
  * <p>
  * Fixtures use twenty competitors, six Qualification races with the usual configured discard after five races,
@@ -192,12 +200,341 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
                 }));
     }
 
-    /**
-     * Temporary production endpoint for this tests-first checkpoint. This preset already implements win totals and
-     * reverse Medal-race comparison, making its remaining gaps observable. It is not the delivered #6218 scheme.
-     */
+    /** The production endpoint; the original tests-first checkpoint used the closest historical Kite preset. */
     private static ScoringScheme createCandidateScheme() {
-        return DomainFactory.INSTANCE.createScoringScheme(ScoringSchemeType.LOW_POINT_FIRST_TO_WIN_THREE_RACES);
+        return DomainFactory.INSTANCE.createScoringScheme(ScoringSchemeType.LOW_POINT_2026_OLYMPIC_KITE_AND_IQFOIL);
+    }
+
+    @Test
+    void liveFinalUsesAvailableWinsBeforeAnyoneReachesTarget() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+        fixture.sailEliminations();
+        fixture.enterFinalCarryWins();
+        fixture.sail("F1", new int[] { 6, 7, 1, 2 });
+        fixture.assertFinalWinTotals(new double[] { 1, 1, 1, 0 });
+        fixture.assertOverallOrder(new int[] { 6, 1, 2, 7, 5, 4, 3, 10, 9, 8 });
+        fixture.sail("F2", new int[] { 7, 1, 2, 6 });
+        fixture.assertFinalWinTotals(new double[] { 1, 1, 1, 1 });
+        fixture.assertOverallOrder(new int[] { 7, 1, 2, 6, 5, 4, 3, 10, 9, 8 });
+    }
+
+    /** S12: later entered results cannot replace the first two-win outcome or its silver/bronze tie evidence. */
+    @Test
+    void postCompletionResultsAreExcludedAndCorrectionsReopenTheValidPrefix() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+        fixture.sailEliminations();
+        fixture.enterFinalCarryWins();
+        fixture.sail("F1", new int[] { 1, 2, 7, 6 });
+        fixture.sail("F2", new int[] { 6, 7, 2, 1 });
+        fixture.sail("F3", new int[] { 6, 7, 2, 1 });
+        fixture.assertOverallOrder(new int[] { 1, 2, 7, 6, 5, 4, 3, 10, 9, 8 });
+        fixture.assertFinalWinTotals(new double[] { 2, 1, 0, 0 });
+        fixture.penalize("F1", MaxPointsReason.DSQ, new int[] { 1, 2 });
+        fixture.assertOverallOrder(new int[] { 6, 7, 2, 1, 5, 4, 3, 10, 9, 8 });
+        fixture.assertFinalWinTotals(new double[] { 1, 1, 2, 1 });
+    }
+
+    /** Actual viewer DTO cells, not only the score-sum hook, show wins and keep editing points separate. */
+    @Test
+    void manualResultsExposeWinCellsAndEarnedCarriesInTheViewerDto() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+        fixture.enterFinalCarryWins();
+        final String[] eliminationColumns = { "QF", "SF" };
+        final int[][] eliminationOrders = { { 6, 7, 10, 9, 8 }, { 7, 6, 5, 4, 3 } };
+        for (int stage = 0; stage < eliminationColumns.length; stage++) {
+            final RaceColumn column = fixture.column(eliminationColumns[stage]);
+            fixture.register(column, fixture.competitors(eliminationOrders[stage]));
+            for (int place = 0; place < eliminationOrders[stage].length; place++) {
+                fixture.leaderboard.getScoreCorrection().correctScore(fixture.competitor(eliminationOrders[stage][place]),
+                        column, place + 1);
+            }
+        }
+        final int[] ranks = { 1, 7, 6, 2 };
+        for (int index = 0; index < ranks.length; index++) {
+            fixture.leaderboard.getScoreCorrection().correctScore(fixture.competitor(ranks[index]), fixture.column("F1"), index + 1);
+        }
+        final LeaderboardDTO dto = fixture.leaderboard.getLeaderboardDTO(AFTER, Collections.emptySet(),
+                /* addOverallDetails */ false, /* trackedRegattaRegistry */ null, DomainFactory.INSTANCE,
+                /* fillTotalPointsUncorrected */ false);
+        int finalCells = 0;
+        int eliminationCells = 0;
+        for (final LeaderboardRowDTO row : dto.rows.values()) {
+            final LeaderboardEntryDTO entry = row.fieldsByRaceColumnName.get("F1");
+            if (entry != null && entry.totalPoints != null) {
+                finalCells++;
+                assertEquals(entry.totalPoints == 1.0 ? 1.0 : 0.0, entry.netPoints);
+                assertNull(entry.totalPointsUncorrected);
+                assertEquals(entry.totalPoints == 1.0 || entry.totalPoints == 4.0 ? 1.0 : 0.0,
+                        row.fieldsByRaceColumnName.get("Carry").netPoints);
+            }
+            for (final String column : eliminationColumns) {
+                final LeaderboardEntryDTO elimination = row.fieldsByRaceColumnName.get(column);
+                if (elimination != null && elimination.totalPoints != null) {
+                    eliminationCells++;
+                    assertEquals(elimination.totalPoints, elimination.netPoints);
+                    assertNull(elimination.totalPointsUncorrected);
+                }
+            }
+        }
+        assertEquals(/* expected */ 4, finalCells);
+        assertEquals(/* expected */ 10, eliminationCells);
+        assertEquals(/* expected */ 4.0, fixture.leaderboard.getTotalPoints(fixture.competitor(/* qualificationRank */ 2),
+                fixture.column("F1"), AFTER), TOLERANCE);
+    }
+
+    /** S03: independent Qualification retains separate pools, even when pooling would reverse the decision. */
+    @Test
+    void preliminaryAndEliminationQualificationPoolsRemainIndependent() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6,
+                /* splitQualificationPools */ true);
+        final int[][] scores = { { 20, 19, 1, 1, 1, 1 }, { 4, 4, 4, 4, 4, 4 } };
+        for (int sailor = 0; sailor < scores.length; sailor++) {
+            for (int race = 0; race < scores[sailor].length; race++) {
+                fixture.leaderboard.getScoreCorrection().correctScore(fixture.competitor(sailor + 1),
+                        fixture.column("Q" + (race + 1)), scores[sailor][race]);
+                fixture.qualification.getScoreCorrection().correctScore(fixture.competitor(sailor + 1),
+                        fixture.qualification.getRaceColumnByName("Q" + (race + 1)), scores[sailor][race]);
+            }
+        }
+        assertEquals(/* expected */ 22.0, fixture.leaderboard.getNetPoints(fixture.competitor(/* qualificationRank */ 1), AFTER), TOLERANCE);
+        assertEquals(/* expected */ 16.0, fixture.leaderboard.getNetPoints(fixture.competitor(/* qualificationRank */ 2), AFTER), TOLERANCE);
+        final Set<RaceColumn> discards = fixture.leaderboard.getResultDiscardingRule().getDiscardedRaceColumns(
+                fixture.competitor(/* qualificationRank */ 1), fixture.leaderboard, fixture.leaderboard.getRaceColumns(),
+                AFTER, fixture.leaderboard.getScoringScheme());
+        assertEquals(/* expected */ 2, discards.size());
+        assertTrue(discards.contains(fixture.column("Q1")));
+        assertTrue(discards.stream().anyMatch(column -> column.getName().matches("Q[456]")));
+        final LeaderboardTotalRankComparator comparator = new LeaderboardTotalRankComparator(fixture.leaderboard, AFTER,
+                fixture.leaderboard.getScoringScheme(), /* nullScoresAreBetter */ false,
+                fixture.leaderboard.getRaceColumns(), /* cache */ null);
+        assertTrue(comparator.compare(fixture.competitor(/* qualificationRank */ 2), fixture.competitor(/* qualificationRank */ 1)) < 0);
+        fixture.qualification.setCrossLeaderboardResultDiscardingRule(new ThresholdBasedResultDiscardingRuleImpl(new int[] { 3, 6 }));
+        assertEquals(/* expected */ 4.0, fixture.qualification.getNetPoints(fixture.competitor(/* qualificationRank */ 1), AFTER), TOLERANCE);
+        assertTrue(new LeaderboardTotalRankComparator(fixture.qualification, AFTER, fixture.qualification.getScoringScheme(),
+                /* nullScoresAreBetter */ false, fixture.qualification.getRaceColumns(), /* cache */ null)
+                .compare(fixture.competitor(/* qualificationRank */ 1), fixture.competitor(/* qualificationRank */ 2)) < 0);
+    }
+
+    @Test
+    void incompatibleEliminationDiscardsAreReportedInsteadOfIgnored() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+        ((RaceColumnInSeries) fixture.column("F1")).getSeries().setResultDiscardingRule(
+                new ThresholdBasedResultDiscardingRuleImpl(new int[] { 2 }));
+        assertThrows(IllegalArgumentException.class, () -> fixture.leaderboard.getCompetitorsFromBestToWorst(AFTER));
+    }
+
+    /** S03: configured allowances are selected from the requested prefix, not the later completed event. */
+    @Test
+    void qualificationDiscardBoundariesAndNondefaultSettingsUseAuthoritativeConfiguration() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+        final Series opening = ((RaceColumnInSeries) fixture.column("Q1")).getSeries();
+        for (int race = 7; race <= 12; race++) {
+            final RaceColumn column = opening.addRaceColumn("Q" + race, /* trackedRegattaRegistry */ null);
+            fixture.register(column, fixture.qualificationOrder);
+            for (int rank = 1; rank <= 20; rank++) {
+                fixture.leaderboard.getScoreCorrection().correctScore(fixture.competitor(rank), column, rank);
+            }
+        }
+        final List<RaceColumn> openingColumns = new ArrayList<>(Util.asList(opening.getRaceColumns()));
+        for (final int races : new int[] { 0, 1, 4, 5, 6, 9, 10, 11, 12 }) {
+            final List<RaceColumn> prefix = openingColumns.subList(/* fromIndex */ 0, races);
+            final int expectedDiscards = races < 5 ? 0 : races < 10 ? 1 : 2;
+            final Set<RaceColumn> discards = fixture.leaderboard.getResultDiscardingRule().getDiscardedRaceColumns(
+                    fixture.competitor(/* qualificationRank */ 1), fixture.leaderboard, prefix, AFTER,
+                    fixture.leaderboard.getScoringScheme());
+            assertEquals(expectedDiscards, discards.size());
+            assertEquals((double) (races - expectedDiscards), fixture.leaderboard.getScoringScheme().getNetPoints(
+                    (RegattaLeaderboardImpl) fixture.leaderboard, fixture.competitor(/* qualificationRank */ 1), prefix, AFTER), TOLERANCE);
+        }
+        opening.setResultDiscardingRule(new ThresholdBasedResultDiscardingRuleImpl(new int[] { 4 }));
+        assertEquals(/* expected */ 11.0, fixture.leaderboard.getNetPoints(fixture.competitor(/* qualificationRank */ 1), AFTER), TOLERANCE);
+    }
+
+    /** Preset persistence/replication retains a recipe, never a calculation-local result or domain callback closure. */
+    @Test
+    void serializedPresetRecreatesItsIndependentRankingPolicy() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+        fixture.sailEliminations();
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (final ObjectOutputStream output = new ObjectOutputStream(bytes)) {
+            output.writeObject(createCandidateScheme());
+        }
+        final ScoringScheme restored;
+        try (final ObjectInputStream input = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            restored = (ScoringScheme) input.readObject();
+        }
+        assertEquals(ScoringSchemeType.LOW_POINT_2026_OLYMPIC_KITE_AND_IQFOIL, restored.getType());
+        final List<Competitor> result = new ArrayList<>(fixture.qualificationOrder);
+        result.sort(new LeaderboardTotalRankComparator(fixture.leaderboard, AFTER, restored,
+                /* nullScoresAreBetter */ false, fixture.leaderboard.getRaceColumns(), /* cache */ null));
+        final List<Competitor> expected = fixture.competitors(new int[] { 1, 2, 7, 6, 5, 4, 3, 10, 9, 8 });
+        expected.addAll(fixture.qualificationOrder.subList(/* fromIndex */ 10, fixture.qualificationOrder.size()));
+        assertEquals(expected, result);
+    }
+
+    @Test
+    void removingAllFinalSourcesRestoresSemifinalOrderDespiteRemainingCarriesAndAssignments() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+        fixture.sailEliminations();
+        fixture.enterFinalCarryWins();
+        fixture.sail("F1", new int[] { 1, 2, 7, 6 });
+        fixture.penalize("F1", MaxPointsReason.DNF, new int[] { 6, 7 });
+        fixture.assertOverallOrder(new int[] { 1, 2, 6, 7, 5, 4, 3, 10, 9, 8 });
+        fixture.clearFinalRaces();
+        fixture.assertOverallOrder(new int[] { 1, 2, 7, 6, 5, 4, 3, 10, 9, 8 });
+        fixture.sail("F1", new int[] { 2, 1, 6, 7 });
+        fixture.assertOverallOrder(new int[] { 2, 1, 6, 7, 5, 4, 3, 10, 9, 8 });
+    }
+
+    @Test
+    void prefixCalculationDoesNotSeeLaterFinalResultsOrAssignments() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+        fixture.sailEliminations();
+        fixture.enterFinalCarryWins();
+        fixture.sail("F1", new int[] { 2, 1, 6, 7 });
+        final List<RaceColumn> columns = Util.asList(fixture.leaderboard.getRaceColumns());
+        final List<Competitor> expected = fixture.competitors(new int[] { 1, 2, 3, 4, 5, 6, 7, 10, 9, 8 });
+        expected.addAll(fixture.qualificationOrder.subList(/* fromIndex */ 10, fixture.qualificationOrder.size()));
+        final List<Competitor> actual = new ArrayList<>(fixture.qualificationOrder);
+        actual.sort(new LeaderboardTotalRankComparator(fixture.leaderboard, AFTER, fixture.leaderboard.getScoringScheme(),
+                /* nullScoresAreBetter */ false, columns.subList(/* fromIndex */ 0, /* toIndex */ 7), /* cache */ null));
+        assertEquals(expected, actual);
+    }
+
+    @Test
+    void activeFinalKeepsBothSemifinalAdvancersAheadOfEliminatedSailorsDespiteMissingIndividualScores() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+        fixture.sailEliminations();
+        fixture.enterFinalCarryWins();
+        fixture.leaderboard.getScoreCorrection().correctScore(fixture.competitor(/* qualificationRank */ 1),
+                fixture.column("F1"), /* points */ 1.0);
+        fixture.leaderboard.getScoreCorrection().correctScore(fixture.competitor(/* qualificationRank */ 2),
+                fixture.column("F1"), /* points */ 2.0);
+        fixture.assertOverallOrder(new int[] { 1, 2, 6, 7, 5, 4, 3, 10, 9, 8 });
+    }
+
+    @TestFactory
+    Stream<DynamicTest> realFlexibleLeaderboardUsesTheSameBoundStageResultsAndManualCarries() {
+        return Stream.of(/* sailedFinal */ false, /* sailedFinal */ true).map((final Boolean sailedFinal) ->
+                DynamicTest.dynamicTest("actual flexible #6218 / sailed Final=" + sailedFinal, () -> {
+                    final Fixture source = new Fixture(QualificationDecision.A8_2, /* betterQualificationRank */ 6);
+                    source.sailEliminations();
+                    source.enterFinalCarryWins();
+                    if (sailedFinal) {
+                        source.sail("F1", new int[] { 6, 1, 7, 2 });
+                        source.sail("F2", new int[] { 2, 7, 1, 6 });
+                    }
+                    final FlexibleLeaderboard flexible = new FlexibleLeaderboardImpl("Real flexible #6218 replay",
+                            new ThresholdBasedResultDiscardingRuleImpl(new int[] { 5, 10 }), createCandidateScheme(),
+                            /* courseArea */ null);
+                    for (final RaceColumn original : source.leaderboard.getRaceColumns()) {
+                        final RaceColumn copied = flexible.addRaceColumn(original.getName(), original.isMedalRace());
+                        copied.setFactor(original.getExplicitFactor());
+                        for (final Competitor competitor : source.qualificationOrder) {
+                            final Double score = source.leaderboard.getTotalPoints(competitor, original, AFTER);
+                            if (score != null) {
+                                source.register(copied, Collections.singletonList(competitor));
+                                flexible.getScoreCorrection().correctScore(competitor, copied, score);
+                            }
+                        }
+                    }
+                    final List<Competitor> expected = source.competitors(sailedFinal
+                            ? new int[] { 2, 1, 6, 7, 5, 4, 3, 10, 9, 8 }
+                            : new int[] { 1, 2, 7, 6, 5, 4, 3, 10, 9, 8 });
+                    expected.addAll(source.qualificationOrder.subList(/* fromIndex */ 10, source.qualificationOrder.size()));
+                    assertOrder(flexible, expected);
+                    if (sailedFinal) {
+                        final double[] wins = { 1, 2, 1, 0 };
+                        final int[] ranks = { 1, 2, 6, 7 };
+                        for (int index = 0; index < ranks.length; index++) {
+                            assertEquals(wins[index], flexible.getNetPoints(source.competitor(ranks[index]), AFTER), TOLERANCE);
+                        }
+                    }
+                }));
+    }
+
+    @Test
+    void finalWinCellsAndLegRanksRetainDifferentMeanings() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+        fixture.sailEliminations();
+        fixture.enterFinalCarryWins();
+        fixture.sail("F1", new int[] { 1, 7, 6, 2 });
+        final ScoringScheme scheme = fixture.leaderboard.getScoringScheme();
+        for (final int qualifier : new int[] { 1, 2, 6, 7 }) {
+            final Competitor competitor = fixture.competitor(qualifier);
+            assertEquals(qualifier == 1 ? 1.0 : 0.0, scheme.getNetPointsForScoreSum(
+                    (com.sap.sailing.domain.leaderboard.impl.AbstractSimpleLeaderboardImpl) fixture.leaderboard,
+                    competitor, fixture.column("F1"), AFTER, Collections.emptySet()));
+        }
+        assertEquals(/* expected */ 4, fixture.leaderboard.getTrackedRank(fixture.competitor(/* qualificationRank */ 2),
+                fixture.column("F1"), AFTER, /* cache */ null));
+        assertEquals(/* expected */ 5.0, fixture.leaderboard.getNetPoints(fixture.competitor(/* qualificationRank */ 3), AFTER), TOLERANCE);
+        fixture.assertFinalWinTotals(new double[] { 2, 1, 0, 0 });
+    }
+
+    /**
+     * Independently enumerate all normal terminal finishing histories: 12 one-race, 216 two-race and
+     * 1,728 three-race histories. The reference uses literal rank permutations and manual starting credits,
+     * never a production comparator. Every history checks all twenty positions and all ordered pairs.
+     */
+    @Test
+    void all1956OrdinaryTerminalFinalHistories() throws Exception {
+        final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+        fixture.sailEliminations();
+        fixture.enterFinalCarryWins();
+        final List<int[]> permutations = new ArrayList<>();
+        for (final int a : new int[] { 1, 2, 6, 7 }) {
+            for (final int b : new int[] { 1, 2, 6, 7 }) {
+                for (final int c : new int[] { 1, 2, 6, 7 }) {
+                    for (final int d : new int[] { 1, 2, 6, 7 }) {
+                        if (a != b && a != c && a != d && b != c && b != d && c != d) {
+                            permutations.add(new int[] { a, b, c, d });
+                        }
+                    }
+                }
+            }
+        }
+        final int[] totals = new int[3];
+        verifyFinalHistories(fixture, permutations, new ArrayList<>(), new int[] { 1, 1, 0, 0 }, totals);
+        assertEquals(Arrays.asList(/* oneRace */ 12, /* twoRaces */ 216, /* threeRaces */ 1728),
+                Arrays.asList(totals[0], totals[1], totals[2]));
+    }
+
+    private static void verifyFinalHistories(final Fixture fixture, final List<int[]> permutations,
+            final List<int[]> prefix, final int[] wins, final int[] totals) {
+        final List<Integer> qualifiers = Arrays.asList(/* A */ 1, /* B */ 2, /* C */ 6, /* D */ 7);
+        for (final int[] finish : permutations) {
+            final int[] updatedWins = wins.clone();
+            updatedWins[qualifiers.indexOf(finish[0])]++;
+            final List<int[]> races = new ArrayList<>(prefix);
+            races.add(finish);
+            if (Arrays.stream(updatedWins).max().getAsInt() == 2) {
+                totals[races.size() - 1]++;
+                fixture.clearFinalRaces();
+                for (int index = 0; index < races.size(); index++) {
+                    fixture.sail("F" + (index + 1), races.get(index));
+                }
+                final List<Integer> expectedFinal = new ArrayList<>(qualifiers);
+                expectedFinal.sort((first, second) -> {
+                    int result = Integer.compare(updatedWins[qualifiers.indexOf(second)], updatedWins[qualifiers.indexOf(first)]);
+                    for (int race = races.size() - 1; race >= 0 && result == 0; race--) {
+                        final List<Integer> order = Arrays.stream(races.get(race)).boxed().collect(java.util.stream.Collectors.toList());
+                        result = Integer.compare(order.indexOf(first), order.indexOf(second));
+                    }
+                    if (result == 0) {
+                        result = Integer.compare(first, second);
+                    }
+                    return result;
+                });
+                final int[] expected = { expectedFinal.get(/* index */ 0), expectedFinal.get(/* index */ 1),
+                        expectedFinal.get(/* index */ 2), expectedFinal.get(/* index */ 3), 5, 4, 3, 10, 9, 8 };
+                fixture.assertOverallOrder(expected);
+                fixture.assertFinalWinTotals(Arrays.stream(updatedWins).asDoubleStream().toArray());
+            } else {
+                assertTrue(races.size() < 3);
+                verifyFinalHistories(fixture, permutations, races, updatedWins, totals);
+            }
+        }
     }
 
     private static Series createSeries(final String name, final boolean medal, final String... columnNames) {
@@ -216,6 +553,11 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
 
         private Fixture(final QualificationDecision decision, final int betterQualificationRank)
                 throws CompetitorRegistrationOnRaceLogDisabledException {
+            this(decision, betterQualificationRank, /* splitQualificationPools */ false);
+        }
+
+        private Fixture(final QualificationDecision decision, final int betterQualificationRank, final boolean splitQualificationPools)
+                throws CompetitorRegistrationOnRaceLogDisabledException {
             for (int rank = 1; rank <= 20; rank++) {
                 qualificationOrder.add(createCompetitorWithBoat(String.format("Name-%02d (q%02d)", 21 - rank, rank)));
             }
@@ -224,10 +566,21 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
             final Series semifinal = createSeries("Semifinal", /* medal */ true, "SF");
             final Series finalSeries = createSeries("Final", /* medal */ true, "Carry", "F1", "F2", "F3");
             finalSeries.setFirstColumnIsNonDiscardableCarryForward(true);
+            final List<Series> series = new ArrayList<>();
+            if (splitQualificationPools) {
+                final Series preliminary = createSeries("Preliminary", /* medal */ false, "Q1", "Q2", "Q3");
+                final Series elimination = createSeries("Elimination", /* medal */ false, "Q4", "Q5", "Q6");
+                preliminary.setResultDiscardingRule(new ThresholdBasedResultDiscardingRuleImpl(new int[] { 3 }));
+                elimination.setResultDiscardingRule(new ThresholdBasedResultDiscardingRuleImpl(new int[] { 3 }));
+                series.addAll(Arrays.asList(preliminary, elimination));
+            } else {
+                series.add(opening);
+            }
+            series.addAll(Arrays.asList(quarterfinal, semifinal, finalSeries));
             final Regatta regatta = new RegattaImpl("#6218 tie specification",
                     DomainFactory.INSTANCE.getOrCreateBoatClass("Formula Kite", /* typicallyStartsUpwind */ true),
                     /* canBoatsOfCompetitorsChangePerRace */ false, CompetitorRegistrationType.CLOSED,
-                    /* startDate */ null, /* endDate */ null, Arrays.asList(opening, quarterfinal, semifinal, finalSeries),
+                    /* startDate */ null, /* endDate */ null, series,
                     /* persistent */ false, createCandidateScheme(), "6218-ties", /* courseArea */ null,
                     OneDesignRankingMetric::new, /* registrationLinkSecret */ null);
             leaderboard = new RegattaLeaderboardImpl(regatta, new ThresholdBasedResultDiscardingRuleImpl(new int[0]));
@@ -314,6 +667,18 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
         private void sailEliminations() {
             sail("QF", new int[] { 6, 7, 10, 9, 8 });
             sail("SF", new int[] { 7, 6, 5, 4, 3 });
+        }
+
+        private void clearFinalRaces() {
+            for (final String name : Arrays.asList("F1", "F2", "F3")) {
+                final RaceColumn race = column(name);
+                race.setTrackedRace(Util.first(race.getFleets()), /* race */ null);
+                for (final int qualifier : new int[] { 1, 2, 6, 7 }) {
+                    leaderboard.getScoreCorrection().uncorrectScore(competitor(qualifier), race);
+                    leaderboard.getScoreCorrection().uncorrectScoreIncrementally(competitor(qualifier), race);
+                    leaderboard.getScoreCorrection().setMaxPointsReason(competitor(qualifier), race, MaxPointsReason.NONE);
+                }
+            }
         }
 
         private void registerFinalists() throws CompetitorRegistrationOnRaceLogDisabledException {

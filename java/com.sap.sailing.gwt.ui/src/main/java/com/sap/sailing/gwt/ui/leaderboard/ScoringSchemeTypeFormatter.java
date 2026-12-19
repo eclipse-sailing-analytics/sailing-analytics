@@ -62,6 +62,8 @@ public class ScoringSchemeTypeFormatter {
             return stringMessages.scoringSchemeLowPointOverallUsingNetPoints();
         case LOW_POINT_WITH_ELIMINATING_MEDAL_SERIES_PROMOTING_TWO_TO_FINAL_AND_TWO_TO_SEMIFINAL:
             return stringMessages.scoringSchemeLowPointWithEliminatingMedalSeriesPromotingTwoToFinalAndTwoToSemifinal();
+        case LOW_POINT_2026_OLYMPIC_KITE_AND_IQFOIL:
+            return stringMessages.scoringScheme2026OlympicKiteAndIQFoil();
         }
         return null;
     }
@@ -102,6 +104,8 @@ public class ScoringSchemeTypeFormatter {
             return stringMessages.scoringSchemeLowPointWithEliminatingMedalSeriesPromotingOneToFinalAndTwoToSemifinalDescription();
         case LOW_POINT_WITH_ELIMINATING_MEDAL_SERIES_PROMOTING_TWO_TO_FINAL_AND_TWO_TO_SEMIFINAL:
             return stringMessages.scoringSchemeLowPointWithEliminatingMedalSeriesPromotingTwoToFinalAndTwoToSemifinalDescription();
+        case LOW_POINT_2026_OLYMPIC_KITE_AND_IQFOIL:
+            return stringMessages.scoringScheme2026OlympicKiteAndIQFoilDescription();
         default:
             return format(scoringSchemeType, stringMessages);
         }
