@@ -28,6 +28,15 @@ import com.sap.sse.common.TimePoint;
  * must also respect the domain's lock order and must not wait for work needing locks they hold.
  */
 public interface RankingRuleContext {
+    /**
+     * Resolves a dependent result within this calculation. Standard composed calculations retain completed
+     * evidence and reject recursive dependency cycles. Older external context implementations remain binary
+     * compatible and can explicitly add this capability; the default reports its absence.
+     */
+    default <T> T getResult(final RankingResultDefinition<T> definition) {
+        throw new UnsupportedOperationException("This ranking context does not resolve dependent results");
+    }
+
     /** Returns the scheme supplied to the comparator, including its numerical and weighting adapters. */
     ScoringScheme getScoringScheme();
 

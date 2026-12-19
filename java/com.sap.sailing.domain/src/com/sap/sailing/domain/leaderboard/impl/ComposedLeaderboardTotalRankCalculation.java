@@ -14,6 +14,7 @@ import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
 import com.sap.sailing.domain.leaderboard.RankingPolicy;
 import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.RankingRuleContext;
+import com.sap.sailing.domain.leaderboard.RankingResultDefinition;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
@@ -33,6 +34,12 @@ import com.sap.sse.common.Util.Pair;
 class ComposedLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRankCalculation implements RankingRuleContext {
     private final RankingPolicy policy;
     private final List<RaceColumn> selectedColumns;
+    private final CalculationLocalRankingResults dependentResults = new CalculationLocalRankingResults();
+
+    @Override
+    public <T> T getResult(final RankingResultDefinition<T> definition) {
+        return dependentResults.get(definition, this);
+    }
 
     ComposedLeaderboardTotalRankCalculation(final Leaderboard leaderboard, final Supplier<Leaderboard> leaderboardAccessor,
             final TimePoint timePoint, final ScoringScheme scoringScheme, final boolean nullScoresAreBetter,
