@@ -1,5 +1,7 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
+import java.util.function.IntUnaryOperator;
+
 /**
  * Immutable direct-entry counts for an elimination ladder, ordered from its earliest stage to its last.
  * Entries describe competitors advancing directly from Qualification, not competitors winning promotion
@@ -48,11 +50,21 @@ public class DirectQualificationPromotions {
      */
     public int compareReachedStages(final int firstStage, final int secondStage, final int firstQualificationRank,
             final int secondQualificationRank, final int stageCount) {
+        return compareReachedStages(firstStage, secondStage, firstQualificationRank, secondQualificationRank,
+                stage -> getNumberBypassing(stage, stageCount));
+    }
+
+    /**
+     * The same protection decision with caller-defined stage identities/cutoffs. Historical schemes use this
+     * overload to retain virtual cutoff callbacks and their original regatta Series indices.
+     */
+    public static int compareReachedStages(final int firstStage, final int secondStage, final int firstQualificationRank,
+            final int secondQualificationRank, final IntUnaryOperator numberBypassing) {
         int result = 0;
         if (firstStage > secondStage) {
-            result = secondQualificationRank <= getNumberBypassing(firstStage, stageCount) ? 1 : -1;
+            result = secondQualificationRank <= numberBypassing.applyAsInt(firstStage) ? 1 : -1;
         } else if (secondStage > firstStage) {
-            result = firstQualificationRank <= getNumberBypassing(secondStage, stageCount) ? -1 : 1;
+            result = firstQualificationRank <= numberBypassing.applyAsInt(secondStage) ? -1 : 1;
         }
         return result;
     }

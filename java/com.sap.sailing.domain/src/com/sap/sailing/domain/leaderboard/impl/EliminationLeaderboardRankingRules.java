@@ -22,6 +22,16 @@ import com.sap.sailing.domain.leaderboard.RankingRuleContext;
  * fallback without inheriting either historical choice. No rule owns mutable per-calculation state.
  */
 public class EliminationLeaderboardRankingRules {
+    /**
+     * Legacy stage activation, including carry-only participation, uses the same stage-order decision as
+     * explicit promotion ladders with no additional bypass entitlement. The prepared stage indices retain
+     * each old preset's participation callback; new formats supply their event-wide evidence instead.
+     */
+    public static final LeaderboardRankingRule LEGACY_REACHED_STAGE = (context, scores) ->
+            DirectQualificationPromotions.compareReachedStages(scores.getZeroBasedIndexOfLastMedalSeriesInWhichO1Scored(),
+                    scores.getZeroBasedIndexOfLastMedalSeriesInWhichO2Scored(), /* firstQualificationRank */ Integer.MAX_VALUE,
+                    /* secondQualificationRank */ Integer.MAX_VALUE, stage -> 0);
+
     /** Historical first-to-two target gate; ordinary provisional point totals decide below the target. */
     public static final LeaderboardRankingRule TWO_WIN_TARGET = (context, scores) -> WinCountRanking.compare(
             scores.getNumberOfMedalRacesWonO1(), scores.getNumberOfMedalRacesWonO2(), /* minimumWinsToCompare */ 2);

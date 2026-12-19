@@ -75,7 +75,7 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
     private static final long serialVersionUID = 7072175334160798617L;
     protected static final Optional<RankingPolicy> WIN_BASED_RANKING_POLICY = Optional.of(new RankingPolicy(Arrays.asList(
             DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
-            DefaultLeaderboardRankingRules.LATEST_MEDAL_STAGE,
+            EliminationLeaderboardRankingRules.LEGACY_REACHED_STAGE,
             DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
             EliminationLeaderboardRankingRules.OPENING_POINTS,
             EliminationLeaderboardRankingRules.MEDAL_HEAT_RESULT,
@@ -147,54 +147,22 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
                 assert medalSeriesInWhichBothScored.isMedal();
                 final RaceColumn firstNonCarryRaceColumnInMedalSeries = Util.first(Util.filter(medalSeriesInWhichBothScored.getRaceColumns(),
                         rc->!rc.isCarryForward()));
-                final Fleet o1MedalFleet = firstNonCarryRaceColumnInMedalSeries.getFleetOfCompetitor(o1);
-                final Fleet o2MedalFleet = firstNonCarryRaceColumnInMedalSeries.getFleetOfCompetitor(o2);
                 // pass on the totalPointsSupplier coming from the caller, most likely a LeaderboardTotalRankComparator,
                 // to speed up / save the total points (re-)calculation
                 final Supplier<LeaderboardTotalRankComparator> openingSeriesTotalRankComparator =
                         ()->getOpeningSeriesRankComparator(raceColumnsToConsider, nullScoresAreBetter, timePoint, leaderboard, totalPointsSupplier, cache);
-                if (o1MedalFleet == o2MedalFleet) {
-                    result = compareByInMedalSeriesFleetRules(o1, o2, totalPointsSupplier, medalSeriesInWhichBothScored, openingSeriesTotalRankComparator,
-                            nullScoresAreBetter, leaderboard, timePoint, cache);
-                } else {
-                    // o1 and o2 scored in different fleets of the same medal series; compare as follows:
-                    // - by their rank inside their fleet
-                    // Special case: one of the competitors received a score for the medal series but is not assigned to
-                    // any of the fleets (o1MedalFleet==null || o2MedalFleet==null). In this case, consider a null fleet as worse:
-                    if (o1MedalFleet == null) {
-                        result = 1;
-                        logger.warning("Competitor "+o1.getName()+" has a score in medal series "+medalSeriesInWhichBothScored.getName()+
-                                " but is not assigned to a fleet; ranking worse than "+o2.getName());
-                    } else if (o2MedalFleet == null) {
-                        result = -1;
-                        logger.warning("Competitor "+o2.getName()+" has a score in medal series "+medalSeriesInWhichBothScored.getName()+
-                                " but is not assigned to a fleet; ranking worse than "+o1.getName());
-                    } else {
-                        final int o1RankInMedalSeriesFleet = getRankInMedalSeriesFleet(medalSeriesInWhichBothScored, o1MedalFleet, totalPointsSupplier, o1,
-                                openingSeriesTotalRankComparator, firstNonCarryRaceColumnInMedalSeries, nullScoresAreBetter, leaderboard, timePoint, cache);
-                        final int o2RankInMedalSeriesFleet = getRankInMedalSeriesFleet(medalSeriesInWhichBothScored, o2MedalFleet, totalPointsSupplier, o2,
-                                openingSeriesTotalRankComparator, firstNonCarryRaceColumnInMedalSeries, nullScoresAreBetter, leaderboard, timePoint, cache);
-                        result = Integer.compare(o1RankInMedalSeriesFleet, o2RankInMedalSeriesFleet);
-                    }
-                    if (result == 0) {
-                        // - then by opening series rank
-                        result = openingSeriesTotalRankComparator.get().compare(o1, o2);
-                    }
-                }
+                result = HeatStageRanking.compare(o1, o2, firstNonCarryRaceColumnInMedalSeries::getFleetOfCompetitor,
+                        firstNonCarryRaceColumnInMedalSeries::getAllCompetitors,
+                        (first, second) -> compareByInMedalSeriesFleetRules(first, second, totalPointsSupplier,
+                                medalSeriesInWhichBothScored, openingSeriesTotalRankComparator, nullScoresAreBetter,
+                                leaderboard, timePoint, cache),
+                        (first, second) -> openingSeriesTotalRankComparator.get().compare(first, second),
+                        (unassigned, assigned) -> logger.warning("Competitor " + unassigned.getName()
+                                + " has a score in medal series " + medalSeriesInWhichBothScored.getName()
+                                + " but is not assigned to a fleet; ranking worse than " + assigned.getName()));
             }
         }
         return result;
-    }
-
-    private int getRankInMedalSeriesFleet(Series medalSeries, Fleet medalFleet,
-            BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, Competitor competitor,
-            final Supplier<LeaderboardTotalRankComparator> openingSeriesTotalRankComparator, RaceColumn firstNonCarryRaceColumnInMedalSeries,
-            boolean nullScoresAreBetter,
-            Leaderboard leaderboard, TimePoint timePoint, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
-        final List<Competitor> competitorsInMedalFleet = Util.asList(firstNonCarryRaceColumnInMedalSeries.getAllCompetitors(medalFleet));
-        competitorsInMedalFleet.sort((c1, c2)->compareByInMedalSeriesFleetRules(c1, c2, totalPointsSupplier, medalSeries,
-                openingSeriesTotalRankComparator, nullScoresAreBetter, leaderboard, timePoint, cache));
-        return competitorsInMedalFleet.indexOf(competitor)+1;
     }
 
     /**
@@ -230,7 +198,7 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
             RaceColumn raceColumn, TimePoint timePoint, Set<RaceColumn> discardedRaceColumns) {
         final Double result;
         final Double netPoints = super.getNetPointsForScoreSum(leaderboard, competitor, raceColumn, timePoint, discardedRaceColumns);
-        if (netPoints != null && raceColumn.isMedalRace() && !raceColumn.isCarryForward()) {
+        if (netPoints != null && isWinBasedColumn(leaderboard, raceColumn) && !raceColumn.isCarryForward()) {
             // TODO bug 5778: consider passing through a cache object
             final LeaderboardDTOCalculationReuseCache cache = new LeaderboardDTOCalculationReuseCache(timePoint);
             result = isWin(leaderboard, competitor, raceColumn, timePoint, c->leaderboard.getTotalPoints(c, raceColumn, timePoint, cache),
@@ -239,6 +207,11 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
             result = netPoints; // includes the null case
         }
         return result;
+    }
+
+    /** Selects columns whose displayed contribution is a win, independently of their effective race points. */
+    protected boolean isWinBasedColumn(final Leaderboard leaderboard, final RaceColumn raceColumn) {
+        return raceColumn.isMedalRace();
     }
 
     /**
@@ -405,7 +378,7 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
             NumberOfCompetitorsInLeaderboardFetcher numberOfCompetitorsInLeaderboardFetcher, TimePoint timePoint,
             Leaderboard leaderboard, Supplier<Double> uncorrectedScoreProvider) {
         final Double result;
-        if ((maxPointsReason == MaxPointsReason.STP || maxPointsReason == MaxPointsReason.SCP) && raceColumn.isMedalRace()) {
+        if ((maxPointsReason == MaxPointsReason.STP || maxPointsReason == MaxPointsReason.SCP) && isWinBasedColumn(leaderboard, raceColumn)) {
             final Double uncorrectedScore = uncorrectedScoreProvider.get();
             result = uncorrectedScore == null ? null : uncorrectedScore + 1.1;
         } else {

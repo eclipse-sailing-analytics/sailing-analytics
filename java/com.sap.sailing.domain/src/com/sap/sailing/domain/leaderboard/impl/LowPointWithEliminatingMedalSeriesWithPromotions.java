@@ -156,23 +156,11 @@ public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends L
                 Util.indexOf(lastSeriesO2ScoredIn.getRegatta().getSeries(), lastSeriesO2ScoredIn);
             final int openingSeriesRankO1 = competitorsRankedByOpeningSeries.get().get(o1);
             final int openingSeriesRankO2 = competitorsRankedByOpeningSeries.get().get(o2);
-            final int numberOfCompetitorsBetterThanThoseSailingInLastSeriesAnyOfTheTwoCompetitorsScoredIn;
             assert o1ZeroBasedLastScoredSeriesIndex != o2ZeroBasedLastScoredSeriesIndex;
-            if (o1ZeroBasedLastScoredSeriesIndex > o2ZeroBasedLastScoredSeriesIndex) {
-                numberOfCompetitorsBetterThanThoseSailingInLastSeriesAnyOfTheTwoCompetitorsScoredIn = getNumberOfCompetitorsBetterThanThoseSailingInSeries(lastSeriesO1ScoredIn);
-                if (openingSeriesRankO2 <= numberOfCompetitorsBetterThanThoseSailingInLastSeriesAnyOfTheTwoCompetitorsScoredIn) {
-                    result = 1; // o2 is better than o1 because their opening series rank has promoted them through the series o1 scored in last
-                } else {
-                    result = -1; // o1 is better because o2 hasn't sailed in that series, but not because promoted through but not qualified
-                }
-            } else {
-                numberOfCompetitorsBetterThanThoseSailingInLastSeriesAnyOfTheTwoCompetitorsScoredIn = getNumberOfCompetitorsBetterThanThoseSailingInSeries(lastSeriesO2ScoredIn);
-                if (openingSeriesRankO1 <= numberOfCompetitorsBetterThanThoseSailingInLastSeriesAnyOfTheTwoCompetitorsScoredIn) {
-                    result = -1; // o1 is better than o2 because their opening series rank has promoted them through the series o2 scored in last
-                } else {
-                    result = 1; // o2 is better because o1 hasn't sailed in that series, but not because promoted through but not qualified
-                }
-            }
+            result = DirectQualificationPromotions.compareReachedStages(o1ZeroBasedLastScoredSeriesIndex,
+                    o2ZeroBasedLastScoredSeriesIndex, openingSeriesRankO1, openingSeriesRankO2,
+                    (final int stage) -> getNumberOfCompetitorsBetterThanThoseSailingInSeries(
+                            stage == o1ZeroBasedLastScoredSeriesIndex ? lastSeriesO1ScoredIn : lastSeriesO2ScoredIn));
         }
         return result;
     }
