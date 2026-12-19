@@ -28,6 +28,9 @@ existing preset and three expose missing unsailed-Final behavior.
   Marathon exclusion cap remain the existing follow-up concern.
 - Promotion counts remain hard-coded: Qualification 6–10 to Quarterfinal;
   3–5 plus Quarterfinal top two to Semifinal; 1–2 plus Semifinal top two to Final.
+- Shared, parameterized promotion/classification components should eventually
+  serve old iQFOiL, old two-heat Kite and the new format, including incomplete
+  events. Stage scoring and format-specific tie/fallback policies stay explicit.
 - Retain the **manually entered** earned-win carry column, ordinarily 1,1,0,0 for
   the four finalists. No automatic carry award is required.
 - Live standings assume the regatta will complete. Semifinal fallback after an

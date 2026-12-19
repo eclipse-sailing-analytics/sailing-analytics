@@ -63,8 +63,10 @@ for this implementation**, as Axel requests:
 
 Actual assignments remain inputs. These relationships explain entitlements and
 rank protection; the scorer does not generate or overwrite race assignments.
-Use the established Final carry column for the earned wins (ordinary entries
-1,1,0,0). An editable Series promotion property can be considered later; no
+Use the established Final carry column for **manually entered** earned wins
+(ordinary entries 1,1,0,0). Axel explicitly accepts retaining manual entry;
+the promotion mechanism does not automatically award or overwrite carry values.
+An editable Series promotion property can be considered later; no
 promotion editor/schema migration is needed to deliver this preset.
 
 Qualification discards remain ordinary authoritative model configuration. The
@@ -100,6 +102,66 @@ or direct-entry rank ranges. They can be internal component parameters supplied
 by the hard-coded scoring scheme. Win recognition, rank-based
 reverse chronology and completion-dependent classification are distinct behaviors
 with documented contracts.
+
+### Shared promotion and incomplete-event classification across formats
+
+Axel's follow-up makes eventual implementation sharing an explicit design goal:
+the old iQFOiL Quarterfinal/Semifinal/Grand Final formats, the old Kite format
+with two win-based Semifinal heats and a win-based Grand Final, and the new
+#6218 format should reuse their common promotion/ranking mechanisms. Fixed
+scheme parameters for this delivery are compatible with that goal; they must
+not become separate copied promotion algorithms.
+
+Use immutable promotion connections interpreted by shared calculation-local
+logic. Each connection identifies its source sporting result, qualifying rank
+range/count, destination stage (and heat where applicable), and the intervening
+stages bypassed. Sources may be the independent Qualification result, a single
+elimination race, or the independent result of one Semifinal heat. A destination
+can combine direct qualifiers and advancers from several sources. These are
+internal scheme-owned parameters initially, with precise public contracts for
+independently supplied components; no new authoring property is required.
+
+The shared logic derives ranking entitlements and classification bands from
+those connections and applicable stage evidence. In particular:
+
+- A direct qualifier remains better than competitors still racing an earlier
+  stage even before the destination has a scored race. Entering a carry value
+  or assigning the qualifier to a race is not required for that protection.
+- A carry-only or assignment-only destination cannot silently replace the
+  appropriate earlier-stage order. The new unsailed-Final fixtures expose both
+  missing direct-entry protection and this premature activation separately.
+- A sailed live stage uses its provisional sporting result while racing is
+  expected to complete. Failure to reach a win target yet is not event abortion.
+- When a later result is absent/inapplicable, classification uses the source
+  results and protection bands prescribed by that format's incomplete-event
+  policy. Remove/invalidate aborted results through the agreed model operations;
+  retain the direct qualifiers' entitlements and discard inapplicable win/rank
+  evidence. The shared mechanism should support the old formats' established
+  fallback semantics as well as S15/S17/S18, rather than apply the new PDF to
+  every historical event.
+- Source rank ties and advancement cutoffs consume sporting ranks with the
+  correct original population/discards. A display-name tie-break cannot invent
+  an advancement entitlement. Assignment remains an external input; the ranking
+  component does not create races or move competitors between heats.
+
+Stage scoring, tie resolution, and cross-heat classification remain independently
+composable responsibilities. A one-race iQFOiL stage and a multi-race Kite heat
+can feed the same promotion mechanism. Win counting, manual carry consumption,
+and reverse-race evidence traversal can be shared where their sporting contracts
+agree. The old Kite heat-local win comparison and subsequent interleaving of
+heat results must retain their own population and cross-fleet semantics. Likewise,
+legacy previous-stage tie fallback, new direct Qualification fallback, and any
+score-versus-rank differences must remain explicit policies rather than branches
+hidden inside a common promotion rule. Do not infer historical incomplete-event
+rules merely from the shape of the stage graph.
+
+Migration acceptance is therefore two-layered: hand-checked shared-component
+examples for direct promotion, multiple advancement sources, and absent/live/
+invalidated destination results; then whole-leaderboard characterization for
+each old preset, including two Semifinal heats, carries, ties and incomplete
+stages. Preserve all 28 existing presets' outcomes and authoritative settings.
+Only migrate an old preset once those checks pass. The present tests-first
+checkpoint adds #6218 examples; it does not yet migrate the historical presets.
 
 ### Public API and ownership
 

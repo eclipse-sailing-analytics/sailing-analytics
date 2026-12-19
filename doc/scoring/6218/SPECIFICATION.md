@@ -120,6 +120,8 @@ sailed races, points, discard inputs, or entries in the Final tie vector. A type
 runtime credit is read from the **earned-win carry column** and must not be
 counted again as a separately generated award. The prescribed ordinary entries
 are 1,1,0,0 for the four finalists; preserve existing explicit-correction semantics.
+Axel confirms that these earned wins continue to be entered **manually**, as in
+the existing formats. Automatic carry assignment is not required.
 
 Preserve the established display convention: **win-based race columns show wins
 (ordinarily 1/0); their leg columns show rank within the race**. Retain the full
