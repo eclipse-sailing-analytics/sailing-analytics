@@ -1,9 +1,10 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -13,12 +14,13 @@ import java.util.logging.Logger;
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.Fleet;
 import com.sap.sailing.domain.base.RaceColumn;
-import com.sap.sailing.domain.base.RaceColumnInSeries;
 import com.sap.sailing.domain.base.Regatta;
 import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.common.MaxPointsReason;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
+import com.sap.sailing.domain.leaderboard.RankingPolicy;
+import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.NumberOfCompetitorsInLeaderboardFetcher;
 import com.sap.sailing.domain.leaderboard.RegattaLeaderboard;
 import com.sap.sailing.domain.leaderboard.caching.LeaderboardDTOCalculationReuseCache;
@@ -71,6 +73,21 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
     private static final Logger logger = Logger.getLogger(LowPointFirstToWinThreeRaces.class.getName());
     
     private static final long serialVersionUID = 7072175334160798617L;
+    protected static final Optional<RankingPolicy> WIN_BASED_RANKING_POLICY = Optional.of(new RankingPolicy(Arrays.asList(
+            DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
+            DefaultLeaderboardRankingRules.LATEST_MEDAL_STAGE,
+            DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
+            EliminationLeaderboardRankingRules.OPENING_POINTS,
+            EliminationLeaderboardRankingRules.MEDAL_HEAT_RESULT,
+            EliminationLeaderboardRankingRules.STAGE_FALLBACK_OR_BEST_SCORES,
+            DefaultLeaderboardRankingRules.LAST_RACE,
+            DefaultLeaderboardRankingRules.STABLE_DISPLAY_ORDER)));
+
+    /** Heat ranking replaces ordinary Medal totals; unreviewed subclasses retain their callback path. */
+    @Override
+    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+        return getClass() == LowPointFirstToWinThreeRaces.class ? WIN_BASED_RANKING_POLICY : Optional.empty();
+    }
 
     @Override
     public ScoringSchemeType getType() {
@@ -194,51 +211,13 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
             final Supplier<LeaderboardTotalRankComparator> openingSeriesTotalRankComparator,
             boolean nullScoresAreBetter, Leaderboard leaderboard, TimePoint timePoint,
             WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
-        int result;
-        final int numberOfMedalRacesWonO1 = Util.stream(medalSeriesInWhichBothScored.getRaceColumns())
-                .mapToInt(raceColumn -> getWinCount(leaderboard, o1, raceColumn,
-                        totalPointsSupplier.apply(o1, raceColumn), timePoint,
-                        c -> totalPointsSupplier.apply(c, raceColumn), cache))
-                .sum();
-        final int numberOfMedalRacesWonO2 = Util.stream(medalSeriesInWhichBothScored.getRaceColumns())
-                .mapToInt(raceColumn -> getWinCount(leaderboard, o2, raceColumn,
-                        totalPointsSupplier.apply(o2, raceColumn), timePoint,
-                        c -> totalPointsSupplier.apply(c, raceColumn), cache))
-                .sum();
-        // compare by in-fleet rules:
-        // - first by number of wins:
-        if (numberOfMedalRacesWonO1 != numberOfMedalRacesWonO2) {
-            result = Integer.compare(numberOfMedalRacesWonO2, numberOfMedalRacesWonO1);
-        } else {
-            // - then by comparing scores statrting at the last race in the series, going backward until tie is broken or first race is reached
-            result = compareByScoresFromLastToFirstRace(medalSeriesInWhichBothScored.getRaceColumns(), o1, o2, totalPointsSupplier, nullScoresAreBetter);
-            if (result == 0) {
-                // - then by opening series rank
-                result = openingSeriesTotalRankComparator.get().compare(o1, o2);
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Ignores the first carry column in the medal series where the carried wins are expected. Both competitors
-     * must have sailed in the same fleet in this race column.
-     */
-    private int compareByScoresFromLastToFirstRace(Iterable<? extends RaceColumnInSeries> raceColumns, Competitor o1,
-            Competitor o2, BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, boolean nullScoresAreBetter) {
-        assert Util.stream(raceColumns).allMatch(rc->rc.getFleetOfCompetitor(o1) == rc.getFleetOfCompetitor(o2));
-        final List<? extends RaceColumnInSeries> medalRaceRolumnsWithReverseOrdering = Util.asList(raceColumns);
-        Collections.reverse(medalRaceRolumnsWithReverseOrdering);
-        int result = 0;
-        for (final RaceColumnInSeries raceColumn : medalRaceRolumnsWithReverseOrdering) {
-            final Double o1Score = totalPointsSupplier.apply(o1, raceColumn);
-            final Double o2Score = totalPointsSupplier.apply(o2, raceColumn);
-            result = getScoreComparator(nullScoresAreBetter).compare(o1Score, o2Score);
-            if (result != 0) {
-                break;
-            }
-        }
-        return result;
+        return WinBasedStageRanking.compare(o1, o2, medalSeriesInWhichBothScored.getRaceColumns(),
+                medalSeriesInWhichBothScored.getRaceColumns(), this, leaderboard, totalPointsSupplier, totalPointsSupplier,
+                (first, second) -> {
+                    assert Util.stream(medalSeriesInWhichBothScored.getRaceColumns())
+                            .allMatch(column -> column.getFleetOfCompetitor(o1) == column.getFleetOfCompetitor(o2));
+                    return getScoreComparator(nullScoresAreBetter).compare(first, second);
+                }, (first, second) -> openingSeriesTotalRankComparator.get().compare(first, second), timePoint, cache);
     }
 
     /**

@@ -1,9 +1,11 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.ListIterator;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
@@ -14,6 +16,7 @@ import com.sap.sailing.domain.base.RaceColumnInSeries;
 import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
+import com.sap.sailing.domain.leaderboard.RankingPolicy;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
 import com.sap.sse.common.Util;
@@ -35,6 +38,15 @@ import com.sap.sse.common.Util.Pair;
  */
 public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends LowPoint {
     private static final long serialVersionUID = 7759999270911627798L;
+    protected static final Optional<RankingPolicy> PROMOTION_RANKING_POLICY = Optional.of(new RankingPolicy(Arrays.asList(
+            DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
+            DefaultLeaderboardRankingRules.LATEST_MEDAL_STAGE,
+            DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
+            DefaultLeaderboardRankingRules.PARTICIPATION,
+            EliminationLeaderboardRankingRules.PROMOTION_AWARE_POINTS,
+            EliminationLeaderboardRankingRules.STAGE_FALLBACK_OR_BEST_SCORES,
+            DefaultLeaderboardRankingRules.LAST_RACE,
+            DefaultLeaderboardRankingRules.STABLE_DISPLAY_ORDER)));
     
     /**
      * The last index for this array refers to the last medal race; e.g., the "Grand Final" race
@@ -74,30 +86,14 @@ public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends L
      */
     public int getNumberOfCompetitorsBetterThanThoseSailingInSeries(Series medalSeries) {
         final List<? extends Series> allMedalSeries = Util.asList(Util.filter(medalSeries.getRegatta().getSeries(), series->series.isMedal()));
-        int result = 0;
-        int indexInNumberOfPromotedCompetitorsIntoLastMedalRaces = numberOfPromotedCompetitorsIntoLastMedalRaces.length-1;
-        if (allMedalSeries.size() > 1) {
-            for (final ListIterator<? extends Series> i=allMedalSeries.listIterator(allMedalSeries.size()); i.hasPrevious() && i.previous() != medalSeries; ) {
-                result += numberOfPromotedCompetitorsIntoLastMedalRaces[indexInNumberOfPromotedCompetitorsIntoLastMedalRaces--];
-            }
-        }
-        return result;
+        return new DirectQualificationPromotions(numberOfPromotedCompetitorsIntoLastMedalRaces)
+                .getNumberBypassing(allMedalSeries.indexOf(medalSeries), allMedalSeries.size());
     }
     
     public int getNumberOfCompetitorsAdvancingFromOpeningSeriesToOrThroughSeries(Series medalSeries) {
         final List<? extends Series> allMedalSeries = Util.asList(Util.filter(medalSeries.getRegatta().getSeries(), series->series.isMedal()));
-        int result = 0;
-        if (numberOfPromotedCompetitorsIntoLastMedalRaces.length > 0) {
-            int indexInNumberOfPromotedCompetitorsIntoLastMedalRaces = numberOfPromotedCompetitorsIntoLastMedalRaces.length;
-            if (!allMedalSeries.isEmpty()) {
-                result = numberOfPromotedCompetitorsIntoLastMedalRaces[--indexInNumberOfPromotedCompetitorsIntoLastMedalRaces];
-                for (final ListIterator<? extends Series> i=allMedalSeries.listIterator(allMedalSeries.size());
-                     indexInNumberOfPromotedCompetitorsIntoLastMedalRaces > 0 && i.hasPrevious() && i.previous() != medalSeries; ) {
-                    result += numberOfPromotedCompetitorsIntoLastMedalRaces[--indexInNumberOfPromotedCompetitorsIntoLastMedalRaces];
-                }
-            }
-        }
-        return result;
+        return new DirectQualificationPromotions(numberOfPromotedCompetitorsIntoLastMedalRaces)
+                .getNumberEnteringOrBypassing(allMedalSeries.indexOf(medalSeries), allMedalSeries.size());
     }
     
     /**

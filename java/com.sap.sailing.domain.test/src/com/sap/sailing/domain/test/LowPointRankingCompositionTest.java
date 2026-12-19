@@ -117,7 +117,7 @@ class LowPointRankingCompositionTest extends LeaderboardScoringAndRankingTestBas
      */
     @TestFactory
     Stream<DynamicTest> flexibleSuppliedPointsMatchLegacyAcrossPrefixes() {
-        return presets().flatMap((final ScoringScheme scheme) -> Stream.of(new int[0], new int[] { 3, 5 })
+        return allComposedPresets().flatMap((final ScoringScheme scheme) -> Stream.of(new int[0], new int[] { 3, 5 })
                 .map((final int[] thresholds) -> DynamicTest.dynamicTest(scheme.getType() + " / " + Arrays.toString(thresholds), () -> {
             final List<Competitor> competitors = createCompetitors(/* numberOfCompetitors */ 6);
             final FlexibleLeaderboard leaderboard = flexible(scheme, thresholds);
@@ -153,7 +153,7 @@ class LowPointRankingCompositionTest extends LeaderboardScoringAndRankingTestBas
      */
     @TestFactory
     Stream<DynamicTest> perSeriesDiscardModeAndDeferredResetMatchLegacy() {
-        return presets().map((final ScoringScheme scheme) -> DynamicTest.dynamicTest(scheme.getType().name(), () -> {
+        return allComposedPresets().map((final ScoringScheme scheme) -> DynamicTest.dynamicTest(scheme.getType().name(), () -> {
             final List<Competitor> competitors = createCompetitors(/* numberOfCompetitors */ 3);
             final Regatta regatta = createRegatta(/* qualifying */ 3, new String[] { "Default" }, /* final */ 2,
                     new String[] { "Default" }, /* medal */ true, /* numberOfMedalRaces */ 2, "Composed Series",
@@ -210,6 +210,17 @@ class LowPointRankingCompositionTest extends LeaderboardScoringAndRankingTestBas
 
     private Stream<ScoringScheme> presets() {
         return Stream.of(new LowPoint(), new LowPointA82Only());
+    }
+
+    /** The same callback differential now also guards every migrated win-based and promotion preset. */
+    private Stream<ScoringScheme> allComposedPresets() {
+        return Stream.concat(presets(), Stream.of(
+                ScoringSchemeType.LOW_POINT_FIRST_TO_WIN_TWO_RACES,
+                ScoringSchemeType.LOW_POINT_FIRST_TO_WIN_THREE_RACES,
+                ScoringSchemeType.LOW_POINT_FIRST_TO_WIN_THREE_RACES_A82_ONLY,
+                ScoringSchemeType.LOW_POINT_WITH_ELIMINATING_MEDAL_SERIES_PROMOTING_ONE_TO_FINAL_AND_TWO_TO_SEMIFINAL,
+                ScoringSchemeType.LOW_POINT_WITH_ELIMINATING_MEDAL_SERIES_PROMOTING_TWO_TO_FINAL_AND_TWO_TO_SEMIFINAL)
+                .map(DomainFactory.INSTANCE::createScoringScheme));
     }
 
     private FlexibleLeaderboard flexible(final ScoringScheme scheme, final int[] thresholds) {

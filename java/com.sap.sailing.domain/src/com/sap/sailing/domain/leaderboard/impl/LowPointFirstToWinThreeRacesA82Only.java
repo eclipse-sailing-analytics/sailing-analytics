@@ -2,6 +2,7 @@ package com.sap.sailing.domain.leaderboard.impl;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 
@@ -9,6 +10,8 @@ import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
+import com.sap.sailing.domain.leaderboard.RankingPolicy;
+import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
 import com.sap.sse.common.Util.Pair;
@@ -22,6 +25,12 @@ import com.sap.sse.common.Util.Pair;
  */
 public class LowPointFirstToWinThreeRacesA82Only extends LowPointFirstToWinThreeRaces {
     private static final long serialVersionUID = 8820858236331467431L;
+
+    /** Explicit opt-in retains the overridden Opening tie policy in every dependent Opening calculation. */
+    @Override
+    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+        return getClass() == LowPointFirstToWinThreeRacesA82Only.class ? WIN_BASED_RANKING_POLICY : Optional.empty();
+    }
 
     @Override
     protected int compareByA81TieBreak(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, Competitor o2,

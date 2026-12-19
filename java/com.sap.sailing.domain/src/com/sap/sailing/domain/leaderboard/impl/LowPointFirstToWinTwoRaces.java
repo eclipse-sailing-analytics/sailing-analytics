@@ -1,12 +1,16 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.BiFunction;
 
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
+import com.sap.sailing.domain.leaderboard.RankingPolicy;
+import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
@@ -32,6 +36,26 @@ import com.sap.sse.common.Util.Pair;
  */
 public class LowPointFirstToWinTwoRaces extends LowPoint {
     private static final long serialVersionUID = 7072175334160798617L;
+    private static final Optional<RankingPolicy> RANKING_POLICY = Optional.of(new RankingPolicy(Arrays.asList(
+            DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
+            DefaultLeaderboardRankingRules.LATEST_MEDAL_STAGE,
+            DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
+            DefaultLeaderboardRankingRules.PARTICIPATION,
+            EliminationLeaderboardRankingRules.TWO_WIN_TARGET,
+            DefaultLeaderboardRankingRules.TOTAL_POINTS,
+            EliminationLeaderboardRankingRules.CARRY_SCORE,
+            EliminationLeaderboardRankingRules.LAST_SCORED_MEDAL_RACE,
+            DefaultLeaderboardRankingRules.MEDAL_POINTS,
+            DefaultLeaderboardRankingRules.MEDAL_BEST_SCORES,
+            DefaultLeaderboardRankingRules.OVERALL_BEST_SCORES,
+            DefaultLeaderboardRankingRules.LAST_RACE,
+            DefaultLeaderboardRankingRules.STABLE_DISPLAY_ORDER)));
+
+    /** Retains the target gate before points and the carry tie breaker before the last Medal score. */
+    @Override
+    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+        return getClass() == LowPointFirstToWinTwoRaces.class ? RANKING_POLICY : Optional.empty();
+    }
 
     @Override
     public ScoringSchemeType getType() {
@@ -102,13 +126,6 @@ public class LowPointFirstToWinTwoRaces extends LowPoint {
      */
     @Override
     public int compareByMedalRacesWon(int numberOfMedalRacesWonO1, int numberOfMedalRacesWonO2) {
-        final int result;
-        final int targetAmount = getTargetAmountOfMedalRaceWins();
-        if (numberOfMedalRacesWonO1 >= targetAmount || numberOfMedalRacesWonO2 >= targetAmount) {
-            result = Integer.compare(numberOfMedalRacesWonO2, numberOfMedalRacesWonO1);
-        } else {
-            result = 0;
-        }
-        return result;
+        return WinCountRanking.compare(numberOfMedalRacesWonO1, numberOfMedalRacesWonO2, getTargetAmountOfMedalRaceWins());
     }
 }
