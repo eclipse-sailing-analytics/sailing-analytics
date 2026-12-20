@@ -42,8 +42,8 @@ public class EliminationLeaderboardRankingRules {
                     context.isNullScoresAreBetter());
 
     /**
-     * Historical first-to-two Medal callback. Its reverse-iterator adapter is deliberately retained: changing
-     * it to an indexed reverse traversal would alter existing equal-total results (the unflagged carry regression).
+     * First-to-two's last scored Medal race breaks a points tie after the carry criterion.
+     * The callback walks backward through column order, skipping missing and non-Medal scores.
      * New formats use {@link ReverseRaceColumnComparison} with an explicit column scope instead.
      */
     public static final LeaderboardRankingRule LAST_SCORED_MEDAL_RACE = EliminationLeaderboardRankingRules::compareMedalResult;

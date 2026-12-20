@@ -529,7 +529,7 @@ class ScoringSchemeInteractionTest extends LeaderboardScoringAndRankingTestBase 
     }
 
     @TestFactory
-    Stream<DynamicTest> carryFlagChangesEqualTotalTieWithoutChangingBonusWins() {
+    Stream<DynamicTest> carryOrLastMedalRaceResolvesEqualTotalBeforeBestScores() {
         return Stream.of(/* carryFlags */ false, /* carryFlags */ true).map((final Boolean carryFlag) ->
                 DynamicTest.dynamicTest("carry tie / " + carryFlag, () -> {
                     final List<Competitor> competitors = createCompetitors(/* numberOfCompetitors */ 4);
@@ -561,10 +561,10 @@ class ScoringSchemeInteractionTest extends LeaderboardScoringAndRankingTestBase 
                             new MockedTrackedRaceWithStartTimeAndRanks(START, Arrays.asList(b, c, a, d)));
                     board.getRaceColumnByName("M3").setTrackedRace(fleet,
                             new MockedTrackedRaceWithStartTimeAndRanks(START, Arrays.asList(d, c, a, b)));
-                    // No two-win champion. A=(2,3,3), B=(3,1,4): direct carry favors A, unflagged A8 favors B.
+                    // No two-win champion. A=(2,3,3), B=(3,1,4): carry or last race favors A before A8 favors B.
                     assertEquals(/* expected */ 8.0, board.getNetPoints(a, AFTER), TOLERANCE);
                     assertEquals(/* expected */ 8.0, board.getNetPoints(b, AFTER), TOLERANCE);
-                    assertOrder(board, carryFlag ? new Competitor[] { c, a, b, d } : new Competitor[] { c, b, a, d });
+                    assertOrder(board, c, a, b, d);
                 }));
     }
 

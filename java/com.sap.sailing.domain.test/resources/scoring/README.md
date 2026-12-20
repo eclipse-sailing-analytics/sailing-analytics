@@ -43,6 +43,18 @@ Raw finish-rank conversion, penalties, race-log overrides, redress and
 time-dependent scores are exercised separately by the interaction tests
 and the existing scoring suites. `uncorrectedTotalPoints` is not imported.
 
+## First-to-two last-Medal iterator correction (20 December 2026)
+
+The former iterator started at the end but moved forward, silently skipping the
+last-scored-Medal tie-break. The corrected backward traversal intentionally
+changes one frozen leaderboard: `scl2022-vilamoura`. Thunersee-Yachtclub and BI
+Athletics Seiling both total 12, but their last Final scores are 4 and 2. The
+configured first-to-two scheme therefore now ranks BI Athletics third and
+Thunersee fourth. The captured third/fourth places remain untouched in the JSON;
+`ProductionScoringReplayTest` explicitly asserts the corrected result and its
+last-race cause. This is an implementation correction, not a newly verified claim
+about the event's official published results or sailing instructions.
+
 ## Complete flexible leaderboards
 
 Three fresh production captures reconstruct actual `FlexibleLeaderboardImpl`
@@ -98,7 +110,8 @@ Interaction tests additionally cover:
   points sum (10 versus 7), with both carry-flag settings. Ordinary LowPoint
   controls use identical factor-1 Medal columns and select the lower total.
 - A=(Q2,F1=3,F2=3) versus B=(Q3,F1=1,F2=4), with no two-win champion:
-  flagged Q selects A by carry score; unflagged Q selects B through A8.
+  flagged Q selects A by carry score; unflagged Q also selects A, by its better
+  last Medal race, before the opposing A8 best-score decision.
 - Null Final scores retaining Qualification totals, a valid zero triggering
   the reset, and removal of that correction restoring the previous total.
 - Every ordered competitor pair agreeing with each asserted small-field

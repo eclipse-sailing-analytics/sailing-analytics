@@ -30,6 +30,7 @@ import com.sap.sailing.domain.common.LeaderboardType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
 import com.sap.sailing.domain.leaderboard.RegattaLeaderboard;
 import com.sap.sailing.domain.leaderboard.impl.FlexibleLeaderboardImpl;
+import com.sap.sailing.domain.leaderboard.impl.LeaderboardTotalRankComparator;
 import com.sap.sse.common.Util;
 import com.sap.sse.common.Util.Pair;
 
@@ -97,15 +98,15 @@ class ProductionScoringReplayTest {
             if (row.containsKey("sportingRank")) {
                 assertTrue(actualRank >= 66 && actualRank <= 68, context);
             } else {
-                assertEquals(expectedRankWithWeightedA81(row), actualRank, context);
+                assertEquals(expectedRankAfterScoringFixes(row), actualRank, context);
             }
         }
     }
 
-    private int expectedRankWithWeightedA81(final JSONObject row) {
+    private int expectedRankAfterScoringFixes(final JSONObject row) {
         final int capturedRank = ((Number) row.get("expectedRank")).intValue();
         final int result;
-        // Preserve the captured ranks in the fixtures; these are the two audited weighting-sensitive pairs.
+        // Preserve captured fixture ranks; explicitly record audited weighting and last-Medal corrections here.
         switch ((String) row.get("id")) {
         case "259f301a-dcc3-438f-bb4b-6b564efe7f93": // 49erFX2017 Travascio/Branz: SI20.4 Fleet-only scope is still required.
             assertEquals(/* expected */ 25, capturedRank);
@@ -122,6 +123,14 @@ class ProductionScoringReplayTest {
         case "861f2e50-5534-4803-bd6a-36c8af2a3d45": // Youth2025 Klein Meghnagi: weighted A8.1 restores official fifth.
             assertEquals(/* expected */ 6, capturedRank);
             result = 5;
+            break;
+        case "1ef1ca10-bf13-013a-6c5e-342e996a9920": // Vilamoura2022 Thunersee: last Final 4 loses to BI Athletics' 2.
+            assertEquals(/* expected */ 3, capturedRank);
+            result = 4;
+            break;
+        case "1ef67470-bf13-013a-6c62-342e996a9920": // Vilamoura2022 BI Athletics: restored last-Medal criterion.
+            assertEquals(/* expected */ 4, capturedRank);
+            result = 3;
             break;
         default:
             result = capturedRank;
@@ -164,6 +173,24 @@ class ProductionScoringReplayTest {
                 assertNotNull(cell.get("expectedNet"), "Expected net score: " + row.get("name") + " / " + cell.get("column"));
             }
         }
+    }
+
+    /** The iterator repair intentionally changes this captured tie; the original JSON remains evidence. */
+    @Test
+    void vilamouraFirstToTwoUsesLastFinalBeforeBestScores() throws Exception {
+        final ProductionScoringFixture fixture = new ProductionScoringFixture("scl2022-vilamoura", /* reverseInsertionOrder */ false);
+        final Leaderboard leaderboard = fixture.leaderboard;
+        final Competitor thunersee = fixture.competitors.get("1ef1ca10-bf13-013a-6c5e-342e996a9920");
+        final Competitor biAthletics = fixture.competitors.get("1ef67470-bf13-013a-6c62-342e996a9920");
+        final RaceColumn last = leaderboard.getRaceColumnByName("Fi3");
+        assertEquals(/* expected */ 12.0, leaderboard.getNetPoints(thunersee, fixture.timePoint), TOLERANCE);
+        assertEquals(/* expected */ 12.0, leaderboard.getNetPoints(biAthletics, fixture.timePoint), TOLERANCE);
+        assertEquals(/* expected */ 4.0, leaderboard.getTotalPoints(thunersee, last, fixture.timePoint), TOLERANCE);
+        assertEquals(/* expected */ 2.0, leaderboard.getTotalPoints(biAthletics, last, fixture.timePoint), TOLERANCE);
+        final LeaderboardTotalRankComparator comparator = new LeaderboardTotalRankComparator(leaderboard, fixture.timePoint,
+                leaderboard.getScoringScheme(), /* nullScoresAreBetter */ false, leaderboard.getRaceColumns(), /* cache */ null);
+        assertTrue(comparator.compare(thunersee, biAthletics) > 0);
+        assertTrue(comparator.compare(biAthletics, thunersee) < 0);
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.sap.sailing.domain.leaderboard.impl;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.Optional;
 import java.util.function.BiFunction;
 
@@ -14,7 +15,6 @@ import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
-import com.sap.sse.common.Util;
 import com.sap.sse.common.Util.Pair;
 
 /**
@@ -93,10 +93,17 @@ public class LowPointFirstToWinTwoRaces extends LowPoint {
         return result;
     }
 
-    private Pair<RaceColumn, Double> getLastNonNullMedalRaceScore(List<Pair<RaceColumn, Double>> o2Scores) {
-        return Util.first(Util.filter(
-                () -> o2Scores.listIterator(o2Scores.size()),
-                raceColumnAndScore -> raceColumnAndScore.getA().isMedalRace() && raceColumnAndScore.getB() != null));
+    private Pair<RaceColumn, Double> getLastNonNullMedalRaceScore(final List<Pair<RaceColumn, Double>> scores) {
+        Pair<RaceColumn, Double> result = null;
+        // Scores follow leaderboard column order; skip unscored and non-Medal columns when walking backward.
+        for (final ListIterator<Pair<RaceColumn, Double>> iterator = scores.listIterator(scores.size());
+                iterator.hasPrevious() && result == null;) {
+            final Pair<RaceColumn, Double> score = iterator.previous();
+            if (score.getA().isMedalRace() && score.getB() != null) {
+                result = score;
+            }
+        }
+        return result;
     }
 
     /**
