@@ -62,20 +62,22 @@ totals below two, then reverse Final race ranks excluding carry, then Qualificat
 Later entered race results cannot replace the first-to-two outcome or its medal
 tie evidence. Correcting that outcome rebuilds the valid prefix.
 
-Viewer race cells use a new default-compatible projection hook: Final cells show
-wins, while total-points fields retain effective scores for correction editing.
-Carry values remain earned wins; leg details retain their existing race-rank path.
-Uncorrected points are still filled only when explicitly requested. Historical
-schemes' cell projection is unchanged.
+Following Axel's 20 December decision, viewer race cells retain ordinary rank/score,
+as in historical Kite. Only contributions to the Final total map those scores to
+wins through `getNetPointsForScoreSum`. The proposed `getNetPointsForDisplay` hook
+has been removed; DTO cells again copy `entry.getNetPoints()` directly. Carry
+values remain earned wins; leg details retain their existing race-rank path.
+Uncorrected points are still filled only when explicitly requested.
 
 The correction editor was traced separately: `EditableLeaderboardPanel` replaces
 viewer race cells with `TotalPointsEditCellProvider`, which renders and edits
-`totalPoints`, not projected `netPoints`. Its correction/penalty callbacks retain
-their effective total/net-point triples. A full viewer DTO subsequently projects
-wins again; the two API paths deliberately retain distinct meanings. This review
+`totalPoints`. Its correction/penalty callbacks retain their effective total/net-point
+triples, and viewer cells use the ordinary net-score representation. This review
 does not claim browser end-to-end coverage. Actual DTO assertions cover ten
-ordinary Quarterfinal/Semifinal cells, four Final win cells, their carries and
-absent unrequested uncorrected values. Leg-rank preservation has a tracked-rank
+ordinary Quarterfinal/Semifinal cells, four Final score cells, their carries,
+win-based overall totals and absent unrequested uncorrected values. A fourth-place
+Final cell shows 4 while a carried win alone yields an overall total of 1.
+Leg-rank preservation has a tracked-rank
 assertion and source-path review, not an actual leg-detail DTO fixture.
 
 For the working aborted-Final interpretation, unlink **all** Final tracked races,
@@ -86,7 +88,26 @@ re-enters a Final result. A race-log status change alone is not asserted to remo
 manually corrected results. Existing historical time semantics remain unchanged:
 a race prefix is not a persisted audit of earlier correction revisions.
 
-## Verification
+## 20 December display correction and CI follow-up
+
+The revised score-cell/win-total display passes all **34 specification tests**,
+including the 1,956 enumerated Final histories and the actual viewer DTO assertion.
+The seven historical Kite tests and three DTO-cache invalidation tests also pass.
+Affected domain, domain-common, domain-test and GWT UI projects remain free of
+errors and warnings; the unrelated whole-workspace counts below still apply.
+
+The first full CI run of the published 19 December checkpoint failed: four
+dependent-result tests accessed a package-private class across OSGi bundles, and
+four unrelated GitHub-release tests received HTTP 403 on their first API page.
+The resolver tests now use the public context API. Real separate Equinox bundles
+reproduce all four original access errors and pass all four replacements; the
+plain launcher also passes 4/4. The production resolver remains private.
+This local repair does not establish green full CI or resolve the GitHub API errors.
+
+Evidence and revised benchmark provenance:
+`/home/uhl/data/SAP/sailing/research/bug6218/ci-and-performance-20261220/`.
+
+## Original 19 December verification
 
 All runs use the assertion-enabled Eclipse launcher and are serialized to avoid
 the previously observed concurrent JUnit-result contamination.

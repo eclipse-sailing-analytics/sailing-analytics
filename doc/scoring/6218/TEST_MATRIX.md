@@ -221,7 +221,7 @@ Suggested class: `FortalezaScoringIntegrationTest`, plus existing suites.
 | I18 | Existing production and synthetic regression suites | All 28 presets, complete leaderboard replays, real flexible inputs, HighPoint/Extreme Sailing Series, head-to-head, overall/nested scoring, penalties/logs/discards and historical carries unchanged. |
 | I19 | Existing specialized LowPoint subclass without explicit composition opt-in | Legacy comparator path retained. Existing protected/public comparator hooks and construction-time virtual-access contracts unchanged. |
 | I20 | Weighted A8.1, A8.2-only nested Medal cases, accepted Kiel epsilons, #1024/#5147 cases | Preserve established contracts and known skips with reasons. Do not recast a legacy characterization as the new format's sporting rule or silently expand unresolved factor-zero semantics. |
-| I21 | F02 through actual race-column, leg-column and total display/data-transfer paths | Final race cells A0,B1,C0,D0; finish-leg ranks A4,B1,C2,D3; earned-win carry cells A1,B1,C0,D0; totals A1,B2,C0,D0. Overall Final order B,A,C,D. C/D's displayed zeros do not erase the race ranks deciding bronze. Qualification still shows ordinary scores/discards. Repeat intermediate leg ranks to verify they remain race ranks. |
+| I21 | F02 through actual race-column, leg-column and total display/data-transfer paths | Final race cells A4,B1,C2,D3; finish-leg ranks A4,B1,C2,D3; earned-win carry cells A1,B1,C0,D0; totals A1,B2,C0,D0. Overall Final order B,A,C,D. Only contributions to the total map scores to wins; race scores remain visible as in historical Kite. Qualification still shows ordinary scores/discards. Repeat intermediate leg ranks to verify they remain race ranks. |
 
 ## Acceptance workflow
 

@@ -54,7 +54,7 @@ cover lazy reuse and calculation isolation, recursive dependencies and cleanup,
 retry after failure, and concurrent publication/older-completion behavior.
 No new concrete lock inversion was found in the shipped evaluator paths.
 
-## Final race-cell projection review
+## Superseded 19 December Final race-cell projection review
 
 The additional `ScoringScheme.getNetPointsForDisplay` callback is called by
 `AbstractLeaderboardWithCache.getLeaderboardEntryDTO` in an existing per-entry
@@ -91,3 +91,29 @@ invalidation tests (3/3), and the specification's correction reopening and
 Final-source removal/re-entry cases pass. Arbitrary extension callbacks must
 remain read-only and must not await a DTO/calculation that depends on their own
 entry task. No lock upgrade or changed monitor/condition protocol is introduced.
+
+## 20 December: ordinary score display and bundle-safe resolver tests
+
+The race-cell win projection has been removed following the revised display
+decision. `getLeaderboardEntryDTO` again copies `entry.getNetPoints()` directly;
+it no longer invokes the added scoring callback or its opponent-score reads.
+The existing total calculation still calls `getNetPointsForScoreSum` to count
+wins. Entry tasks, leg/course locks, listener notifications, future joins and
+serialization retain their previous order and lifecycle. Removing the callback
+introduces no new lock acquisition, wait, upgrade or competing publication.
+
+The resolver test now obtains the public `RankingRuleContext` from a real
+comparator's rule callback, then calls `getResult`. Construction and capture
+finish before either worker is submitted. The latch/future sequence remains:
+worker A pauses inside the evaluator, worker B must publish before A is released,
+then A must return B's object. The test thread holds no domain/resolver lock
+during either wait; cleanup releases A before stopping/joining the executor.
+Recursive dependencies, retry and independent-calculation checks use the same
+public API. Production resolver synchronization and publication are unchanged.
+
+Real separate Equinox test bundles reproduce all four original `IllegalAccessError`
+failures and pass all four repaired tests. The domain API is exported by the
+framework host; this proves the cross-class-loader access boundary, rather than
+claiming a complete local Tycho product build. The ordinary Eclipse launcher also
+passes 4/4. Raw evidence is under the durable research directory's
+`ci-and-performance-20261220/resolver-bundles-v1/`.

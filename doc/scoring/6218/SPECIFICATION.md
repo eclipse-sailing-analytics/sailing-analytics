@@ -123,12 +123,14 @@ are 1,1,0,0 for the four finalists; preserve existing explicit-correction semant
 Axel confirms that these earned wins continue to be entered **manually**, as in
 the existing formats. Automatic carry assignment is not required.
 
-Preserve the established display convention: **win-based race columns show wins
-(ordinarily 1/0); their leg columns show rank within the race**. Retain the full
-race classification internally for reverse-race-rank tie-breaking; the displayed
-0 for two non-winners must not erase their distinct finishing ranks. Qualification
-continues to display its ordinary scores/discards. The carry column displays
-earned wins and the Final sum displays accumulated wins.
+Preserve the historical Kite display convention: **race columns show ordinary
+rank/score; their leg columns show rank within the race**. Only the race's
+contribution to the Final sum is mapped to wins (ordinarily 1/0). Two non-winners
+therefore keep their distinct race scores visible, and the full race classification
+remains available for reverse-race-rank tie-breaking. Qualification continues to
+display its ordinary scores/discards. The carry column displays earned wins and
+the Final sum displays accumulated wins. This follows Axel's 20 December display
+decision and supersedes the earlier proposal to show wins in individual race cells.
 
 For a completed Final, determine gold by the earliest valid race prefix at which
 a competitor reaches two wins. Stop the valid Final sequence there. For the

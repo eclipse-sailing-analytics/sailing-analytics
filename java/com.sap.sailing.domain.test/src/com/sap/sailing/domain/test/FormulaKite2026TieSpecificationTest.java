@@ -234,9 +234,13 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
         fixture.assertFinalWinTotals(new double[] { 1, 1, 2, 1 });
     }
 
-    /** Actual viewer DTO cells, not only the score-sum hook, show wins and keep editing points separate. */
+    /**
+     * Like historical Kite, actual viewer race cells retain effective race scores while the overall
+     * Final total counts wins. In particular, a fourth-place cell still shows four even though that
+     * race contributes no win; the competitor's manually entered carry remains one in the total.
+     */
     @Test
-    void manualResultsExposeWinCellsAndEarnedCarriesInTheViewerDto() throws Exception {
+    void manualResultsExposeRaceScoresAndEarnedCarriesWithWinTotalsInTheViewerDto() throws Exception {
         final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
         fixture.enterFinalCarryWins();
         final String[] eliminationColumns = { "QF", "SF" };
@@ -262,10 +266,11 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
             final LeaderboardEntryDTO entry = row.fieldsByRaceColumnName.get("F1");
             if (entry != null && entry.totalPoints != null) {
                 finalCells++;
-                assertEquals(entry.totalPoints == 1.0 ? 1.0 : 0.0, entry.netPoints);
+                assertEquals(entry.totalPoints, entry.netPoints);
                 assertNull(entry.totalPointsUncorrected);
                 assertEquals(entry.totalPoints == 1.0 || entry.totalPoints == 4.0 ? 1.0 : 0.0,
                         row.fieldsByRaceColumnName.get("Carry").netPoints);
+                assertEquals(entry.totalPoints == 1.0 ? 2.0 : entry.totalPoints == 4.0 ? 1.0 : 0.0, row.netPoints);
             }
             for (final String column : eliminationColumns) {
                 final LeaderboardEntryDTO elimination = row.fieldsByRaceColumnName.get(column);

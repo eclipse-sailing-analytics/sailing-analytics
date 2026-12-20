@@ -27,7 +27,9 @@ is retained as historical evidence.
 
 ## Latest user decisions
 
-- Win-based race columns display wins; their leg columns display race ranks.
+- Final race columns display ordinary rank/score, as in historical Kite; only
+  contributions to the Final total are mapped to wins. Leg columns display race
+  ranks, and the manual earned-win carry column displays its credits.
 - Qualification discards use ordinary authoritative configuration, preserving
   separate Preliminary/Elimination pools. Cross-Series discard brackets and a
   Marathon exclusion cap remain the existing follow-up concern.

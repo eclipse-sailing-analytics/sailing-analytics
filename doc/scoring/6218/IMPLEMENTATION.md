@@ -278,21 +278,22 @@ valid target crossing is not silently accumulated into a different winner.
 
 Preserve the existing display convention as an explicit acceptance requirement:
 
-- Win-based race columns display wins (ordinarily 1 for a win, 0 otherwise).
+- Final race columns display ordinary rank/score, as in historical Kite.
 - Their leg columns display rank within the race.
 - The earned-win carry column displays 1,1,0,0 for the ordinary four-finalist case.
-- The Final sum displays accumulated wins, including that carry exactly once.
+- Only the contribution to the Final sum is mapped to wins (ordinarily 1/0);
+  the sum displays accumulated wins, including that carry exactly once.
 - Qualification retains ordinary score/discard display.
 
-The underlying effective race result and rank remain available for tie-breaking
-even when the visible race-column value is 0. For example, two non-winners may
-both show 0 wins while ranks 2 and 3 decide their relative order. For F02, A's
-Final race cell shows 0, its finish-leg rank is 4, its carry cell is 1, and its
-Final total is 1. A still takes silver. Do not display 4 points in that race cell
-or reduce its rank evidence to the displayed zero.
+The underlying effective race result and rank remain available for tie-breaking.
+For example, two non-winners retain their visible scores of 2 and 3 even though
+both races contribute zero wins to their totals. For F02, A's Final race cell
+shows 4, its finish-leg rank is 4, its carry cell is 1, and its Final total is 1.
+A still takes silver. This is Axel's 20 December decision to retain the accepted
+historical display; the earlier proposed race-cell win projection is superseded.
 
 The existing `LowPointFirstToWinThreeRaces.getNetPointsForScoreSum` and
-`getWinCount` are useful source references for 1/0 and carry semantics. Reuse the
+`getWinCount` are source references for win contributions and carry semantics. Reuse the
 existing display/data-transfer conventions; verify the actual race-column and
 leg-column outputs end to end rather than infer display behavior from totals.
 

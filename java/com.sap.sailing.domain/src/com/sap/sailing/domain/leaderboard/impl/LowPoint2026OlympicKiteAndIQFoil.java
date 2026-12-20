@@ -192,16 +192,6 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
                 : super.getNetPointsForScoreSum(leaderboard, competitor, column, timePoint, discardedRaceColumns);
     }
 
-    @Override
-    public Double getNetPointsForDisplay(final Leaderboard leaderboard, final Competitor competitor,
-            final RaceColumn column, final Double netPoints, final TimePoint timePoint,
-            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
-        return netPoints != null && isWinBasedColumn(leaderboard, column) && !isCarryColumn(leaderboard, column)
-                ? isWin(leaderboard, competitor, column, timePoint,
-                        sailor -> leaderboard.getTotalPoints(sailor, column, timePoint, cache), cache) ? 1.0 : 0.0
-                : netPoints;
-    }
-
     /**
      * Flexible columns cannot store Series reset flags. Their preset-bound stage scopes therefore supply
      * the reset for the displayed total, while regatta leaderboards retain their authoritative Series settings.
