@@ -56,6 +56,7 @@ final class ProductionScoringFixture {
     final List<ProductionScoringFixture> children = new ArrayList<>();
     private final Map<String, Double> factors = new LinkedHashMap<>();
     private final Map<String, Double> offsets = new LinkedHashMap<>();
+    private final ScoringSchemeType scoringSchemeType;
 
     ProductionScoringFixture(final String resource, final boolean reverseInsertionOrder) throws Exception {
         this(resource, reverseInsertionOrder, new LinkedHashMap<>());
@@ -63,7 +64,20 @@ final class ProductionScoringFixture {
 
     private ProductionScoringFixture(final String resource, final boolean reverseInsertionOrder,
             final Map<String, Competitor> competitorPool) throws Exception {
+        this(resource, reverseInsertionOrder, competitorPool, /* scoringSchemeOverride */ null);
+    }
+
+    /** Replays a migration without modifying the captured configuration or its expected results. */
+    ProductionScoringFixture(final String resource, final boolean reverseInsertionOrder,
+            final ScoringSchemeType scoringSchemeOverride) throws Exception {
+        this(resource, reverseInsertionOrder, new LinkedHashMap<>(), scoringSchemeOverride);
+    }
+
+    private ProductionScoringFixture(final String resource, final boolean reverseInsertionOrder,
+            final Map<String, Competitor> competitorPool, final ScoringSchemeType scoringSchemeOverride) throws Exception {
         data = read(resource);
+        scoringSchemeType = scoringSchemeOverride == null ? ScoringSchemeType.valueOf((String) data.get("scheme"))
+                : scoringSchemeOverride;
         timePoint = new MillisecondsTimePoint(((Number) data.get("timePoint")).longValue());
         leaderboard = createLeaderboard(reverseInsertionOrder, competitorPool);
         leaderboard.setDisplayName((String) data.get("displayName"));
@@ -118,10 +132,10 @@ final class ProductionScoringFixture {
             final String groupName = (String) data.get("groupName");
             result = new LeaderboardGroupMetaLeaderboard(new LeaderboardGroupImpl(groupName, groupName,
                     /* displayName */ null, /* displayGroupsInReverseOrder */ false, childBoards),
-                    DomainFactory.INSTANCE.createScoringScheme(ScoringSchemeType.valueOf((String) data.get("scheme"))), discards);
+                    DomainFactory.INSTANCE.createScoringScheme(scoringSchemeType), discards);
         } else if (LeaderboardType.FlexibleLeaderboard.name().equals(data.get("type"))) {
             final FlexibleLeaderboardImpl flexible = new FlexibleLeaderboardImpl((String) data.get("name"), discards,
-                    DomainFactory.INSTANCE.createScoringScheme(ScoringSchemeType.valueOf((String) data.get("scheme"))),
+                    DomainFactory.INSTANCE.createScoringScheme(scoringSchemeType),
                     /* courseArea */ null);
             for (final JSONObject definition : objects(data, "columns")) {
                 flexible.addRaceColumn((String) definition.get("name"), (boolean) definition.get("medal"));
@@ -137,7 +151,7 @@ final class ProductionScoringFixture {
                     DomainFactory.INSTANCE.getOrCreateBoatClass("Fixture", /* typicallyStartsUpwind */ true),
                     (boolean) data.get("canBoatsOfCompetitorsChangePerRace"), CompetitorRegistrationType.CLOSED,
                     /* startDate */ null, /* endDate */ null, series, /* persistent */ false,
-                    DomainFactory.INSTANCE.createScoringScheme(ScoringSchemeType.valueOf((String) data.get("scheme"))),
+                    DomainFactory.INSTANCE.createScoringScheme(scoringSchemeType),
                     name, /* courseArea */ null, OneDesignRankingMetric::new, /* registrationLinkSecret */ null);
             result = new RegattaLeaderboardImpl(regatta, discards);
         }

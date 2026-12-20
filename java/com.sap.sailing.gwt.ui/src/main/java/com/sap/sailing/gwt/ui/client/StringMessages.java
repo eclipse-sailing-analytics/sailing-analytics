@@ -2450,6 +2450,8 @@ public interface StringMessages extends com.sap.sse.gwt.client.StringMessages,
     String scoringSchemeLowPointSystemFirstThreeWinsA82OnlyDescription();
     String scoringScheme2026OlympicKiteAndIQFoil();
     String scoringScheme2026OlympicKiteAndIQFoilDescription();
+    String scoringSchemeSailingChampionsLeague2022();
+    String scoringSchemeSailingChampionsLeague2022Description();
     String errorFetchingUserPreference(String preferenceKey, String message);
     String errorSettingUserPreference(String preferenceKey, String message);
     String scoringSchemeLowPointWithEliminatingMedalSeriesPromotingOneToFinalAndTwoToSemifinal();

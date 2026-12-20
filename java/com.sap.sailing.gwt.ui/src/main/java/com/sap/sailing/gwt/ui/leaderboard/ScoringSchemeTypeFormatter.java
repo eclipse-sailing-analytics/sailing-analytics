@@ -64,6 +64,8 @@ public class ScoringSchemeTypeFormatter {
             return stringMessages.scoringSchemeLowPointWithEliminatingMedalSeriesPromotingTwoToFinalAndTwoToSemifinal();
         case LOW_POINT_2026_OLYMPIC_KITE_AND_IQFOIL:
             return stringMessages.scoringScheme2026OlympicKiteAndIQFoil();
+        case LOW_POINT_SAILING_CHAMPIONS_LEAGUE_2022:
+            return stringMessages.scoringSchemeSailingChampionsLeague2022();
         }
         return null;
     }
@@ -106,6 +108,8 @@ public class ScoringSchemeTypeFormatter {
             return stringMessages.scoringSchemeLowPointWithEliminatingMedalSeriesPromotingTwoToFinalAndTwoToSemifinalDescription();
         case LOW_POINT_2026_OLYMPIC_KITE_AND_IQFOIL:
             return stringMessages.scoringScheme2026OlympicKiteAndIQFoilDescription();
+        case LOW_POINT_SAILING_CHAMPIONS_LEAGUE_2022:
+            return stringMessages.scoringSchemeSailingChampionsLeague2022Description();
         default:
             return format(scoringSchemeType, stringMessages);
         }
