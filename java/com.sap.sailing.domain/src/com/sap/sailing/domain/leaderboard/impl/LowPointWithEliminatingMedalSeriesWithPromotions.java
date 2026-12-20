@@ -192,7 +192,7 @@ public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends L
             WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         final int result;
         final Pair<RaceColumn, Double> lastColumnO1ScoredIn = Util.last(Util.filter(o1Scores, o1s->o1s.getB() != null));
-        final Pair<RaceColumn, Double> lastColumnO2ScoredIn = Util.last(Util.filter(o1Scores, o2s->o2s.getB() != null));
+        final Pair<RaceColumn, Double> lastColumnO2ScoredIn = Util.last(Util.filter(o2Scores, o2s->o2s.getB() != null));
         final RaceColumnInSeries lastMedalRaceColumnScored;
         if ((lastColumnO1ScoredIn != null && lastColumnO1ScoredIn.getA().isMedalRace()) && lastColumnO1ScoredIn.getA() instanceof RaceColumnInSeries) {
             lastMedalRaceColumnScored = (RaceColumnInSeries) lastColumnO1ScoredIn.getA();
