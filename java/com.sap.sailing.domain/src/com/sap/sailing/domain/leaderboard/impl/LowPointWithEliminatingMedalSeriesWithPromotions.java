@@ -16,7 +16,7 @@ import com.sap.sailing.domain.base.RaceColumnInSeries;
 import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
 import com.sap.sse.common.Util;
@@ -38,7 +38,7 @@ import com.sap.sse.common.Util.Pair;
  */
 public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends LowPoint {
     private static final long serialVersionUID = 7759999270911627798L;
-    protected static final Optional<RankingPolicy> PROMOTION_RANKING_POLICY = Optional.of(new RankingPolicy(Arrays.asList(
+    protected static final Optional<LeaderboardRankingPolicy> PROMOTION_RANKING_POLICY = Optional.of(new LeaderboardRankingPolicy(Arrays.asList(
             DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
             DefaultLeaderboardRankingRules.LATEST_MEDAL_STAGE,
             DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,

@@ -12,7 +12,7 @@ import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankComparison;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
 import com.sap.sailing.domain.leaderboard.RankingResultDefinition;
-import com.sap.sailing.domain.leaderboard.RankingRuleContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
 import com.sap.sse.common.Util.Pair;
 
 /**
@@ -61,7 +61,7 @@ public class ReducedPointsFinalsRankingRule implements LeaderboardRankingRule {
     }
 
     @Override
-    public int compare(final RankingRuleContext context, final LeaderboardRankComparison comparison) {
+    public int compare(final LeaderboardRankingRuleContext context, final LeaderboardRankComparison comparison) {
         final Competitor first = comparison.getO1();
         final Competitor second = comparison.getO2();
         final Set<Competitor> members = context.getResult(finalists);
@@ -90,7 +90,7 @@ public class ReducedPointsFinalsRankingRule implements LeaderboardRankingRule {
         return result;
     }
 
-    private int compareFinals(final RankingRuleContext context, final Competitor first, final Competitor second) {
+    private int compareFinals(final LeaderboardRankingRuleContext context, final Competitor first, final Competitor second) {
         final Comparator<Double> scoreOrder = context.getScoringScheme().getScoreComparator(context.isNullScoresAreBetter());
         final int totalComparison = scoreOrder.compare(sum(context, first, finalColumns), sum(context, second, finalColumns));
         final int subtotalComparison;
@@ -118,7 +118,7 @@ public class ReducedPointsFinalsRankingRule implements LeaderboardRankingRule {
         return result;
     }
 
-    private List<Pair<RaceColumn, Double>> scores(final RankingRuleContext context, final Competitor competitor) {
+    private List<Pair<RaceColumn, Double>> scores(final LeaderboardRankingRuleContext context, final Competitor competitor) {
         final List<Pair<RaceColumn, Double>> result = new ArrayList<>();
         for (final RaceColumn column : sailedColumns) {
             result.add(new Pair<>(column, validScore(context, competitor, column)));
@@ -126,7 +126,7 @@ public class ReducedPointsFinalsRankingRule implements LeaderboardRankingRule {
         return result;
     }
 
-    private double sum(final RankingRuleContext context, final Competitor competitor, final List<RaceColumn> columns) {
+    private double sum(final LeaderboardRankingRuleContext context, final Competitor competitor, final List<RaceColumn> columns) {
         double result = 0;
         for (final RaceColumn column : columns) {
             if (validScore(context, competitor, column) != null) {
@@ -139,12 +139,12 @@ public class ReducedPointsFinalsRankingRule implements LeaderboardRankingRule {
         return result;
     }
 
-    private Double validScore(final RankingRuleContext context, final Competitor competitor, final RaceColumn column) {
+    private Double validScore(final LeaderboardRankingRuleContext context, final Competitor competitor, final RaceColumn column) {
         return context.getScoringScheme().isValidInNetScore(context.getLeaderboard(), column, competitor, context.getTimePoint())
                 ? context.getTotalPoints(competitor, column) : null;
     }
 
-    private boolean hasScore(final RankingRuleContext context, final Competitor competitor) {
+    private boolean hasScore(final LeaderboardRankingRuleContext context, final Competitor competitor) {
         boolean result = false;
         for (final RaceColumn column : finalColumns) {
             result |= validScore(context, competitor, column) != null;
@@ -152,7 +152,7 @@ public class ReducedPointsFinalsRankingRule implements LeaderboardRankingRule {
         return result;
     }
 
-    private Set<Competitor> findFinalists(final RankingRuleContext context) {
+    private Set<Competitor> findFinalists(final LeaderboardRankingRuleContext context) {
         final Set<Competitor> result = new HashSet<>();
         boolean active = false;
         for (final Competitor competitor : context.getCapturedLeaderboard().getCompetitors()) {

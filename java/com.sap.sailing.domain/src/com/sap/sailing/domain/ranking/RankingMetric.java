@@ -9,6 +9,8 @@ import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.Leg;
 import com.sap.sailing.domain.common.RankingMetrics;
 import com.sap.sailing.domain.common.orc.ImpliedWindSource;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.leaderboard.caching.LeaderboardDTOCalculationReuseCache;
 import com.sap.sailing.domain.tracking.TrackedLeg;
 import com.sap.sailing.domain.tracking.TrackedLegOfCompetitor;
@@ -21,14 +23,18 @@ import com.sap.sse.common.TimePoint;
 import com.sap.sse.common.Timed;
 
 /**
- * Evaluates a {@link Competitor}'s ranking metric, e.g., based on the windward distance to overall leader in case of a
- * one-design class or according to some handicapping scheme given different competitors in the race different time
- * allowances based on distance traveled or time spent. The metric produces a {@link Comparable} value of type
- * <code>T</code> which can be used to order competitors by rank. A {@link Comparator} can be acquired from this metric
- * that handles the calculation and caching of these values for a given race (or for a given leg) and time point so that
- * during sorting a competitor collection the expensive calculations don't need to be carried out redundantly.
+ * Determines competitors' performance order within a live or finished {@link TrackedRace}, or within one of its
+ * {@link TrackedLeg legs}, at a requested time. For a one-design race this can use progress along the course; a
+ * handicapped race can instead use corrected times with allowances based on distance sailed or elapsed time.
+ * A {@link Comparator} obtained from this metric calculates and caches the performance evidence so that sorting
+ * competitors does not repeatedly perform the same expensive calculations.
  * <p>
- * 
+ * Here, "ranking" means order within a race or leg. Assigning race points and ordering a leaderboard across races
+ * are separate responsibilities of {@link ScoringScheme} and {@link LeaderboardRankingPolicy}. For example, a metric
+ * can place a boat first on corrected time in one race; the scoring scheme then determines its points, while the
+ * leaderboard policy compares accumulated scores and applies the event's tie-breaking rules. A policy can also
+ * rank only a selected stage, such as Qualification, without changing the metric used inside its races.
+ * <p>
  * Furthermore, this metric knows how to evaluate a {@link Competitor}'s corrected time and how to compute the windward
  * distance to another competitor, both, on a per-leg basis as well as for the entire race.
  * <p>
@@ -38,8 +44,6 @@ import com.sap.sse.common.Timed;
  * ORC Polar Curve rating.
  * 
  * @author Axel Uhl (D043530)
- *
- * @param <T>
  */
 public interface RankingMetric extends Serializable {
     public interface CompetitorRankingInfo extends Timed, Serializable {

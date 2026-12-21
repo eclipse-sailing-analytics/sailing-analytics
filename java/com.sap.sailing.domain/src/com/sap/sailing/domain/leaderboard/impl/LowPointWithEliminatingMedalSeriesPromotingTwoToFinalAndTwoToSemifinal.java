@@ -4,8 +4,8 @@ import java.util.Optional;
 
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.common.ScoringSchemeType;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 
 /**
  * The default score of all columns, including medal race columns, is defined as 1.0 for this
@@ -22,7 +22,7 @@ public class LowPointWithEliminatingMedalSeriesPromotingTwoToFinalAndTwoToSemifi
 
     /** Explicitly selects direct promotion protection and recursive preceding-stage tie-breaking. */
     @Override
-    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
         return getClass() == LowPointWithEliminatingMedalSeriesPromotingTwoToFinalAndTwoToSemifinal.class
                 ? PROMOTION_RANKING_POLICY : Optional.empty();
     }

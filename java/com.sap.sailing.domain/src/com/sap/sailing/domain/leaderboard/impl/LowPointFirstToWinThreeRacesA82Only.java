@@ -10,8 +10,8 @@ import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
 import com.sap.sse.common.Util.Pair;
@@ -28,7 +28,7 @@ public class LowPointFirstToWinThreeRacesA82Only extends LowPointFirstToWinThree
 
     /** Explicit opt-in retains the overridden Opening tie policy in every dependent Opening calculation. */
     @Override
-    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
         return getClass() == LowPointFirstToWinThreeRacesA82Only.class ? WIN_BASED_RANKING_POLICY : Optional.empty();
     }
 

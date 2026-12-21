@@ -159,7 +159,7 @@ public interface ScoringScheme extends Serializable {
      * @param context construction-time configuration access, never the comparator's virtual leaderboard accessor
      * @return a non-null Optional containing the complete policy, or empty to retain legacy callbacks
      */
-    default Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+    default Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
         return Optional.empty();
     }
 

@@ -10,8 +10,8 @@ import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
@@ -28,7 +28,7 @@ import com.sap.sse.common.TimePoint;
  * <ul>
  * <li>{@link ComposedLeaderboardTotalRankCalculation} executes an ordered sequence of
  * {@link LeaderboardRankingRule ranking rules} supplied by
- * {@link ScoringScheme#getRankingPolicy(RankingPolicyContext)}. Rules can be standard implementations
+ * {@link ScoringScheme#getRankingPolicy(LeaderboardRankingPolicyContext)}. Rules can be standard implementations
  * or implementations from an independent bundle; the factory has no scheme-class catalogue.</li>
  * <li>{@link LegacyLeaderboardTotalRankCalculation} preserves the historical {@link ScoringScheme} callback
  * sequence when the scheme supplies no composed policy. The ordinary {@link LowPoint} and
@@ -89,9 +89,9 @@ interface LeaderboardTotalRankCalculation extends Comparator<Competitor> {
             final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         final LeaderboardTotalRankCalculation result;
-        final RankingPolicyContext policyContext = new RankingPolicyContext(leaderboard, raceColumnsToConsider,
+        final LeaderboardRankingPolicyContext policyContext = new LeaderboardRankingPolicyContext(leaderboard, raceColumnsToConsider,
                 timePoint, nullScoresAreBetter);
-        final Optional<RankingPolicy> policy = Objects.requireNonNull(scoringScheme.getRankingPolicy(policyContext),
+        final Optional<LeaderboardRankingPolicy> policy = Objects.requireNonNull(scoringScheme.getRankingPolicy(policyContext),
                 "ScoringScheme.getRankingPolicy must return a non-null Optional");
         if (policy.isPresent()) {
             result = new ComposedLeaderboardTotalRankCalculation(leaderboard, leaderboardAccessor, timePoint, scoringScheme,

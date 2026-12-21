@@ -10,8 +10,8 @@ import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
@@ -36,7 +36,7 @@ import com.sap.sse.common.Util.Pair;
  */
 public class LowPointFirstToWinTwoRaces extends LowPoint {
     private static final long serialVersionUID = 7072175334160798617L;
-    private static final Optional<RankingPolicy> RANKING_POLICY = Optional.of(new RankingPolicy(Arrays.asList(
+    private static final Optional<LeaderboardRankingPolicy> RANKING_POLICY = Optional.of(new LeaderboardRankingPolicy(Arrays.asList(
             DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
             DefaultLeaderboardRankingRules.LATEST_MEDAL_STAGE,
             DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
@@ -53,7 +53,7 @@ public class LowPointFirstToWinTwoRaces extends LowPoint {
 
     /** Retains the target gate before points and the carry tie breaker before the last Medal score. */
     @Override
-    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
         return getClass() == LowPointFirstToWinTwoRaces.class ? RANKING_POLICY : Optional.empty();
     }
 

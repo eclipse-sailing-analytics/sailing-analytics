@@ -15,7 +15,7 @@ and `ReducedPointsDinghyScoringTest`. Enum, factory and English/German selector
 integration are included. Carries stay manually entered; ordinary points display,
 original Qualification discard pools and partial live finalist protection apply.
 
-`IndependentRankingResult` now accepts an explicit source `RankingPolicy`, with
+`IndependentRankingResult` now accepts an explicit source `LeaderboardRankingPolicy`, with
 `QualificationTiePolicy.A8` and `A82_ONLY` standard compositions. Its existing
 overload, the Olympic/SCL presets and all three new dinghy factory identities
 still select full A8. The dinghy runtime extension supports all six combinations;

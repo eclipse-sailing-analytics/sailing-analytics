@@ -40,7 +40,7 @@ import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.common.dto.LeaderboardDTO;
 import com.sap.sailing.domain.common.dto.LeaderboardRowDTO;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.leaderboard.impl.FlexibleLeaderboardImpl;
 import com.sap.sailing.domain.leaderboard.impl.IndependentRankingResult.QualificationTiePolicy;
@@ -264,7 +264,7 @@ class ReducedPointsDinghyScoringTest extends AbstractLeaderboardTest {
                             final LowPointReducedPointsDinghy scheme = spy(new LowPointReducedPointsDinghy(type(variant)));
                             doAnswer(invocation -> Optional.of(scheme.createRankingPolicy(
                                     invocation.getArgument(/* index */ 0), qualification.getRankingPolicy())))
-                                    .when(scheme).getRankingPolicy(any(RankingPolicyContext.class));
+                                    .when(scheme).getRankingPolicy(any(LeaderboardRankingPolicyContext.class));
                             final Fixture fixture = new Fixture(scheme, configuration);
                             fixture.qualification(/* competitor */ 1, new double[] { 1, 4, 5 });
                             fixture.qualification(/* competitor */ 2, new double[] { 4, 4, 2 });

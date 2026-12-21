@@ -4,7 +4,7 @@
 
 `LeaderboardTotalRankComparator.compare` calls the composed calculation, which
 prepares pair evidence and dispatches the scheme's rules. A rule can call
-`RankingRuleContext.getResult`; the calculation delegates to
+`LeaderboardRankingRuleContext.getResult`; the calculation delegates to
 `CalculationLocalRankingResults.get`. Its completed-result map uses immutable
 identity keys (`RankingResultDefinition` cannot override equality/hash code).
 Map reads and `putIfAbsent` do not invoke evaluator callbacks. The evaluator runs
@@ -102,7 +102,7 @@ wins. Entry tasks, leg/course locks, listener notifications, future joins and
 serialization retain their previous order and lifecycle. Removing the callback
 introduces no new lock acquisition, wait, upgrade or competing publication.
 
-The resolver test now obtains the public `RankingRuleContext` from a real
+The resolver test now obtains the public `LeaderboardRankingRuleContext` from a real
 comparator's rule callback, then calls `getResult`. Construction and capture
 finish before either worker is submitted. The latch/future sequence remains:
 worker A pauses inside the evaluator, worker B must publish before A is released,
@@ -122,7 +122,7 @@ passes 4/4. Raw evidence is under the durable research directory's
 
 The resolver's cache hit and miss paths now assign a `final` result in separate
 branches. Rechecked the callers (`ComposedLeaderboardTotalRankCalculation`
-through `RankingRuleContext.getResult`) and callee
+through `LeaderboardRankingRuleContext.getResult`) and callee
 (`RankingResultDefinition.evaluate`): the order remains completed-map read →
 thread-local cycle check → synchronous callback outside map operations →
 completed-map `putIfAbsent` → thread-local cleanup. There is no resolver-held
@@ -143,3 +143,16 @@ four resolver regressions, including the deterministic latch-controlled older
 completion test, passed in the 400-test follow-up verification. Arbitrary external
 callbacks retain the documented obligation not to wait on work requiring their
 caller-held domain locks. No additional concrete inversion was identified.
+
+## 21 December: leaderboard policy/context naming
+
+Renamed the runtime policy/context types to `LeaderboardRankingPolicy`,
+`LeaderboardRankingPolicyContext` and `LeaderboardRankingRuleContext`. Rechecked
+the composed calculation's `getResult` delegation, resolver and evaluator path:
+only type references changed; completed-map read, cycle check, callback outside
+map operations, put-if-absent publication and cleanup retain the order above.
+No lock, wait, listener, serialization or asynchronous dependency was introduced,
+and reentrant/overlapping requests retain the same lifecycle. The existing four
+resolver regressions, including deterministic competing publication, pass after
+the rename. All 215 focused extension/resolver/dinghy tests pass; no new concrete
+lock-order risk was identified. External callbacks retain the obligations above.

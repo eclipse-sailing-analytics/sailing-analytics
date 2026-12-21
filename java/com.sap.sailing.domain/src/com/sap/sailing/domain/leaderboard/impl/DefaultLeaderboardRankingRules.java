@@ -7,7 +7,7 @@ import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankComparison;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
-import com.sap.sailing.domain.leaderboard.RankingRuleContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
 import com.sap.sse.common.Util.Pair;
 
 /**
@@ -107,7 +107,7 @@ public class DefaultLeaderboardRankingRules {
      */
     public static final LeaderboardRankingRule AUTHORITATIVE_FLEETS = new LeaderboardRankingRule() {
         @Override
-        public int compare(final RankingRuleContext calculation, final LeaderboardRankComparison scores) {
+        public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
             return scores.getAuthoritativeFleetResult();
         }
     };
@@ -130,7 +130,7 @@ public class DefaultLeaderboardRankingRules {
      */
     public static final LeaderboardRankingRule LATEST_MEDAL_STAGE = new LeaderboardRankingRule() {
         @Override
-        public int compare(final RankingRuleContext calculation, final LeaderboardRankComparison scores) {
+        public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
             return -Integer.compare(scores.getZeroBasedIndexOfLastMedalSeriesInWhichO1Scored(),
                     scores.getZeroBasedIndexOfLastMedalSeriesInWhichO2Scored());
         }
@@ -159,7 +159,7 @@ public class DefaultLeaderboardRankingRules {
      */
     public static final LeaderboardRankingRule PROVISIONAL_FLEETS = new LeaderboardRankingRule() {
         @Override
-        public int compare(final RankingRuleContext calculation, final LeaderboardRankComparison scores) {
+        public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
             return scores.getProvisionalFleetResult();
         }
     };
@@ -177,7 +177,7 @@ public class DefaultLeaderboardRankingRules {
      */
     public static final LeaderboardRankingRule PARTICIPATION = new LeaderboardRankingRule() {
         @Override
-        public int compare(final RankingRuleContext calculation, final LeaderboardRankComparison scores) {
+        public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
             return compareParticipation(scores.getO1Scores().size(), scores.getO2Scores().size());
         }
     };
@@ -203,7 +203,7 @@ public class DefaultLeaderboardRankingRules {
      */
     public static final LeaderboardRankingRule TOTAL_POINTS = new LeaderboardRankingRule() {
         @Override
-        public int compare(final RankingRuleContext calculation, final LeaderboardRankComparison scores) {
+        public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
             return calculation.getScoringScheme().getScoreComparator(calculation.isNullScoresAreBetter())
                     .compare(scores.getO1ScoreSum(), scores.getO2ScoreSum());
         }
@@ -225,7 +225,7 @@ public class DefaultLeaderboardRankingRules {
      */
     public static final LeaderboardRankingRule MEDAL_POINTS = new LeaderboardRankingRule() {
         @Override
-        public int compare(final RankingRuleContext calculation, final LeaderboardRankComparison scores) {
+        public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
             return calculation.getScoringScheme().getScoreComparator(calculation.isNullScoresAreBetter())
                     .compare(scores.getO1MedalRaceScoreSum(), scores.getO2MedalRaceScoreSum());
         }
@@ -256,7 +256,7 @@ public class DefaultLeaderboardRankingRules {
      */
     public static final LeaderboardRankingRule MEDAL_BEST_SCORES = new LeaderboardRankingRule() {
         @Override
-        public int compare(final RankingRuleContext calculation, final LeaderboardRankComparison scores) {
+        public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
             return compareByBestScores(calculation, scores, /* scoringMedalRaces */ true);
         }
     };
@@ -277,7 +277,7 @@ public class DefaultLeaderboardRankingRules {
      */
     public static final LeaderboardRankingRule OVERALL_BEST_SCORES = new LeaderboardRankingRule() {
         @Override
-        public int compare(final RankingRuleContext calculation, final LeaderboardRankComparison scores) {
+        public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
             return compareByBestScores(calculation, scores, /* scoringMedalRaces */ false);
         }
     };
@@ -306,7 +306,7 @@ public class DefaultLeaderboardRankingRules {
      */
     public static final LeaderboardRankingRule LAST_RACE = new LeaderboardRankingRule() {
         @Override
-        public int compare(final RankingRuleContext calculation, final LeaderboardRankComparison scores) {
+        public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
             return RaceScoreTieBreaking.compareByLastRace(scores.getO1TotalPoints(), scores.getO2TotalPoints(),
                     calculation.getScoringScheme(), calculation.isNullScoresAreBetter());
         }
@@ -333,7 +333,7 @@ public class DefaultLeaderboardRankingRules {
      */
     public static final LeaderboardRankingRule STABLE_DISPLAY_ORDER = new LeaderboardRankingRule() {
         @Override
-        public int compare(final RankingRuleContext calculation, final LeaderboardRankComparison scores) {
+        public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
             return calculation.compareByStableDisplayOrder(scores.getO1(), scores.getO2());
         }
     };
@@ -356,7 +356,7 @@ public class DefaultLeaderboardRankingRules {
      * Selects the exact scope and applicability defined by {@link #MEDAL_BEST_SCORES} and
      * {@link #OVERALL_BEST_SCORES}. Existing discard decisions are passed through unchanged.
      */
-    private static int compareByBestScores(final RankingRuleContext calculation,
+    private static int compareByBestScores(final LeaderboardRankingRuleContext calculation,
             final LeaderboardRankComparison comparison, final boolean scoringMedalRaces) {
         final int result;
         // Preserve the legacy Medal applicability test on the first comparison argument only.
@@ -382,7 +382,7 @@ public class DefaultLeaderboardRankingRules {
      * Retains a prepared net list's columns/order and retrieves each cached unweighted total,
      * including null values. It never attempts to reverse scaling arithmetically.
      */
-    private static List<Pair<RaceColumn, Double>> getUnweightedScores(final RankingRuleContext calculation,
+    private static List<Pair<RaceColumn, Double>> getUnweightedScores(final LeaderboardRankingRuleContext calculation,
             final Competitor competitor, final List<Pair<RaceColumn, Double>> weightedScores) {
         final List<Pair<RaceColumn, Double>> result = new ArrayList<>();
         for (final Pair<RaceColumn, Double> score : weightedScores) {

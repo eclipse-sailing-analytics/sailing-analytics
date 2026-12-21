@@ -11,9 +11,9 @@ import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
-import com.sap.sailing.domain.leaderboard.RankingRuleContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
 import com.sap.sailing.domain.leaderboard.RankingResultDefinition;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
@@ -23,16 +23,16 @@ import com.sap.sse.common.Util.Pair;
 /**
  * Prepares comparison evidence and executes the immutable policy supplied by a scoring scheme.
  * Rule implementation classes and their order are not selected here: independent bundles can
- * contribute rules through the exported {@link LeaderboardRankingRule} and {@link RankingRuleContext}
- * interfaces. {@link RankingPolicy} validates the fleet-preparation prerequisite before execution.
+ * contribute rules through the exported {@link LeaderboardRankingRule} and {@link LeaderboardRankingRuleContext}
+ * interfaces. {@link LeaderboardRankingPolicy} validates the fleet-preparation prerequisite before execution.
  * <p>
  * The same eager preparation and lazy Opening service are used by the legacy callback adapter.
  * The methods implementing the public context expose read-only views while preserving the distinction
  * between the captured leaderboard and comparison-time virtual access. They never reselect discards,
  * recalculate cached points, or introduce a comparator-independent cache.
  */
-class ComposedLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRankCalculation implements RankingRuleContext {
-    private final RankingPolicy policy;
+class ComposedLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRankCalculation implements LeaderboardRankingRuleContext {
+    private final LeaderboardRankingPolicy policy;
     private final List<RaceColumn> selectedColumns;
     private final CalculationLocalRankingResults dependentResults = new CalculationLocalRankingResults();
 
@@ -46,7 +46,7 @@ class ComposedLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRa
             final Iterable<RaceColumn> raceColumnsToConsider,
             final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache,
-            final RankingPolicy policy, final RankingPolicyContext policyContext) {
+            final LeaderboardRankingPolicy policy, final LeaderboardRankingPolicyContext policyContext) {
         super(leaderboard, leaderboardAccessor, timePoint, scoringScheme, nullScoresAreBetter,
                 raceColumnsToConsider, totalPointsSupplier, cache);
         this.policy = policy;

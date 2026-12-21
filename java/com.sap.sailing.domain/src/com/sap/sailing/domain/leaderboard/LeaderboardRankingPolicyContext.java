@@ -9,7 +9,8 @@ import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sse.common.TimePoint;
 
 /**
- * Inputs available when a {@link ScoringScheme} resolves a ranking policy for a new calculation.
+ * Inputs available when a {@link ScoringScheme} selects a {@link LeaderboardRankingPolicy} for a new leaderboard
+ * calculation, including a calculation restricted to selected stages.
  * The captured leaderboard supplies the authoritative event settings. Its columns can refer to
  * Series, but a flexible leaderboard has no Series and needs no synthetic regatta to use this API.
  * A scheme can bind a rule's parameters to these settings and the requested column scope, or return
@@ -23,15 +24,15 @@ import com.sap.sse.common.TimePoint;
  * <p>
  * This leaderboard is the captured construction argument. Policy resolution does not invoke a
  * comparator subclass's virtual leaderboard accessor, which may not be usable during construction.
- * Runtime access and lazy results are provided separately by {@link RankingRuleContext}.
+ * Runtime access and lazy results are provided separately by {@link LeaderboardRankingRuleContext}.
  */
-public class RankingPolicyContext {
+public class LeaderboardRankingPolicyContext {
     private final Leaderboard leaderboard;
     private final List<RaceColumn> raceColumns;
     private final TimePoint timePoint;
     private final boolean nullScoresAreBetter;
 
-    public RankingPolicyContext(final Leaderboard leaderboard, final Iterable<RaceColumn> raceColumns,
+    public LeaderboardRankingPolicyContext(final Leaderboard leaderboard, final Iterable<RaceColumn> raceColumns,
             final TimePoint timePoint, final boolean nullScoresAreBetter) {
         this.leaderboard = Objects.requireNonNull(leaderboard, "leaderboard");
         final List<RaceColumn> selectedColumns = new ArrayList<>();

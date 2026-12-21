@@ -12,7 +12,7 @@ import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankComparison;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
 import com.sap.sailing.domain.leaderboard.RankingResultDefinition;
-import com.sap.sailing.domain.leaderboard.RankingRuleContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
 
 /**
  * Classifies an elimination ladder using explicit stage scopes, direct Qualification entitlements and
@@ -30,7 +30,7 @@ public class EliminationStageRankingRule implements LeaderboardRankingRule {
     /** A stage-specific sporting order. Zero preserves a genuine unresolved sporting tie. */
     @FunctionalInterface
     public interface StageOrder {
-        int compare(RankingRuleContext context, List<RaceColumn> columns, Competitor first, Competitor second,
+        int compare(LeaderboardRankingRuleContext context, List<RaceColumn> columns, Competitor first, Competitor second,
                 IndependentRankingResult qualification);
     }
 
@@ -68,7 +68,7 @@ public class EliminationStageRankingRule implements LeaderboardRankingRule {
     }
 
     @Override
-    public int compare(final RankingRuleContext context, final LeaderboardRankComparison comparison) {
+    public int compare(final LeaderboardRankingRuleContext context, final LeaderboardRankComparison comparison) {
         final Competitor first = comparison.getO1();
         final Competitor second = comparison.getO2();
         final LadderEvidence ladder = context.getResult(evidence);
@@ -93,7 +93,7 @@ public class EliminationStageRankingRule implements LeaderboardRankingRule {
      * some individual scores are missing. Carries alone never activate it. All state is built locally
      * before publication, and dependent Qualification is requested through the cycle-checked resolver.
      */
-    private LadderEvidence prepareEvidence(final RankingRuleContext context) {
+    private LadderEvidence prepareEvidence(final LeaderboardRankingRuleContext context) {
         final IndependentRankingResult opening = context.getResult(qualification);
         final Map<Competitor, Integer> reached = new HashMap<>();
         final List<IndependentRankingResult> results = new ArrayList<>();
@@ -134,7 +134,7 @@ public class EliminationStageRankingRule implements LeaderboardRankingRule {
         return new LadderEvidence(opening, reached, results);
     }
 
-    private boolean hasRaceResult(final RankingRuleContext context, final Competitor competitor, final RaceColumn column) {
+    private boolean hasRaceResult(final LeaderboardRankingRuleContext context, final Competitor competitor, final RaceColumn column) {
         return !carryColumn.test(column) && context.getTotalPoints(competitor, column) != null
                 && context.getScoringScheme().isValidInNetScore(context.getCapturedLeaderboard(), column,
                         competitor, context.getTimePoint());

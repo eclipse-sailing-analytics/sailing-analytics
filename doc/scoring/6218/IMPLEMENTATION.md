@@ -2,10 +2,10 @@
 
 ## 1. What the completed refactor already provides
 
-`ScoringScheme.getRankingPolicy(RankingPolicyContext)` selects an immutable policy
+`ScoringScheme.getRankingPolicy(LeaderboardRankingPolicyContext)` selects an immutable policy
 once per calculation. Its public `LeaderboardRankingRule` instances execute in
 order through `ComposedLeaderboardTotalRankCalculation`. Third-party bundles may
-implement the same interface. `RankingRuleContext` supplies the prepared scores,
+implement the same interface. `LeaderboardRankingRuleContext` supplies the prepared scores,
 discards, requested columns/time, captured and comparison-time leaderboards, and
 lazy legacy Opening ranks.
 
@@ -15,10 +15,10 @@ Names below are illustrative proposals, not classes already present.
 
 | Existing code | Reuse / limitation |
 |---|---|
-| `RankingPolicy`, `LeaderboardRankingRule` | Reuse unchanged ordered execution and public extension contract. |
+| `LeaderboardRankingPolicy`, `LeaderboardRankingRule` | Reuse unchanged ordered execution and public extension contract. |
 | `LowPoint.getRankingPolicy` | Reuse Qualification LowPoint score/A8 behavior; a new subclass must explicitly opt into composition. |
 | `RaceScoreTieBreaking` | Reuse documented A8 score operations where scopes and semantics agree. Reverse **rank** comparison needs a rank-valued input, not a relabelled points supplier. |
-| `RankingRuleContext.getOpeningSeriesRanks()` | Preserve for legacy consumers. It selects non-Medal columns via a callback and returns sequential integers after sorting; this is not an explicit independent Qualification sporting result. |
+| `LeaderboardRankingRuleContext.getOpeningSeriesRanks()` | Preserve for legacy consumers. It selects non-Medal columns via a callback and returns sequential integers after sorting; this is not an explicit independent Qualification sporting result. |
 | `AbstractLeaderboardTotalRankCalculation` | Preserve eager existing score preparation, callback order and fleet prerequisite for all legacy presets. Add isolated calculation-local evidence access for the new format. |
 | `LowPointWithEliminatingMedalSeriesWithPromotions` | Characterization reference, not new-format implementation: positional promotion counts and recursive previous-stage ties do not express S15/S17/S18. |
 | `LowPointFirstToWinTwoRaces` | Characterization reference: threshold-conditioned pair comparison, points fallback and carry tie-breaking differ from S12/S14. |
@@ -104,6 +104,13 @@ reverse chronology and completion-dependent classification are distinct behavior
 with documented contracts.
 
 ### Shared promotion and incomplete-event classification across formats
+
+**21 December status:** the historical presets now select composed ranking
+policies and share win, heat and promotion helpers, while retaining selected
+legacy callback bridges. The assessment in
+[Further historical elimination migration](../HISTORICAL_ELIMINATION_MIGRATION.md)
+describes the next step beyond those bridges, including compatibility differences
+that the proposed shared design below must express explicitly.
 
 Axel's follow-up makes eventual implementation sharing an explicit design goal:
 the old iQFOiL Quarterfinal/Semifinal/Grand Final formats, the old Kite format
@@ -230,7 +237,7 @@ negative for the first argument ranking **better**, positive for worse, zero whe
 undecided. All branches of an active policy operate on the same result/status
 snapshot; do not infer which phase is active separately for each compared pair.
 
-**Important implementation constraint:** `RankingPolicy` currently mandates the
+**Important implementation constraint:** `LeaderboardRankingPolicy` currently mandates the
 exact standard authoritative-fleet rule first because preparation can stop early.
 Do not move it after classification, remove validation, or consume incomplete
 pair evidence. For this single-field format, binding must ensure no contradictory

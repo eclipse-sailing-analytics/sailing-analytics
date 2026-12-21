@@ -12,8 +12,8 @@ import com.sap.sailing.domain.base.RaceColumnInSeries;
 import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.RankingResultDefinition;
 import com.sap.sailing.domain.leaderboard.ResultDiscardingRule;
 import com.sap.sailing.domain.leaderboard.ThresholdBasedResultDiscardingRule;
@@ -73,8 +73,8 @@ public class LowPointReducedPointsDinghy extends LowPoint {
     }
 
     @Override
-    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
-        final Optional<RankingPolicy> result;
+    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
+        final Optional<LeaderboardRankingPolicy> result;
         if (getClass() == LowPointReducedPointsDinghy.class) {
             result = Optional.of(createRankingPolicy(context, QualificationTiePolicy.A8.getRankingPolicy()));
         } else {
@@ -89,10 +89,10 @@ public class LowPointReducedPointsDinghy extends LowPoint {
      * persisted override of this preset's identity. The three factory presets always select full
      * A8. A future configured format, or a separate preset identity, can select A8.2-only here
      * without copying the Finals implementation. Subclasses must explicitly opt in through
-     * {@link #getRankingPolicy(RankingPolicyContext)} and preserve their own persistence semantics.
+     * {@link #getRankingPolicy(LeaderboardRankingPolicyContext)} and preserve their own persistence semantics.
      * The supplied Qualification policy must exclude terminal display-name ordering.
      */
-    public RankingPolicy createRankingPolicy(final RankingPolicyContext context, final RankingPolicy qualificationPolicy) {
+    public LeaderboardRankingPolicy createRankingPolicy(final LeaderboardRankingPolicyContext context, final LeaderboardRankingPolicy qualificationPolicy) {
         final RaceColumn carry = carryColumn(context.getLeaderboard());
         validateFinals(context.getLeaderboard(), carry);
         final List<RaceColumn> qualification = new ArrayList<>();
@@ -102,7 +102,7 @@ public class LowPointReducedPointsDinghy extends LowPoint {
         }
         final RankingResultDefinition<IndependentRankingResult> opening = new RankingResultDefinition<>(
                 calculation -> IndependentRankingResult.qualification(calculation, qualification, qualificationPolicy));
-        return new RankingPolicy(Arrays.asList(DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
+        return new LeaderboardRankingPolicy(Arrays.asList(DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
                 DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
                 new ReducedPointsFinalsRankingRule(finals, carry, tiePolicy, opening),
                 DefaultLeaderboardRankingRules.STABLE_DISPLAY_ORDER));

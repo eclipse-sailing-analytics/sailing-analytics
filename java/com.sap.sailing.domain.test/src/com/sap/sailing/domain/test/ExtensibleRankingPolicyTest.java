@@ -31,9 +31,9 @@ import com.sap.sailing.domain.leaderboard.FlexibleLeaderboard;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankComparison;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
-import com.sap.sailing.domain.leaderboard.RankingRuleContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
 import com.sap.sailing.domain.leaderboard.impl.FlexibleLeaderboardImpl;
 import com.sap.sailing.domain.leaderboard.impl.LeaderboardTotalRankComparator;
 import com.sap.sailing.domain.leaderboard.impl.LowPoint;
@@ -64,7 +64,7 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
         }
 
         @Override
-        public int compare(final RankingRuleContext context, final LeaderboardRankComparison comparison) {
+        public int compare(final LeaderboardRankingRuleContext context, final LeaderboardRankComparison comparison) {
             return context.getScoringScheme().getScoreComparator(context.isNullScoresAreBetter()).compare(
                     context.getTotalPoints(comparison.getO1(), column), context.getTotalPoints(comparison.getO2(), column));
         }
@@ -73,16 +73,16 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
     /** Explicitly supplies a policy; inherited preset identity alone does not determine execution. */
     private static class ExternalScheme extends LowPoint {
         private static final long serialVersionUID = 2709501846552847818L;
-        private final Function<RankingPolicyContext, RankingPolicy> factory;
+        private final Function<LeaderboardRankingPolicyContext, LeaderboardRankingPolicy> factory;
         private final AtomicInteger resolutions = new AtomicInteger();
         private final AtomicInteger openingCalculations = new AtomicInteger();
 
-        ExternalScheme(final Function<RankingPolicyContext, RankingPolicy> factory) {
+        ExternalScheme(final Function<LeaderboardRankingPolicyContext, LeaderboardRankingPolicy> factory) {
             this.factory = factory;
         }
 
         @Override
-        public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+        public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
             resolutions.incrementAndGet();
             return Optional.of(factory.apply(context));
         }
@@ -108,12 +108,12 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
     void customAlgorithmUsesScopeParametersAndRunsAtItsDeclaredPosition() throws Exception {
         assertTrue(LeaderboardTotalRankComparator.class.desiredAssertionStatus(), "Run with -ea");
         final List<Competitor> competitors = createCompetitors(/* numberOfCompetitors */ 2);
-        final ExternalScheme scheme = new ExternalScheme((final RankingPolicyContext context) -> {
+        final ExternalScheme scheme = new ExternalScheme((final LeaderboardRankingPolicyContext context) -> {
             assertSame(AFTER, context.getTimePoint());
             assertFalse(context.isNullScoresAreBetter());
             assertTrue(context.getLeaderboard() instanceof FlexibleLeaderboard);
             final RaceColumn selected = context.getRaceColumns().get(context.getRaceColumns().size() - 1);
-            return new RankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS, TOTAL_POINTS,
+            return new LeaderboardRankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS, TOTAL_POINTS,
                     new ColumnRule(selected), STABLE_DISPLAY_ORDER));
         });
         final FlexibleLeaderboard leaderboard = flexible(scheme, competitors, new double[][] { { 1, 3 }, { 3, 1 } });
@@ -133,20 +133,20 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
     @Test
     void policyAndResolutionScopeDefensivelyOwnTheirSequences() throws Exception {
         final AtomicInteger calls = new AtomicInteger();
-        final LeaderboardRankingRule decision = (final RankingRuleContext context, final LeaderboardRankComparison comparison) -> {
+        final LeaderboardRankingRule decision = (final LeaderboardRankingRuleContext context, final LeaderboardRankComparison comparison) -> {
             calls.incrementAndGet();
             return comparison.getO1().getName().compareTo(comparison.getO2().getName());
         };
         final List<LeaderboardRankingRule> rules = new ArrayList<>(Arrays.asList(AUTHORITATIVE_FLEETS, decision));
-        final RankingPolicy policy = new RankingPolicy(rules);
+        final LeaderboardRankingPolicy policy = new LeaderboardRankingPolicy(rules);
         rules.clear();
         assertEquals(/* expected */ 2, policy.getRules().size());
         assertThrows(UnsupportedOperationException.class, () -> policy.getRules().clear());
         final List<Competitor> competitors = createCompetitors(/* numberOfCompetitors */ 2);
-        final FlexibleLeaderboard leaderboard = flexible(new ExternalScheme((final RankingPolicyContext context) -> policy), competitors,
+        final FlexibleLeaderboard leaderboard = flexible(new ExternalScheme((final LeaderboardRankingPolicyContext context) -> policy), competitors,
                 new double[][] { { 1 }, { 2 } });
         final List<RaceColumn> selected = Util.asList(leaderboard.getRaceColumns());
-        final RankingPolicyContext context = new RankingPolicyContext(leaderboard, selected, AFTER, /* nullScoresAreBetter */ false);
+        final LeaderboardRankingPolicyContext context = new LeaderboardRankingPolicyContext(leaderboard, selected, AFTER, /* nullScoresAreBetter */ false);
         selected.clear();
         assertEquals(/* expected */ 1, context.getRaceColumns().size());
         assertThrows(UnsupportedOperationException.class, () -> context.getRaceColumns().clear());
@@ -157,8 +157,8 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
     @Test
     void ruleViewsAreReadOnlyAndOpeningResultIsLazyPerCalculation() throws Exception {
         final List<Competitor> competitors = createCompetitors(/* numberOfCompetitors */ 2);
-        final ExternalScheme scheme = new ExternalScheme((final RankingPolicyContext context) -> new RankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS,
-                (final RankingRuleContext runtime, final LeaderboardRankComparison comparison) -> {
+        final ExternalScheme scheme = new ExternalScheme((final LeaderboardRankingPolicyContext context) -> new LeaderboardRankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS,
+                (final LeaderboardRankingRuleContext runtime, final LeaderboardRankComparison comparison) -> {
                     assertSame(context.getLeaderboard(), runtime.getCapturedLeaderboard());
                     assertSame(runtime.getCapturedLeaderboard(), runtime.getLeaderboard());
                     assertEquals(context.getRaceColumns(), runtime.getRaceColumns());
@@ -187,27 +187,27 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
 
     @Test
     void invalidPreparationOrderIsRejectedBeforeExecution() {
-        final LeaderboardRankingRule custom = (final RankingRuleContext context, final LeaderboardRankComparison comparison) -> 0;
-        assertThrows(IllegalArgumentException.class, () -> new RankingPolicy(Collections.emptyList()));
-        assertThrows(IllegalArgumentException.class, () -> new RankingPolicy(Arrays.asList(custom, AUTHORITATIVE_FLEETS)));
+        final LeaderboardRankingRule custom = (final LeaderboardRankingRuleContext context, final LeaderboardRankComparison comparison) -> 0;
+        assertThrows(IllegalArgumentException.class, () -> new LeaderboardRankingPolicy(Collections.emptyList()));
+        assertThrows(IllegalArgumentException.class, () -> new LeaderboardRankingPolicy(Arrays.asList(custom, AUTHORITATIVE_FLEETS)));
         assertThrows(IllegalArgumentException.class,
-                () -> new RankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS, STABLE_DISPLAY_ORDER, custom)));
+                () -> new LeaderboardRankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS, STABLE_DISPLAY_ORDER, custom)));
         assertThrows(NullPointerException.class,
-                () -> new RankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS, /* rule */ null)));
+                () -> new LeaderboardRankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS, /* rule */ null)));
     }
 
     @Test
     void decisiveCustomRuleShortCircuitsAndExceptionsPropagate() throws Exception {
         final List<Competitor> competitors = createCompetitors(/* numberOfCompetitors */ 2);
         final IllegalStateException failure = new IllegalStateException("custom rule failed");
-        final LeaderboardRankingRule failing = (final RankingRuleContext context, final LeaderboardRankComparison comparison) -> { throw failure; };
-        final ExternalScheme decisive = new ExternalScheme((final RankingPolicyContext context) -> new RankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS,
-                (final RankingRuleContext runtime, final LeaderboardRankComparison comparison) -> -17, failing)));
+        final LeaderboardRankingRule failing = (final LeaderboardRankingRuleContext context, final LeaderboardRankComparison comparison) -> { throw failure; };
+        final ExternalScheme decisive = new ExternalScheme((final LeaderboardRankingPolicyContext context) -> new LeaderboardRankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS,
+                (final LeaderboardRankingRuleContext runtime, final LeaderboardRankComparison comparison) -> -17, failing)));
         final FlexibleLeaderboard leaderboard = flexible(decisive, competitors, new double[][] { { 1 }, { 1 } });
         assertEquals(/* expected */ -17, comparator(leaderboard, leaderboard.getRaceColumns())
                 .compare(competitors.get(/* index */ 0), competitors.get(/* index */ 1)));
-        final ExternalScheme undecided = new ExternalScheme((final RankingPolicyContext context) -> new RankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS,
-                (final RankingRuleContext runtime, final LeaderboardRankComparison comparison) -> 0, failing)));
+        final ExternalScheme undecided = new ExternalScheme((final LeaderboardRankingPolicyContext context) -> new LeaderboardRankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS,
+                (final LeaderboardRankingRuleContext runtime, final LeaderboardRankComparison comparison) -> 0, failing)));
         final LeaderboardTotalRankComparator failingComparator = new LeaderboardTotalRankComparator(leaderboard, AFTER,
                 undecided, /* nullScoresAreBetter */ false, leaderboard.getRaceColumns(), /* cache */ null);
         assertSame(failure, assertThrows(IllegalStateException.class,
@@ -248,8 +248,8 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
         when(silver.compareTo(gold)).thenReturn(/* value */ 1);
         when(column.isTotalOrderDefinedByFleet()).thenReturn(/* value */ true);
         when(column.getFleets()).thenAnswer((final InvocationOnMock invocation) -> Arrays.asList(gold, silver));
-        final ExternalScheme scheme = new ExternalScheme((final RankingPolicyContext context) -> new RankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS,
-                (final RankingRuleContext runtime, final LeaderboardRankComparison comparison) -> { throw new AssertionError("Custom rule must not see incomplete evidence"); })));
+        final ExternalScheme scheme = new ExternalScheme((final LeaderboardRankingPolicyContext context) -> new LeaderboardRankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS,
+                (final LeaderboardRankingRuleContext runtime, final LeaderboardRankComparison comparison) -> { throw new AssertionError("Custom rule must not see incomplete evidence"); })));
         when(leaderboard.getCompetitors()).thenReturn(competitors);
         when(leaderboard.getScoringScheme()).thenReturn(scheme);
         when(leaderboard.getResultDiscardingRule()).thenReturn(new ThresholdBasedResultDiscardingRuleImpl(new int[0]));

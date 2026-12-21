@@ -2,7 +2,7 @@ package com.sap.sailing.domain.leaderboard;
 
 /**
  * One independently implementable decision in a leaderboard's pairwise ranking policy. A scoring
- * scheme supplies an ordered {@link RankingPolicy}; its rules may combine the standard implementations
+ * scheme supplies an ordered {@link LeaderboardRankingPolicy}; its rules may combine the standard implementations
  * with algorithms supplied by another OSGi bundle. Implementations need only this exported API, not
  * access to the calculation implementation or its mutable caches.
  * <p>
@@ -19,7 +19,7 @@ package com.sap.sailing.domain.leaderboard;
  * Such results can be requested lazily while comparing, using the context's documented services.
  * <p>
  * With the existing preparation contract, an authoritative fleet decision can stop preparation
- * before all columns have been processed. {@link RankingPolicy} therefore requires the standard
+ * before all columns have been processed. {@link LeaderboardRankingPolicy} therefore requires the standard
  * authoritative-fleet rule before any extensible decisions. All subsequently invoked rules receive
  * evidence prepared from every selected column. This does not mean that each competitor has a score
  * in every column: missing and invalid scores are omitted according to the evidence contract.
@@ -38,5 +38,5 @@ public interface LeaderboardRankingRule {
      * @param comparison pair-specific evidence; its argument positions imply no better/worse ranking
      * @return negative if o1 ranks better than o2, positive if o1 ranks worse than o2, or zero if undecided
      */
-    int compare(final RankingRuleContext context, final LeaderboardRankComparison comparison);
+    int compare(final LeaderboardRankingRuleContext context, final LeaderboardRankComparison comparison);
 }

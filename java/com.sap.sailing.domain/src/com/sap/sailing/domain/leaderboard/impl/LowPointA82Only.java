@@ -12,8 +12,8 @@ import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
 import com.sap.sse.common.Util.Pair;
@@ -27,7 +27,7 @@ import com.sap.sse.common.Util.Pair;
  */
 public class LowPointA82Only extends LowPoint {
     private static final long serialVersionUID = 4715596377202890920L;
-    private static final Optional<RankingPolicy> RANKING_POLICY = Optional.of(new RankingPolicy(Arrays.asList(
+    private static final Optional<LeaderboardRankingPolicy> RANKING_POLICY = Optional.of(new LeaderboardRankingPolicy(Arrays.asList(
             DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
             DefaultLeaderboardRankingRules.LATEST_MEDAL_STAGE,
             DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
@@ -72,7 +72,7 @@ public class LowPointA82Only extends LowPoint {
      * provide its own composition. The shared policy contains stateless reusable rule instances.
      */
     @Override
-    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
         return getClass() == LowPointA82Only.class ? RANKING_POLICY : Optional.empty();
     }
 }

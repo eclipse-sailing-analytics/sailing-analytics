@@ -13,6 +13,24 @@ is retained as historical evidence.
 
 ## Continue the review here — 21 December update
 
+**Confirmed delivery direction:** review the existing `bug5788` branch for main,
+with Fortaleza as the priority. Include completed LowPoint/LowPointA82Only
+migrations, shared runtime/helpers/repairs, the new Kite/iQFOiL and reduced-points
+dinghy presets, and SCL 2022. Finish independent-result performance work while
+preserving fractional/epsilon corrections. Defer only further historical
+Kite/iQFOiL migration; a replacement delivery branch is unnecessary. The agreed
+Kiel/Vilamoura ARCHIVE rollout remains part of delivery after review, merge and
+downstream release, with complete replay and applicable Qualification policies.
+Floating-point divergence is set aside at Axel's request.
+
+**Naming clarification:** the new runtime types are `LeaderboardRankingPolicy`,
+`LeaderboardRankingPolicyContext` and `LeaderboardRankingRuleContext`. They order
+leaderboard results, including selected Qualification/intermediate stages.
+`RankingMetric` retains its name and now explains race/leg performance ordering
+versus leaderboard scoring/ranking in its Javadoc. This is a naming/documentation
+change, with scoring behavior preserved. The separate historical carry concern
+is tracked as P3 [#6383](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues/6383).
+
 The reduced-points dinghy addition has **204 passing cases**, with **400 passing
 tests overall** in the latest focused campaign and zero Eclipse errors/warnings.
 This includes all six runtime Qualification/Finals combinations. The three
@@ -27,7 +45,8 @@ Suggested next reading order:
 2. [Dinghy setup and examples](../REDUCED_POINTS_DINGHY.md), then
    `ReducedPointsDinghyScoringTest` and its literal three-way/Kiel examples.
 3. `LowPointReducedPointsDinghy`, `ReducedPointsFinalsRankingRule`, then
-   `IndependentRankingResult.QualificationTiePolicy` and its new overload.
+   `IndependentRankingResult`'s rank-bound example, comparator constructor,
+   `QualificationTiePolicy` and explicit-policy factory overload.
    Check complete-leaderboard carry binding, lazy source results, all six policy
    combinations, original discard pools, live activation and selected prefixes.
 4. [Latest implementation checkpoint](IMPLEMENTATION_CHECKPOINT.md) and
@@ -44,6 +63,12 @@ is revision-specific; obtain CI for the new pushed revision before merge.
 
 ## Documents
 
+- [Independent ranking performance](../INDEPENDENT_RANKING_PERFORMANCE.md):
+  measured quadratic constructor cost and sort-and-tied-group prototype;
+  the numerical-divergence follow-up is deferred.
+- [Further historical elimination migration](../HISTORICAL_ELIMINATION_MIGRATION.md):
+  proposed next steps for old iQFOiL and two-heat Kite, existing composition,
+  preceding-stage/heat dependencies and unchanged-output verification.
 - [Reduced-points dinghy presets](../REDUCED_POINTS_DINGHY.md): three Finals
   policies, independent Qualification selection, live-score contract and Kiel
   repair examples; Fortaleza's dinghy choice remains pending.

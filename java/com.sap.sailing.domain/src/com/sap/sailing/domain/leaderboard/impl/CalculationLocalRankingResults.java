@@ -6,7 +6,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 
 import com.sap.sailing.domain.leaderboard.RankingResultDefinition;
-import com.sap.sailing.domain.leaderboard.RankingRuleContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
 
 /**
  * Publishes only completed dependent evidence. Evaluation happens outside map operations and without a
@@ -20,7 +20,7 @@ class CalculationLocalRankingResults {
     private final ThreadLocal<Set<RankingResultDefinition<?>>> evaluating = ThreadLocal.withInitial(HashSet::new);
 
     @SuppressWarnings("unchecked") // Each identity key is populated only from that definition's typed evaluator.
-    <T> T get(final RankingResultDefinition<T> definition, final RankingRuleContext context) {
+    <T> T get(final RankingResultDefinition<T> definition, final LeaderboardRankingRuleContext context) {
         final Object cached = completed.get(definition);
         final Object result;
         if (cached == null) {

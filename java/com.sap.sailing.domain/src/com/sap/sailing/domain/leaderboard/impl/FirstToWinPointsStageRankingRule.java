@@ -12,7 +12,7 @@ import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankComparison;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
 import com.sap.sailing.domain.leaderboard.RankingResultDefinition;
-import com.sap.sailing.domain.leaderboard.RankingRuleContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
 import com.sap.sse.common.Util.Pair;
 
 /**
@@ -56,7 +56,7 @@ public class FirstToWinPointsStageRankingRule implements LeaderboardRankingRule 
     }
 
     @Override
-    public int compare(final RankingRuleContext context, final LeaderboardRankComparison comparison) {
+    public int compare(final LeaderboardRankingRuleContext context, final LeaderboardRankComparison comparison) {
         final List<Pair<RaceColumn, Double>> first = finalScores(comparison.getO1TotalPoints());
         final List<Pair<RaceColumn, Double>> second = finalScores(comparison.getO2TotalPoints());
         final int participationComparison = DefaultLeaderboardRankingRules.compareParticipation(first.size(), second.size());
@@ -73,7 +73,7 @@ public class FirstToWinPointsStageRankingRule implements LeaderboardRankingRule 
         return result;
     }
 
-    private int compareFinal(final RankingRuleContext context, final Competitor first,
+    private int compareFinal(final LeaderboardRankingRuleContext context, final Competitor first,
             final List<Pair<RaceColumn, Double>> firstScores, final Competitor second,
             final List<Pair<RaceColumn, Double>> secondScores) {
         final Map<Competitor, Integer> counts = context.getResult(wins);
@@ -111,7 +111,7 @@ public class FirstToWinPointsStageRankingRule implements LeaderboardRankingRule 
         return result;
     }
 
-    private double sum(final RankingRuleContext context, final Competitor competitor,
+    private double sum(final LeaderboardRankingRuleContext context, final Competitor competitor,
             final List<Pair<RaceColumn, Double>> scores) {
         double result = 0;
         for (final Pair<RaceColumn, Double> score : scores) {
@@ -133,7 +133,7 @@ public class FirstToWinPointsStageRankingRule implements LeaderboardRankingRule 
         return result;
     }
 
-    private Map<Competitor, Integer> countWins(final RankingRuleContext context) {
+    private Map<Competitor, Integer> countWins(final LeaderboardRankingRuleContext context) {
         final Map<Competitor, Integer> result = new HashMap<>();
         for (final Competitor competitor : context.getCapturedLeaderboard().getCompetitors()) {
             result.put(competitor, WinCountRanking.count(context.getScoringScheme(), finalColumns,

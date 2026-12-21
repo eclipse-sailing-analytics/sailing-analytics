@@ -8,7 +8,7 @@ import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankComparison;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
-import com.sap.sailing.domain.leaderboard.RankingRuleContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
 
 /**
  * Reusable decisions for the historical win-based and directly promoted elimination formats.
@@ -84,7 +84,7 @@ public class EliminationLeaderboardRankingRules {
                 || scores.getZeroBasedIndexOfLastMedalSeriesInWhichO2Scored() >= 0;
     }
 
-    private static int compareMedalResult(final RankingRuleContext context, final LeaderboardRankComparison scores) {
+    private static int compareMedalResult(final LeaderboardRankingRuleContext context, final LeaderboardRankComparison scores) {
         return context.getScoringScheme().compareByLastMedalRacesCriteria(scores.getO1(), scores.getO1Scores(),
                 scores.getO2(), scores.getO2Scores(), context.isNullScoresAreBetter(), context.getCapturedLeaderboard(),
                 context.getRaceColumns(), context::getTotalPoints, context.getTrackingCache(), context.getTimePoint(),

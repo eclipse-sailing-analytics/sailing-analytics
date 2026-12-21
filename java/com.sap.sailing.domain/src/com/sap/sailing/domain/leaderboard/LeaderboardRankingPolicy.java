@@ -6,9 +6,16 @@ import java.util.List;
 import java.util.Objects;
 
 import com.sap.sailing.domain.leaderboard.impl.DefaultLeaderboardRankingRules;
+import com.sap.sailing.domain.ranking.RankingMetric;
 
 /**
- * An immutable ordered composition supplied by a {@link ScoringScheme}. There is no catalogue of
+ * Orders competitors' leaderboard results by an immutable sequence of rules supplied by a {@link ScoringScheme}.
+ * The calculation may cover the entire leaderboard or selected race columns, for example an independently ranked
+ * Qualification stage used to break a Finals tie. This is distinct from {@link RankingMetric}, which compares
+ * performance within one race or leg. The policy uses prepared scores, fleet assignments and dependent stage
+ * results to decide leaderboard order; it does not replace the metric used to determine race places.
+ * <p>
+ * There is no catalogue of
  * permitted compositions or rule implementation classes: independent bundles can supply their own
  * {@link LeaderboardRankingRule} instances alongside standard rules. The sequence is defensively
  * copied; rules themselves must satisfy their interface's concurrent-reuse contract.
@@ -25,7 +32,7 @@ import com.sap.sailing.domain.leaderboard.impl.DefaultLeaderboardRankingRules;
  * changing sequence. Extensibility is through the rules and their parameters, not through overriding
  * policy storage. Policies are runtime execution plans, not serializable event configuration.
  */
-public final class RankingPolicy {
+public final class LeaderboardRankingPolicy {
     private final List<LeaderboardRankingRule> rules;
 
     /**
@@ -36,7 +43,7 @@ public final class RankingPolicy {
      * @throws IllegalArgumentException if the fleet preamble is absent or the standard display rule is not terminal
      * @throws NullPointerException if the sequence or an entry is null
      */
-    public RankingPolicy(final Iterable<? extends LeaderboardRankingRule> rules) {
+    public LeaderboardRankingPolicy(final Iterable<? extends LeaderboardRankingRule> rules) {
         final List<LeaderboardRankingRule> copy = new ArrayList<>();
         for (final LeaderboardRankingRule rule : rules) {
             copy.add(Objects.requireNonNull(rule, "ranking rule"));

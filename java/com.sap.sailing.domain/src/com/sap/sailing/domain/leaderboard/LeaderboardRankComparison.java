@@ -27,7 +27,7 @@ import com.sap.sse.common.Util.Pair;
  * eager points are not recalculated when validity or carried points are read for a comparison.
  * This object therefore describes the values actually read, not an atomic snapshot of mutable
  * domain state. The exact providers and their roles are retained by
- * {@link RankingRuleContext}.
+ * {@link LeaderboardRankingRuleContext}.
  *
  * <h2>Overall score evidence</h2>
  * For each visited column, independently for each competitor:

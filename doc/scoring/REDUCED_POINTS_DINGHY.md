@@ -45,7 +45,7 @@ resetting Finals total. Contradictory Finals settings are rejected.
 
 The three persisted preset identities select **full A8 Qualification**. Finals
 A8.2-only does not imply A8.2-only Qualification. `IndependentRankingResult`
-now accepts an explicit sporting `RankingPolicy`; its `QualificationTiePolicy`
+now accepts an explicit sporting `LeaderboardRankingPolicy`; its `QualificationTiePolicy`
 provides `A8` and `A82_ONLY` compositions without terminal display ordering.
 The existing two-argument `qualification` method continues to select full A8.
 

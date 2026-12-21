@@ -17,9 +17,9 @@ import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.common.MaxPointsReason;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
-import com.sap.sailing.domain.leaderboard.RankingRuleContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
@@ -54,11 +54,11 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
     }
 
     @Override
-    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
         return getClass() == LowPoint2026OlympicKiteAndIQFoil.class ? Optional.of(createPolicy(context)) : Optional.empty();
     }
 
-    private RankingPolicy createPolicy(final RankingPolicyContext context) {
+    private LeaderboardRankingPolicy createPolicy(final LeaderboardRankingPolicyContext context) {
         final List<RaceColumn> opening = new ArrayList<>();
         final List<List<RaceColumn>> stages = Arrays.asList(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         for (final RaceColumn column : context.getRaceColumns()) {
@@ -81,7 +81,7 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
                         new StagePromotionConnection(/* sourceStage */ 0, /* destinationStage */ 1, /* firstRank */ 1, /* lastRank */ 2),
                         new StagePromotionConnection(/* sourceStage */ 1, /* destinationStage */ 2, /* firstRank */ 1, /* lastRank */ 2)),
                 opening, column -> isCarryColumn(context.getLeaderboard(), column));
-        return new RankingPolicy(Arrays.asList(
+        return new LeaderboardRankingPolicy(Arrays.asList(
                 DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS, stagesRule,
                 DefaultLeaderboardRankingRules.STABLE_DISPLAY_ORDER));
     }
@@ -106,7 +106,7 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
         }
     }
 
-    private static int compareRaceStage(final RankingRuleContext context, final List<RaceColumn> columns,
+    private static int compareRaceStage(final LeaderboardRankingRuleContext context, final List<RaceColumn> columns,
             final Competitor first, final Competitor second, final IndependentRankingResult qualification) {
         final int raceComparison = ReverseRaceColumnComparison.compare(columns, first, second, context::getTotalPoints,
                 context.getScoringScheme().getScoreComparator(context.isNullScoresAreBetter()));
@@ -119,7 +119,7 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
         return result;
     }
 
-    private static int compareWinStage(final RankingRuleContext context, final List<RaceColumn> columns,
+    private static int compareWinStage(final LeaderboardRankingRuleContext context, final List<RaceColumn> columns,
             final Competitor first, final Competitor second, final IndependentRankingResult qualification) {
         final List<RaceColumn> selected = finalScope(columns, context.getCapturedLeaderboard(), context.getScoringScheme(),
                 context::getTotalPoints, context.getTimePoint(), context.getTrackingCache());
@@ -139,7 +139,7 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
     }
 
     /** Effective rank preserves equal corrected scores instead of resolving them by display or tracking order. */
-    private static Integer effectiveRaceRank(final RankingRuleContext context, final Competitor competitor,
+    private static Integer effectiveRaceRank(final LeaderboardRankingRuleContext context, final Competitor competitor,
             final RaceColumn column) {
         final Double score = context.getTotalPoints(competitor, column);
         final Integer result;

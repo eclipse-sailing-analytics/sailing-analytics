@@ -13,8 +13,8 @@ import com.sap.sailing.domain.base.RaceColumnInSeries;
 import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.ResultDiscardingRule;
 import com.sap.sailing.domain.leaderboard.ThresholdBasedResultDiscardingRule;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
@@ -48,8 +48,8 @@ public class LowPointSailingChampionsLeague2022 extends LowPoint {
     }
 
     @Override
-    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
-        final Optional<RankingPolicy> result;
+    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
+        final Optional<LeaderboardRankingPolicy> result;
         if (getClass() == LowPointSailingChampionsLeague2022.class) {
             final List<RaceColumn> opening = new ArrayList<>();
             final List<RaceColumn> finals = new ArrayList<>();
@@ -61,7 +61,7 @@ public class LowPointSailingChampionsLeague2022 extends LowPoint {
                     opening.add(column);
                 }
             }
-            result = Optional.of(new RankingPolicy(Arrays.asList(DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
+            result = Optional.of(new LeaderboardRankingPolicy(Arrays.asList(DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
                     DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
                     new FirstToWinPointsStageRankingRule(finals, openingPlaceColumn(context.getLeaderboard()), /* target */ 2, opening),
                     DefaultLeaderboardRankingRules.STABLE_DISPLAY_ORDER)));

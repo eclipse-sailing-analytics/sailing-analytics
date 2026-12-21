@@ -27,10 +27,10 @@ import org.junit.jupiter.api.Test;
 
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.RankingResultDefinition;
-import com.sap.sailing.domain.leaderboard.RankingRuleContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.leaderboard.impl.LeaderboardTotalRankComparator;
 import com.sap.sailing.domain.leaderboard.impl.ThresholdBasedResultDiscardingRuleImpl;
@@ -39,7 +39,7 @@ import com.sap.sailing.domain.leaderboard.impl.ThresholdBasedResultDiscardingRul
  * Exercises calculation-local dependent results through the public ranking-extension API, as a rule
  * supplied by the separate domain-test bundle would use them. A real comparator supplies its context
  * to a capturing rule; every request then reaches the production resolver through
- * {@link RankingRuleContext#getResult(RankingResultDefinition)}. The implementation remains private
+ * {@link LeaderboardRankingRuleContext#getResult(RankingResultDefinition)}. The implementation remains private
  * to the domain bundle: sharing its Java package name would not grant package-private access when
  * the two bundles have different class loaders, as they do in the Tycho test runtime.
  * <p>
@@ -52,7 +52,7 @@ class CalculationLocalRankingResultsTest {
     void completedResultsAreReusedButSeparateCalculationsRemainIndependent() {
         final AtomicInteger calls = new AtomicInteger();
         final RankingResultDefinition<Integer> definition = new RankingResultDefinition<>(ignored -> calls.incrementAndGet());
-        final RankingRuleContext first = newCalculationContext();
+        final LeaderboardRankingRuleContext first = newCalculationContext();
         assertEquals(/* expected */ 0, calls.get());
         assertEquals(Integer.valueOf(/* i */ 1), first.getResult(definition));
         assertEquals(Integer.valueOf(/* i */ 1), first.getResult(definition));
@@ -61,7 +61,7 @@ class CalculationLocalRankingResultsTest {
 
     @Test
     void recursiveDependenciesFailAndDoNotPoisonLaterRequests() {
-        final RankingRuleContext context = newCalculationContext();
+        final LeaderboardRankingRuleContext context = newCalculationContext();
         final AtomicReference<RankingResultDefinition<Integer>> first = new AtomicReference<>();
         final RankingResultDefinition<Integer> second = new RankingResultDefinition<>(ctx -> ctx.getResult(first.get()));
         first.set(new RankingResultDefinition<>(ctx -> ctx.getResult(second)));
@@ -72,7 +72,7 @@ class CalculationLocalRankingResultsTest {
 
     @Test
     void failedEvaluatorCanBeRetriedWithoutPublishingPartialEvidence() {
-        final RankingRuleContext context = newCalculationContext();
+        final LeaderboardRankingRuleContext context = newCalculationContext();
         final AtomicInteger calls = new AtomicInteger();
         final RankingResultDefinition<Integer> definition = new RankingResultDefinition<>(ignored -> {
             if (calls.incrementAndGet() == 1) {
@@ -88,7 +88,7 @@ class CalculationLocalRankingResultsTest {
 
     @Test
     void competingRequestCompletesWhileFirstCallbackIsBlockedAndOlderCompletionCannotReplaceIt() throws Exception {
-        final RankingRuleContext context = newCalculationContext();
+        final LeaderboardRankingRuleContext context = newCalculationContext();
         final CountDownLatch firstEntered = new CountDownLatch(/* count */ 1);
         final CountDownLatch releaseFirst = new CountDownLatch(/* count */ 1);
         final AtomicInteger calls = new AtomicInteger();
@@ -121,10 +121,10 @@ class CalculationLocalRankingResultsTest {
         }
     }
 
-    private RankingRuleContext newCalculationContext() {
-        final AtomicReference<RankingRuleContext> captured = new AtomicReference<>();
+    private LeaderboardRankingRuleContext newCalculationContext() {
+        final AtomicReference<LeaderboardRankingRuleContext> captured = new AtomicReference<>();
         final ScoringScheme scheme = mock(ScoringScheme.class);
-        when(scheme.getRankingPolicy(any(RankingPolicyContext.class))).thenReturn(Optional.of(new RankingPolicy(
+        when(scheme.getRankingPolicy(any(LeaderboardRankingPolicyContext.class))).thenReturn(Optional.of(new LeaderboardRankingPolicy(
                 Arrays.asList(AUTHORITATIVE_FLEETS, (context, comparison) -> {
                     captured.set(context);
                     return 0;

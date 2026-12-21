@@ -10,7 +10,8 @@ import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformance
 import com.sap.sse.common.TimePoint;
 
 /**
- * Calculation-local services available to built-in and independently supplied ranking rules.
+ * Calculation-local services available to built-in and independently supplied {@link LeaderboardRankingRule rules}
+ * while a {@link LeaderboardRankingPolicy} compares leaderboard results, including results for selected stages.
  * This API exposes values and read-only collection views, not mutable calculation maps. Referenced
  * leaderboards, competitors and columns remain domain objects: rules must not mutate them. The
  * tracking cache is an explicitly shared calculation service and may be used for its intended
@@ -27,7 +28,7 @@ import com.sap.sse.common.TimePoint;
  * result. Requesting dependent results must not recurse into the same unfinished result; callers
  * must also respect the domain's lock order and must not wait for work needing locks they hold.
  */
-public interface RankingRuleContext {
+public interface LeaderboardRankingRuleContext {
     /**
      * Resolves a dependent result within this calculation. Standard composed calculations retain completed
      * evidence and reject recursive dependency cycles. Older external context implementations remain binary

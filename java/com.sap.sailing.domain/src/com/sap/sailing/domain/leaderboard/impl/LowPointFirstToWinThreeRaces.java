@@ -19,8 +19,8 @@ import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.common.MaxPointsReason;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
-import com.sap.sailing.domain.leaderboard.RankingPolicy;
-import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.NumberOfCompetitorsInLeaderboardFetcher;
 import com.sap.sailing.domain.leaderboard.RegattaLeaderboard;
 import com.sap.sailing.domain.leaderboard.caching.LeaderboardDTOCalculationReuseCache;
@@ -73,7 +73,7 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
     private static final Logger logger = Logger.getLogger(LowPointFirstToWinThreeRaces.class.getName());
     
     private static final long serialVersionUID = 7072175334160798617L;
-    protected static final Optional<RankingPolicy> WIN_BASED_RANKING_POLICY = Optional.of(new RankingPolicy(Arrays.asList(
+    protected static final Optional<LeaderboardRankingPolicy> WIN_BASED_RANKING_POLICY = Optional.of(new LeaderboardRankingPolicy(Arrays.asList(
             DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
             EliminationLeaderboardRankingRules.LEGACY_REACHED_STAGE,
             DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
@@ -85,7 +85,7 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
 
     /** Heat ranking replaces ordinary Medal totals; unreviewed subclasses retain their callback path. */
     @Override
-    public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
         return getClass() == LowPointFirstToWinThreeRaces.class ? WIN_BASED_RANKING_POLICY : Optional.empty();
     }
 
