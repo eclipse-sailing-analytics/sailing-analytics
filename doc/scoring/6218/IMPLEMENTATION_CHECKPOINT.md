@@ -4,6 +4,40 @@ Axel subsequently authorized production implementation. The tests-first stopping
 point is superseded. The new preset is
 `LOW_POINT_2026_OLYMPIC_KITE_AND_IQFOIL`; the specification factory now selects it.
 
+## 21 December live Quarterfinal/Semifinal review follow-up
+
+The review identified a gap between complete stage snapshots and evolving live
+scores. Four new cases in `FormulaKite2026TieSpecificationTest` close that gap:
+
+| Factory | Source variants | Protected competitors |
+|---|---|---|
+| `liveQuarterfinalProtectsDirectEntrantsAsProvisionalScoresChange` | Manual scores; mocked live tracked ranks | q1–q5 above all Quarterfinal participants |
+| `liveSemifinalProtectsDirectFinalistsAsProvisionalScoresChange` | Manual scores; mocked live tracked ranks | q1/q2 above all Semifinalists; both Quarterfinal advancers above its non-advancers even without individual Semifinal scores |
+
+Each variant checks registration alone, one/two/three available provisional
+scores with changing leaders, a complete provisional ranking, loss of all scores,
+and re-entry: **28 full-field snapshots**, each with all 20 positions and all
+400 ordered comparator pairs. The input checks verify missing cells remain null
+and carry no fabricated penalty. Mocked races explicitly report live racing,
+have started, and have neither finishing nor finished times. No Final assignments
+or carries are needed to protect direct finalists.
+
+The complete specification class passes **38/38**, including the original 34
+cases and all 1,956 terminal Final histories. Eclipse's incremental workspace
+build reports **zero errors and zero warnings**, including the test project.
+Only tests and documentation changed; production ranking already satisfies these
+expectations. This is scoring-boundary coverage, not GPS/browser integration or
+automatic insufficient-finisher abandonment. See P16/P17 in the
+[103-case matrix](TEST_MATRIX.md); P08 now explicitly distinguishes the
+race-management prerequisite from a partially scored live race.
+
+Reproduction: JUnit 5, class `com.sap.sailing.domain.test.FormulaKite2026TieSpecificationTest`
+in project `com.sap.sailing.domain.test`, with `-ea`; the saved
+`com.sap.sailing.domain.test - com.sap.sailing.domain.test.ScoringSchemeInteractionTest`
+launcher supplies the assertion-enabled settings. Evidence:
+`/home/uhl/data/SAP/sailing/research/bug6218/review-20261221/live-stage-tests/`.
+Earlier 19/20 December counts below remain revision-specific historical results.
+
 ## Components and compatibility
 
 - `RankingResultDefinition` and the calculation-local resolver publish completed,
@@ -155,7 +189,7 @@ This is functional verification, not a performance-acceptance campaign.
 
 ## Remaining decisions and delivery boundaries
 
-The full [101-case matrix](TEST_MATRIX.md) remains broader than this checkpoint.
+The full [103-case matrix](TEST_MATRIX.md) remains broader than the executable coverage.
 The following are explicit remaining questions, not passing normative assertions:
 
 - Final race rank currently means rank induced by effective corrected scores;

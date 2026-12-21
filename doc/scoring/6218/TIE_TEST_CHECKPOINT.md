@@ -4,6 +4,9 @@ Historical tests-first checkpoint. The subsequent authorized
 [implementation](IMPLEMENTATION_CHECKPOINT.md) switches the factory to the new
 preset and passes all 20 original cases, with expanded verification. Counts and
 temporary-factory descriptions below record the original checkpoint unchanged.
+The 21 December follow-up in that implementation checkpoint adds four evolving
+Quarterfinal/Semifinal cases (manual and mocked tracked inputs), bringing the
+complete specification class to 38 passing cases; see matrix P16/P17.
 
 Axel requested **tests first**, before implementing the new composed preset.
 [`FormulaKite2026TieSpecificationTest.java`](../../../java/com.sap.sailing.domain.test/src/com/sap/sailing/domain/test/FormulaKite2026TieSpecificationTest.java)

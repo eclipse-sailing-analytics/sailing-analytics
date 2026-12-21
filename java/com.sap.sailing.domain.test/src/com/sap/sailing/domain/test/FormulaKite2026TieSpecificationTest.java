@@ -6,6 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.spy;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -62,7 +66,8 @@ import com.sap.sse.common.impl.MillisecondsTimePoint;
  * draft of 25 August 2026 and the clause ledger in {@code doc/scoring/6218/SPECIFICATION.md}. Qualification uses
  * Appendix A8.1 followed by A8.2; equal elimination-race results fall back to Qualification; equal Final wins use
  * Final race ranks from last to first and then Qualification. The first two qualifiers remain better than every
- * Semifinalist when the Final has not been sailed.
+ * Semifinalist when the Final has not been sailed. Evolving Quarterfinal and Semifinal snapshots also protect
+ * direct entrants when only some competitors have provisional scores, including loss and restoration of scores.
  * <p>
  * {@link #createCandidateScheme()} selects the new composed production preset. These tests are active: no disabled cases,
  * expected-failure assertions, or test-only implementation of the requested ranking algorithm hides a missing rule.
@@ -406,6 +411,69 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
         assertEquals(expected, actual);
     }
 
+    /**
+     * S04/S08 and the agreed live-standings policy: Qualification 1–5 bypass the Quarterfinal and remain better
+     * than all five participants as provisional leaders change. Missing individual scores are neither finishes
+     * nor penalties; a one-score live snapshot does not assert that an insufficient-finisher race may complete.
+     * Each source variant checks registration alone, partial and complete provisional orders, loss of all scores,
+     * and re-entry. Literal expectations include all twenty competitors and every ordered comparator pair.
+     */
+    @TestFactory
+    Stream<DynamicTest> liveQuarterfinalProtectsDirectEntrantsAsProvisionalScoresChange() {
+        return Stream.of(/* tracked */ false, /* tracked */ true).map((final Boolean tracked) ->
+                DynamicTest.dynamicTest("live Quarterfinal / " + (tracked ? "tracked ranks" : "manual scores"), () -> {
+                    final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+                    final int[] participants = { 6, 7, 8, 9, 10 };
+                    fixture.register(fixture.column("QF"), fixture.competitors(participants));
+                    fixture.assertOverallOrder(new int[] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 });
+                    final int[][] snapshots = { { 8 }, { 10, 8 }, { 7, 6, 10 }, { 9, 8, 7, 10, 6 }, {}, { 10, 6 } };
+                    final int[][] expected = {
+                            { 1, 2, 3, 4, 5, 8, 6, 7, 9, 10 },
+                            { 1, 2, 3, 4, 5, 10, 8, 6, 7, 9 },
+                            { 1, 2, 3, 4, 5, 7, 6, 10, 8, 9 },
+                            { 1, 2, 3, 4, 5, 9, 8, 7, 10, 6 },
+                            { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 },
+                            { 1, 2, 3, 4, 5, 10, 6, 7, 8, 9 }
+                    };
+                    for (int snapshot = 0; snapshot < snapshots.length; snapshot++) {
+                        fixture.setLiveStageSnapshot("QF", tracked, participants, snapshots[snapshot]);
+                        fixture.assertOverallOrder(expected[snapshot]);
+                    }
+                }));
+    }
+
+    /**
+     * S04/S08 and the agreed live-standings policy: Qualification 1/2 bypass the Semifinal, even when its live
+     * leader changes between a direct Semifinal entrant and a Quarterfinal advancer. Both Quarterfinal advancers
+     * remain above its eliminated competitors while their own Semifinal scores are missing. Removing every
+     * Semifinal score restores the Quarterfinal order despite retained assignments; re-entry activates the
+     * Semifinal again. Manual and tracked inputs use the same literal full-field and pairwise expectations.
+     */
+    @TestFactory
+    Stream<DynamicTest> liveSemifinalProtectsDirectFinalistsAsProvisionalScoresChange() {
+        return Stream.of(/* tracked */ false, /* tracked */ true).map((final Boolean tracked) ->
+                DynamicTest.dynamicTest("live Semifinal / " + (tracked ? "tracked ranks" : "manual scores"), () -> {
+                    final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
+                    fixture.sail("QF", new int[] { 8, 10, 6, 9, 7 });
+                    final int[] participants = { 3, 4, 5, 8, 10 };
+                    fixture.register(fixture.column("SF"), fixture.competitors(participants));
+                    fixture.assertOverallOrder(new int[] { 1, 2, 3, 4, 5, 8, 10, 6, 9, 7 });
+                    final int[][] snapshots = { { 10 }, { 4, 10 }, { 8, 3, 5 }, { 5, 10, 4, 8, 3 }, {}, { 10, 8 } };
+                    final int[][] expected = {
+                            { 1, 2, 10, 3, 4, 5, 8, 6, 9, 7 },
+                            { 1, 2, 4, 10, 3, 5, 8, 6, 9, 7 },
+                            { 1, 2, 8, 3, 5, 4, 10, 6, 9, 7 },
+                            { 1, 2, 5, 10, 4, 8, 3, 6, 9, 7 },
+                            { 1, 2, 3, 4, 5, 8, 10, 6, 9, 7 },
+                            { 1, 2, 10, 8, 3, 4, 5, 6, 9, 7 }
+                    };
+                    for (int snapshot = 0; snapshot < snapshots.length; snapshot++) {
+                        fixture.setLiveStageSnapshot("SF", tracked, participants, snapshots[snapshot]);
+                        fixture.assertOverallOrder(expected[snapshot]);
+                    }
+                }));
+    }
+
     @Test
     void activeFinalKeepsBothSemifinalAdvancersAheadOfEliminatedSailorsDespiteMissingIndividualScores() throws Exception {
         final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
@@ -672,6 +740,52 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
         private void sailEliminations() {
             sail("QF", new int[] { 6, 7, 10, 9, 8 });
             sail("SF", new int[] { 7, 6, 5, 4, 3 });
+        }
+
+        /**
+         * Supplies provisional scores without declaring the stage completed. Tracking keeps the full registered
+         * population, reports missing ranks as zero, and explicitly remains live with no finishing/finished time.
+         * Manual snapshots replace absolute corrections instead. Checking every score, including direct entrants'
+         * absent cells, prevents the fixture from silently turning missing evidence into a numeric score or penalty.
+         */
+        private void setLiveStageSnapshot(final String name, final boolean tracked, final int[] participants,
+                final int[] provisionalOrder) {
+            final RaceColumn column = column(name);
+            final List<Competitor> scored = competitors(provisionalOrder);
+            if (tracked) {
+                final List<Competitor> raceOrder = new ArrayList<>(scored);
+                for (final Competitor participant : competitors(participants)) {
+                    if (!raceOrder.contains(participant)) {
+                        raceOrder.add(participant);
+                    }
+                }
+                final MockedTrackedRaceWithStartTimeAndRanks race = spy(new MockedTrackedRaceWithStartTimeAndRanks(
+                        new MillisecondsTimePoint(/* millis */ 7000), raceOrder));
+                doReturn(/* toBeReturned */ true).when(race).isLive(AFTER);
+                for (final Competitor participant : raceOrder) {
+                    final int rank = scored.indexOf(participant) + 1;
+                    doReturn(rank).when(race).getRank(participant);
+                    doReturn(rank).when(race).getRank(eq(participant), eq(AFTER), any());
+                }
+                column.setTrackedRace(Util.first(column.getFleets()), race);
+                assertTrue(race.hasStarted(AFTER));
+                assertTrue(race.isLive(AFTER));
+                assertNull(race.getFinishingTime());
+                assertNull(race.getFinishedTime());
+            } else {
+                for (final Competitor participant : competitors(participants)) {
+                    leaderboard.getScoreCorrection().uncorrectScore(participant, column);
+                }
+                for (int place = 0; place < scored.size(); place++) {
+                    leaderboard.getScoreCorrection().correctScore(scored.get(place), column, place + 1);
+                }
+            }
+            for (final Competitor competitor : qualificationOrder) {
+                final int place = scored.indexOf(competitor);
+                final Double expected = place < 0 ? null : (double) (place + 1);
+                assertEquals(expected, leaderboard.getTotalPoints(competitor, column, AFTER), competitor.getName());
+                assertEquals(MaxPointsReason.NONE, leaderboard.getMaxPointsReason(competitor, column, AFTER));
+            }
         }
 
         private void clearFinalRaces() {

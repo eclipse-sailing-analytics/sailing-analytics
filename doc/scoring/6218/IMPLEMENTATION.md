@@ -132,6 +132,11 @@ those connections and applicable stage evidence. In particular:
   missing direct-entry protection and this premature activation separately.
 - A sailed live stage uses its provisional sporting result while racing is
   expected to complete. Failure to reach a win target yet is not event abortion.
+  The 21 December executable follow-up covers evolving Quarterfinal/Semifinal
+  results: q1–q5/q1–q2 retain their respective direct-entry protection while
+  leaders change and individual scores disappear. Both manual corrections and
+  mocked live tracking exercise P16/P17; see the
+  [implementation checkpoint](IMPLEMENTATION_CHECKPOINT.md#21-december-live-quarterfinalsemifinal-review-follow-up).
 - When a later result is absent/inapplicable, classification uses the source
   results and protection bands prescribed by that format's incomplete-event
   policy. Remove/invalidate aborted results through the agreed model operations;

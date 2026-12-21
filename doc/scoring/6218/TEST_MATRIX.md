@@ -3,8 +3,10 @@
 These are test specifications. The historical [tests-first checkpoint](TIE_TEST_CHECKPOINT.md)
 implemented 20 concrete sub-cases, initially 17 passing and three failing.
 The subsequent [implementation checkpoint](IMPLEMENTATION_CHECKPOINT.md) has
-34 passing cases against the new preset, including all 20 originals and 1,956
-normal terminal Final histories. The remaining matrix is not a claim of passing Java tests.
+38 passing cases against the new preset after the 21 December live-stage additions,
+including all 20 originals and 1,956 normal terminal Final histories. P16/P17 each
+run with manual scores and mocked live tracked ranks. The remaining matrix is not
+a claim of passing Java tests.
 Each case should cite its S-clause from SPECIFICATION.md in Javadoc and assert
 the deciding rule/evidence as well as values and sporting order. Cases under
 “Open-interpretation probes” deliberately have conditional expectations.
@@ -82,7 +84,7 @@ Semifinal order:    q10, q4, q8, q3, q5
 | P05 | Single-race tie at advancement cutoff; source Qualification tied on net but resolved by Q05 or Q08 | Advance the competitor better after full Qualification A8, not raw net equality, name, or Quarterfinal raw finish timestamp. | S13/S15 |
 | P06 | Semifinal q3=1; q8 and q10 tied 2nd/3rd; q4=4,q5=5. In Quarterfinal q10 was better than q8 | q8 advances with q3 because Qualification 8 beats 10. Previous-stage order must not resolve the tie. | S15 |
 | P07 | Quarterfinal finishers q8,q10; q6/q7/q9 all equal DNF | Two finishers suffice; DNF group orders q6,q7,q9 by Qualification. Under literal scoring their points are 21, not 6. | S07/S15; Q4/Q7 |
-| P08 | Quarterfinal has only q8 finishing; other four DNF | Requires abandonment/resail; no second advancer selected by Qualification. Closed result follows Qualification until a valid Quarterfinal completes. | S07/S16 |
+| P08 | Quarterfinal attempt ends with only q8 finishing; other four DNF | Under S07's insufficient-finisher abandonment clause, neither advancing place is awarded from this attempt; resail. The two-finisher minimum is inferred from the two progression places. Closed result follows Qualification until a valid Quarterfinal completes. This is a race-management prerequisite, not an implemented automatic abandonment decision or a restriction on partial live scores. | S07/S16 |
 | P09 | Semifinal has zero or one eligible finisher | Same resail requirement; retain last valid Quarterfinal fallback for a closed event. | S07/S17 |
 | P10 | All Quarterfinal competitors tied with complete equal effective race results and sufficient valid finishers | Order all five by Qualification, consistently in every pair direction; no A8.1 across Qualification plus Quarterfinal. | S15 |
 | P11 | Canonical stages; q1/q2 have no Quarterfinal/Semifinal score; q3–q5 have no Quarterfinal score | Absence due to direct promotion does not eliminate them or award DNS. Preserve the correct direct-entry bands. | S04/S08 |
@@ -90,6 +92,18 @@ Semifinal order:    q10, q4, q8, q3, q5
 | P13 | Stage scores include very large penalties for a finalist/non-advancer | Finalists remain above Semifinal non-advancers; those remain above Quarterfinal non-advancers. Cross-stage numerical totals never reorder bands. | S08 |
 | P14 | Actual stage assignment differs from the result-based entitlement | Preserve assignment input; do not have a comparator mutate membership. Surface the distinct evidence for resolution rather than silently generating assignments. | architecture/Q6 |
 | P15 | Qualification 11–20 later receive unrelated/future score cells | Their Qualification elimination order is retained in this format; unrelated scopes do not change classification. | S05 |
+| P16 | Live Quarterfinal, participants q6–q10; provisional orders `[8]`, `[10,8]`, `[7,6,10]`, `[9,8,7,10,6]`, `[]`, `[10,6]`; omitted competitors have no score | q1–q5 remain ahead of every participant. Defined scores order the active stage; missing participants follow in Qualification order. Empty snapshot restores Qualification; re-entry restores provisional ranking. q11–q20 remain last. Assert all 20 positions, all ordered pairs, missing cells and no fabricated penalties after every update. | S04/S08; agreed live behavior |
+| P17 | Live Semifinal after Quarterfinal order `[8,10,6,9,7]`; participants q3,q4,q5,q8,q10; provisional orders `[10]`, `[4,10]`, `[8,3,5]`, `[5,10,4,8,3]`, `[]`, `[10,8]` | q1/q2 remain ahead of every Semifinalist; both Quarterfinal advancers stay ahead of q6/q9/q7 even with missing Semifinal scores. Empty snapshot restores Quarterfinal classification despite retained assignments; re-entry reactivates Semifinal. Assert the same full-field, pairwise and score contracts as P16. | S04/S08; agreed live behavior |
+
+P16/P17 are implemented by
+`liveQuarterfinalProtectsDirectEntrantsAsProvisionalScoresChange` and
+`liveSemifinalProtectsDirectFinalistsAsProvisionalScoresChange` in
+`FormulaKite2026TieSpecificationTest`. Each first checks registration without
+scores, then the six snapshots above, through both absolute score corrections and
+mocked tracking explicitly reporting live racing with no finishing/finished time.
+The four executable cases cover 28 full-field snapshots. They test the scoring
+boundary, not GPS ingestion or browser delivery; P08/P09 race-management validity
+and post-finish penalties remain separate.
 
 ## C. Final wins and every tie step
 

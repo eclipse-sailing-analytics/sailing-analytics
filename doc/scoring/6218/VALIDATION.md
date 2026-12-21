@@ -1,6 +1,9 @@
 # Proposal validation — 19 December 2026
 
-Subsequent Java verification is recorded in [TIE_TEST_CHECKPOINT.md](TIE_TEST_CHECKPOINT.md).
+Subsequent Java verification is recorded in the historical
+[TIE_TEST_CHECKPOINT.md](TIE_TEST_CHECKPOINT.md) and the maintained
+[IMPLEMENTATION_CHECKPOINT.md](IMPLEMENTATION_CHECKPOINT.md), including the
+21 December evolving Quarterfinal/Semifinal tests and 38-case Java result.
 The results below remain the independent arithmetic validation of the original
 proposal, rather than production implementation acceptance.
 

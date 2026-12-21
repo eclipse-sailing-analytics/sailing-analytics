@@ -98,12 +98,24 @@ hard-coded in the scoring scheme: 6–10 to Quarterfinal; 3–5 plus Quarterfina
 two to Semifinal; 1–2 plus Semifinal top two to Final. An editable Series property
 is a possible later improvement, not part of the immediate requirement.
 
+For live standings, assume racing will complete and use available provisional
+scores: q1–q5 remain better than all Quarterfinal participants, and q1/q2 remain
+better than all Semifinalists. Both Quarterfinal advancers belong to an active
+Semifinal even when their individual scores are missing. Within an active stage,
+defined scores precede missing scores; remaining equal evidence uses Qualification.
+Registration alone does not activate the stage. Removing all its applicable
+scores restores the preceding-stage classification; re-entry recalculates it.
+[Test cases P16/P17](TEST_MATRIX.md) verify these evolving scoring snapshots.
+
 Do not treat a not-yet-entered stage score as elimination when a competitor was
 directly promoted. Conversely, entering a score in a future column is not itself
-evidence that its stage has completed. With fewer than two valid finishers in
-Quarterfinal or Semifinal, the draft requires abandonment/resailing; do not fill
-the vacant advancing place with a DNF merely because Qualification breaks its tie.
-The exact treatment of post-finish penalties is question Q4 below.
+evidence that its stage has completed. S07 requires abandonment/resailing when
+too few boats finish to determine progression places. The minimum of two finishers
+is inferred from the two progression places: an insufficient-finisher attempt
+awards neither place, rather than filling a vacant place with a DNF tie-break.
+This race-management prerequisite is distinct from a live snapshot with only one
+available score and is not automatically enforced by the scorer. The exact
+treatment of post-finish penalties is question Q4 below.
 
 ### Final: metrics and order
 

@@ -4,10 +4,11 @@ Implementation and test proposal, 19 December 2026, based on the extensible
 ranking-policy refactor on `bug5788` and issue
 [#6218](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues/6218).
 Production implementation was subsequently authorized. The
-[composed-preset checkpoint](IMPLEMENTATION_CHECKPOINT.md) records 34 passing
-specification cases (including 1,956 normal terminal Final histories), shared
-legacy components, 318 passing regression tests and the remaining sporting and
-integration questions. The earlier [tests-first result](TIE_TEST_CHECKPOINT.md)
+[composed-preset checkpoint](IMPLEMENTATION_CHECKPOINT.md) records the original
+318 passing regressions and the 21 December follow-up: **38 passing specification
+cases**, including four evolving Quarterfinal/Semifinal cases and 1,956 normal
+terminal Final histories. It also records shared legacy components and remaining
+sporting/integration questions. The earlier [tests-first result](TIE_TEST_CHECKPOINT.md)
 is retained as historical evidence.
 
 ## Documents
@@ -18,7 +19,8 @@ is retained as historical evidence.
   result validity and remaining interpretations.
 - [Implementation design](IMPLEMENTATION.md): reusable ranking components,
   independent Qualification evidence and integration with the existing model.
-- [Test matrix](TEST_MATRIX.md): 101 named cases, complete leaderboard examples,
+- [Test matrix](TEST_MATRIX.md): 103 named cases, including executable live-stage
+  protection cases P16/P17, complete leaderboard examples,
   16 ordinary terminal winner sequences and 1,956 full Final finishing histories.
 - [Example validation](VALIDATION.md): independent arithmetic checks. Run
   `python3 validate-proposal-examples.py`; output is `example-validation.json`.
@@ -44,6 +46,10 @@ is retained as historical evidence.
   aborted Final is the working sporting assumption; prefer removing/invalidating
   Final results through existing model operations. Residual carry/assignments
   must not keep the invalidated Final active.
+- During live Quarterfinal racing, q1–q5 stay ahead of its participants; during
+  live Semifinal racing, q1/q2 stay ahead. Missing individual stage scores do not
+  remove sporting entitlements. Manual and mocked tracked-score regressions now
+  cover changing leaders, score loss and re-entry with full-field/pairwise checks.
 - Editable Series promotion properties and a new event-closure mechanism are
   not prerequisites for this first preset implementation.
 - Fortaleza is the intended event/deployment context. No special Fortaleza
