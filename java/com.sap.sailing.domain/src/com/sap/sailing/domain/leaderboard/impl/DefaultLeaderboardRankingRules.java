@@ -358,7 +358,7 @@ public class DefaultLeaderboardRankingRules {
      */
     private static int compareByBestScores(final RankingRuleContext calculation,
             final LeaderboardRankComparison comparison, final boolean scoringMedalRaces) {
-        int result = 0;
+        final int result;
         // Preserve the legacy Medal applicability test on the first comparison argument only.
         if (!scoringMedalRaces || comparison.getO1ScoringMedalRaces().size() > 1) {
             final List<Pair<RaceColumn, Double>> scores1 = scoringMedalRaces
@@ -372,6 +372,8 @@ public class DefaultLeaderboardRankingRules {
                     (final Pair<RaceColumn, Double> score1, final Pair<RaceColumn, Double> score2) -> calculation.getScoringScheme()
                             .getScoreComparator(calculation.isNullScoresAreBetter()).compare(score1.getB(), score2.getB()),
                     calculation.getScoringScheme(), calculation.isNullScoresAreBetter());
+        } else {
+            result = 0;
         }
         return result;
     }

@@ -31,22 +31,25 @@ public class HeatStageRanking {
             final Comparator<Competitor> fallback, final BiConsumer<Competitor, Competitor> missingHeat) {
         final Fleet firstHeat = heat.apply(first);
         final Fleet secondHeat = heat.apply(second);
-        int result;
+        final int result;
         if (firstHeat == secondHeat) {
             result = inHeatOrder.compare(first, second);
         } else {
+            final int heatComparison;
             if (firstHeat == null) {
                 missingHeat.accept(first, second);
-                result = 1;
+                heatComparison = 1;
             } else if (secondHeat == null) {
                 missingHeat.accept(second, first);
-                result = -1;
+                heatComparison = -1;
             } else {
-                result = Integer.compare(rank(first, population.apply(firstHeat), inHeatOrder),
+                heatComparison = Integer.compare(rank(first, population.apply(firstHeat), inHeatOrder),
                         rank(second, population.apply(secondHeat), inHeatOrder));
             }
-            if (result == 0) {
+            if (heatComparison == 0) {
                 result = fallback.compare(first, second);
+            } else {
+                result = heatComparison;
             }
         }
         return result;

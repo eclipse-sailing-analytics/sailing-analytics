@@ -75,11 +75,14 @@ public class EliminationStageRankingRule implements LeaderboardRankingRule {
         final IndependentRankingResult opening = ladder.qualification;
         final int firstStage = ladder.reachedStages.get(first);
         final int secondStage = ladder.reachedStages.get(second);
-        int result = promotions.compareReachedStages(firstStage, secondStage, opening.getWorstRank(first),
+        final int stageComparison = promotions.compareReachedStages(firstStage, secondStage, opening.getWorstRank(first),
                 opening.getWorstRank(second), stages.size());
-        if (result == 0) {
+        final int result;
+        if (stageComparison == 0) {
             result = firstStage < 0 ? opening.compare(first, second)
                     : ladder.results.get(firstStage).compare(first, second);
+        } else {
+            result = stageComparison;
         }
         return result;
     }

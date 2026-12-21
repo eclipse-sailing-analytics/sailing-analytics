@@ -60,7 +60,7 @@ Suggested class: `FortalezaQualificationScoringTest`.
 | Q16 | Event root has thresholds; Qualification Series rule `[5,10]`, each Finals Series non-null empty rule | Explicit zero Finals exclusions; root rule does not leak into any stage. Also assert unspecified-Series legacy behavior in the compatibility suite. | S03 + per-Series contract |
 | Q17 | 20 entrants, finish ranks 1 and 20, DNF and DSQ | Ordinary scores 1 and 20; DNF/DSQ 21 under the PDF's event-count interpretation. Run with 25 entrants → 26. | S01; Q7 applies to Finals |
 | Q18 | Five completed Qualification races, then six | Qualification standings exist at five, but Finals progression is not eligible; at six eligibility becomes true. Empty future races and carried credits do not count toward six. | S06 |
-| Q19 | Same complete evidence, windsurfing versus kite equipment | Same Appendix A8 outcome; no automatic switch to Appendix B's changed tie sequence. | S13 |
+| Q19 | Same complete evidence, windsurfing versus kite equipment | Same ordinary A8 outcome; no automatic switch to B8's replacement of A8. SwissTiming's B8 deletion for this Olympic cycle, reported by Axel on 21 December, confirms this expectation. | S13 |
 | Q20 | Existing weighted A8 fixture with supplied discards and factor-zero/missing column | Preserve established once-weighted A8.1 and factor-zero exclusion; use this as shared-component regression, not a new Fortaleza factor setting. Do not add a general A8.2 factor-zero assertion. | compatibility |
 | Q21 | Qualification spans Preliminary `[1,2,9]` and Elimination `[3,4,8]`; each configured to discard one | Exclude 9 and 8 in their own pools; combined net 10. Changing only Elimination's allowance to zero gives net 18 with only 9 excluded. Independent Qualification fallback respects the same configuration; no forced global [5,10] schedule. The separate cross-Series Marathon cap remains its existing follow-up. | ordinary discard authority |
 
@@ -236,6 +236,39 @@ Suggested class: `FortalezaScoringIntegrationTest`, plus existing suites.
 | I19 | Existing specialized LowPoint subclass without explicit composition opt-in | Legacy comparator path retained. Existing protected/public comparator hooks and construction-time virtual-access contracts unchanged. |
 | I20 | Weighted A8.1, A8.2-only nested Medal cases, accepted Kiel epsilons, #1024/#5147 cases | Preserve established contracts and known skips with reasons. Do not recast a legacy characterization as the new format's sporting rule or silently expand unresolved factor-zero semantics. |
 | I21 | F02 through actual race-column, leg-column and total display/data-transfer paths | Final race cells A4,B1,C2,D3; finish-leg ranks A4,B1,C2,D3; earned-win carry cells A1,B1,C0,D0; totals A1,B2,C0,D0. Overall Final order B,A,C,D. Only contributions to the total map scores to wins; race scores remain visible as in historical Kite. Qualification still shows ordinary scores/discards. Repeat intermediate leg ranks to verify they remain race ranks. |
+
+## G. Reduced-points dinghy review addendum
+
+These are implemented companion-preset tests, separate from the 103 named
+Olympic requirements above. `ReducedPointsDinghyScoringTest` executes **204
+passing cases** across direct Finals A8, subtotal-then-A8 and Finals A8.2-only,
+with flagged/unflagged regattas and flexible leaderboards where applicable.
+Review [the contract](../REDUCED_POINTS_DINGHY.md) and specification §6 first.
+
+| Review focus | Named test entry points |
+|---|---|
+| Three distinct policies and overall-total precedence | `threeWayExampleDistinguishesEveryPolicy`, `overallTotalPrecedesEveryFinalsTieRule` |
+| Finals scope before independent Qualification | `finalsA82PrecedesBetterQualificationA81`, `exhaustedFinalsUseIndependentQualificationTotalBeforeBestRace`, `carryIsNotRecomputedAndCannotEnterFinalsA81` |
+| Source-policy independence, all six combinations | `qualificationRemainsFullA8EvenForFinalsA82Variant`, `qualificationPolicyIsIndependentOfAllThreeFinalsPolicies` |
+| Authoritative Qualification discards and factors | `qualificationAndNonFinalistsKeepConfiguredDiscards`, `qualificationA82IncludesDiscardedRaceWhenCountingScoresTie`, `qualificationSpansStructuralSeriesWithoutFlatteningTheirDiscardPools`, `implicitFinalFactorsAreOneAndQualificationFactorsRemainAuthoritative` |
+| Registration/carry activation and missing-score protection | `unsailedAndCarryOnlyAndOneFinalViews`, `partialScoresDoNotMoveUnscoredAssignedFinalistBelowNonFinalists`, `missingFinalsRemainAttachedToTheirRaceColumns` |
+| Manual/tracked live changes, historical time and penalties | `liveSecondFinalChangesDisappearsAndReenters` |
+| Selected scopes and fresh calculations after corrections | `prefixIgnoresFutureFinalsAndCorrectionsRecalculate`, `qualificationOnlyPrefixIgnoresCarryAndFutureAssignments` |
+| Kiel's literal integer-score pairs | `kielWomenWithoutCarryEpsilon`, `kielMenWithoutSecondFinalEpsilon` |
+| Display, invalid setup and serialized identities | `viewerKeepsOrdinaryPointsAndCarryCells`, `contradictoryFinalSettingsAreRejected`, `serializationRetainsVariantAndRebuildsPolicy` |
+| Exhausted sporting evidence reaches display fallback | `qualificationWithIdenticalSportingEvidenceReachesStableDisplayOrder` |
+
+The complete-field checks verify all ordered competitor pairs. The Kiel examples
+are synthetic six-competitor regressions, not complete historical migration
+replays. Actual class-specific Qualification rules, fresh complete captures and
+accepted-result comparison remain required before paired preset/offset migration.
+All six runtime combinations pass, but only the three full-A8 Qualification
+combinations have new persisted selector identities. Browser/admin and actual
+database restart/replication remain integration follow-ups.
+
+The associated 196 existing regressions also pass, including the resolver's
+four concurrency/recursion/retry cases after the conditional-local style update:
+**400 total, no errors or skips; zero Eclipse workspace errors/warnings**.
 
 ## Acceptance workflow
 

@@ -4,6 +4,44 @@ Axel subsequently authorized production implementation. The tests-first stopping
 point is superseded. The new preset is
 `LOW_POINT_2026_OLYMPIC_KITE_AND_IQFOIL`; the specification factory now selects it.
 
+## Latest checkpoint: dinghy alternatives and independent Qualification
+
+The follow-up adds three `LOW_POINT_REDUCED_POINTS_DINGHY_*` identities with
+one shared scheme and one Finals rule. Read
+[the setup/contract](../REDUCED_POINTS_DINGHY.md) and
+[specification §6](SPECIFICATION.md#6-21-december-draft-and-dinghy-review-addendum)
+before reviewing `LowPointReducedPointsDinghy`, `ReducedPointsFinalsRankingRule`
+and `ReducedPointsDinghyScoringTest`. Enum, factory and English/German selector
+integration are included. Carries stay manually entered; ordinary points display,
+original Qualification discard pools and partial live finalist protection apply.
+
+`IndependentRankingResult` now accepts an explicit source `RankingPolicy`, with
+`QualificationTiePolicy.A8` and `A82_ONLY` standard compositions. Its existing
+overload, the Olympic/SCL presets and all three new dinghy factory identities
+still select full A8. The dinghy runtime extension supports all six combinations;
+persisted Series/Regatta policy selection remains future work.
+
+Latest assertion-enabled verification: **400 passed, zero failures/errors/skips**:
+204 dinghy, 24 ordinary composition, 40 SCL, 38 Olympic, 34 scheme interaction,
+39 production replay, four historical first-to-two, four dependent-result,
+two elimination fallback, seven public extension and four comparator-contract
+cases. Eclipse workspace: **zero errors and warnings**. Per-class XML and exact
+commands are in durable research
+`dinghy-presets-20261221/verification-20261221T160641Z/`; its 400-test result
+supersedes inconsistent shared-launcher counts and a timed-out combined run.
+
+Axel's `final` conditional-assignment correction is applied across recent
+presets/shared rules and recorded in `AGENTS.md`. The resolver's control flow
+retains the same publication/callback order; its updated
+[lock review](DEPENDENT_RESULT_LOCK_REVIEW.md) and all four resolver regressions
+cover competing publication, recursive dependencies and failure cleanup.
+
+The review route now includes Kiel's direct-A8/offset migration beside Vilamoura.
+Fortaleza clarification, complete Kiel replay and class-specific Qualification
+checks remain open, as do browser/admin, restart/replication/mixed-version and
+performance acceptance. A passing local campaign does not complete close review
+or establish green CI for the newly published revision.
+
 ## 21 December live Quarterfinal/Semifinal review follow-up
 
 The review identified a gap between complete stage snapshots and evolving live
@@ -37,6 +75,16 @@ in project `com.sap.sailing.domain.test`, with `-ea`; the saved
 launcher supplies the assertion-enabled settings. Evidence:
 `/home/uhl/data/SAP/sailing/research/bug6218/review-20261221/live-stage-tests/`.
 Earlier 19/20 December counts below remain revision-specific historical results.
+
+### Subsequent B8 clarification
+
+Axel reports SwissTiming's confirmation on 21 December that **RRS B8 is deleted
+at least for this Olympic cycle**. This resolves Jakub Lank's draft comment and
+confirms the implemented ordinary A8 Qualification tie procedure for both
+disciplines. The clarification is recorded in specification S13 and matrix Q19;
+the code and executable expectations already agree. Selectable Series/Regatta
+tie policies within a general scoring scheme remain future #5788 configuration
+work, including persistence, editor and replication support.
 
 ## Components and compatibility
 

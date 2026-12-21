@@ -135,7 +135,7 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
             Iterable<RaceColumn> raceColumnsToConsider,
             BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache,
             TimePoint timePoint, int zeroBasedIndexOfLastMedalSeriesInWhichBothScored, int numberOfMedalRacesWonO1, int numberOfMedalRacesWonO2) {
-        int result;
+        final int result;
         if (zeroBasedIndexOfLastMedalSeriesInWhichBothScored < 0) {
             result = 0; // neither scored in a medal series, so nothing to compare
         } else {

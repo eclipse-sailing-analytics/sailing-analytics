@@ -49,7 +49,7 @@ public class LowPointSailingChampionsLeague2022 extends LowPoint {
 
     @Override
     public Optional<RankingPolicy> getRankingPolicy(final RankingPolicyContext context) {
-        Optional<RankingPolicy> result = Optional.empty();
+        final Optional<RankingPolicy> result;
         if (getClass() == LowPointSailingChampionsLeague2022.class) {
             final List<RaceColumn> opening = new ArrayList<>();
             final List<RaceColumn> finals = new ArrayList<>();
@@ -65,13 +65,15 @@ public class LowPointSailingChampionsLeague2022 extends LowPoint {
                     DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
                     new FirstToWinPointsStageRankingRule(finals, openingPlaceColumn(context.getLeaderboard()), /* target */ 2, opening),
                     DefaultLeaderboardRankingRules.STABLE_DISPLAY_ORDER)));
+        } else {
+            result = Optional.empty();
         }
         return result;
     }
 
     /** Invalid settings are rejected rather than silently changing the event's authoritative discard rules. */
     private void validateFinalColumn(final Leaderboard leaderboard, final RaceColumn column) {
-        ResultDiscardingRule discards = leaderboard.getResultDiscardingRule();
+        final ResultDiscardingRule discards;
         if (column instanceof RaceColumnInSeries) {
             final Series series = ((RaceColumnInSeries) column).getSeries();
             if (!series.isStartsWithZeroScore()
@@ -80,7 +82,11 @@ public class LowPointSailingChampionsLeague2022 extends LowPoint {
             }
             if (series.getResultDiscardingRule() != null) {
                 discards = series.getResultDiscardingRule();
+            } else {
+                discards = leaderboard.getResultDiscardingRule();
             }
+        } else {
+            discards = leaderboard.getResultDiscardingRule();
         }
         // A null Series rule in a per-Series configuration contributes no discards.
         final boolean noDiscards = discards instanceof PerSeriesResultDiscardingRuleImpl
@@ -117,17 +123,20 @@ public class LowPointSailingChampionsLeague2022 extends LowPoint {
         final Set<RaceColumn> discards = leaderboard.getResultDiscardingRule().getDiscardedRaceColumns(competitor,
                 leaderboard, columns, timePoint, this);
         boolean hasFinalScore = false;
-        double result = 0;
+        double finalPoints = 0;
         for (final RaceColumn column : columns) {
             if (column.isMedalRace() && isValidInNetScore(leaderboard, column, competitor, timePoint)) {
                 final Double net = getNetPointsForScoreSum(leaderboard, competitor, column, timePoint, discards);
                 if (net != null) {
                     hasFinalScore = true;
-                    result += net;
+                    finalPoints += net;
                 }
             }
         }
-        if (!hasFinalScore) {
+        final double result;
+        if (hasFinalScore) {
+            result = finalPoints;
+        } else {
             result = super.getNetPoints(leaderboard, competitor, columns, timePoint);
         }
         return result;

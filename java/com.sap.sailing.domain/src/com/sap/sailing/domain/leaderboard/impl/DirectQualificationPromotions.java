@@ -60,11 +60,13 @@ public class DirectQualificationPromotions {
      */
     public static int compareReachedStages(final int firstStage, final int secondStage, final int firstQualificationRank,
             final int secondQualificationRank, final IntUnaryOperator numberBypassing) {
-        int result = 0;
+        final int result;
         if (firstStage > secondStage) {
             result = secondQualificationRank <= numberBypassing.applyAsInt(firstStage) ? 1 : -1;
         } else if (secondStage > firstStage) {
             result = firstQualificationRank <= numberBypassing.applyAsInt(secondStage) ? -1 : 1;
+        } else {
+            result = 0;
         }
         return result;
     }

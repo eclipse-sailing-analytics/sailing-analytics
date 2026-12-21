@@ -32,14 +32,20 @@ public class WinBasedStageRanking {
             final BiFunction<Competitor, RaceColumn, T> raceEvidence, final Comparator<T> raceComparator,
             final Comparator<Competitor> fallback, final TimePoint timePoint,
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
-        int result = WinCountRanking.compare(WinCountRanking.count(scheme, winColumns, leaderboard, first, points, timePoint, cache),
+        final int winsComparison = WinCountRanking.compare(WinCountRanking.count(scheme, winColumns, leaderboard, first, points, timePoint, cache),
                 WinCountRanking.count(scheme, winColumns, leaderboard, second, points, timePoint, cache),
                 /* minimumWinsToCompare */ 0);
-        if (result == 0) {
-            result = ReverseRaceColumnComparison.compare(tieColumns, first, second, raceEvidence, raceComparator);
+        final int raceComparison;
+        if (winsComparison == 0) {
+            raceComparison = ReverseRaceColumnComparison.compare(tieColumns, first, second, raceEvidence, raceComparator);
+        } else {
+            raceComparison = winsComparison;
         }
-        if (result == 0) {
+        final int result;
+        if (raceComparison == 0) {
             result = fallback.compare(first, second);
+        } else {
+            result = raceComparison;
         }
         return result;
     }

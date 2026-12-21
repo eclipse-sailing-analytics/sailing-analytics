@@ -11,15 +11,50 @@ terminal Final histories. It also records shared legacy components and remaining
 sporting/integration questions. The earlier [tests-first result](TIE_TEST_CHECKPOINT.md)
 is retained as historical evidence.
 
+## Continue the review here — 21 December update
+
+The reduced-points dinghy addition has **204 passing cases**, with **400 passing
+tests overall** in the latest focused campaign and zero Eclipse errors/warnings.
+This includes all six runtime Qualification/Finals combinations. The three
+selectable factory presets use full-A8 Qualification; A8.2-only Qualification
+is an explicit runtime extension, awaiting persisted selection when needed.
+
+Suggested next reading order:
+
+1. [Specification §6](SPECIFICATION.md#6-21-december-draft-and-dinghy-review-addendum):
+   Fortaleza draft differences, the three dinghy policies and independent
+   Qualification choice. The event's authoritative policy is still pending.
+2. [Dinghy setup and examples](../REDUCED_POINTS_DINGHY.md), then
+   `ReducedPointsDinghyScoringTest` and its literal three-way/Kiel examples.
+3. `LowPointReducedPointsDinghy`, `ReducedPointsFinalsRankingRule`, then
+   `IndependentRankingResult.QualificationTiePolicy` and its new overload.
+   Check complete-leaderboard carry binding, lazy source results, all six policy
+   combinations, original discard pools, live activation and selected prefixes.
+4. [Latest implementation checkpoint](IMPLEMENTATION_CHECKPOINT.md) and
+   [test matrix addendum](TEST_MATRIX.md#g-reduced-points-dinghy-review-addendum).
+   Review the recent conditional-local changes with the
+   [resolver lock review](DEPENDENT_RESULT_LOCK_REVIEW.md).
+5. Review enum/factory/English-German selector integration, then the paired Kiel
+   scheme/offset migration beside Vilamoura in the durable ARCHIVE rollout plan.
+
+Whole-branch review route and raw evidence:
+`/home/uhl/data/SAP/sailing/research/bug6218/review-20261221/README.md` and
+`dinghy-presets-20261221/README.md` in the same research root. Earlier green CI
+is revision-specific; obtain CI for the new pushed revision before merge.
+
 ## Documents
 
+- [Reduced-points dinghy presets](../REDUCED_POINTS_DINGHY.md): three Finals
+  policies, independent Qualification selection, live-score contract and Kiel
+  repair examples; Fortaleza's dinghy choice remains pending.
 - [Implementation checkpoint](IMPLEMENTATION_CHECKPOINT.md): setup, components,
   verification and remaining work; [dependent-result lock review](DEPENDENT_RESULT_LOCK_REVIEW.md).
 - [Sporting specification](SPECIFICATION.md): source clauses, ties, progression,
   result validity and remaining interpretations.
 - [Implementation design](IMPLEMENTATION.md): reusable ranking components,
   independent Qualification evidence and integration with the existing model.
-- [Test matrix](TEST_MATRIX.md): 103 named cases, including executable live-stage
+- [Test matrix](TEST_MATRIX.md): 103 named Olympic cases plus the dinghy addendum,
+  including executable live-stage
   protection cases P16/P17, complete leaderboard examples,
   16 ordinary terminal winner sequences and 1,956 full Final finishing histories.
 - [Example validation](VALIDATION.md): independent arithmetic checks. Run
@@ -29,6 +64,11 @@ is retained as historical evidence.
 
 ## Latest user decisions
 
+- SwissTiming confirms, as reported by Axel on 21 December 2026, that **RRS B8
+  is deleted at least for this Olympic cycle**. Ordinary A8 for windsurfing
+  Qualification is therefore confirmed for this format. Future Series/Regatta
+  selection of a tie policy within a general scoring scheme remains a #5788
+  configuration goal; it is not an implemented setting in this preset.
 - Final race columns display ordinary rank/score, as in historical Kite; only
   contributions to the Final total are mapped to wins. Leg columns display race
   ranks, and the manual earned-win carry column displays its credits.
@@ -53,7 +93,9 @@ is retained as historical evidence.
 - Editable Series promotion properties and a new event-closure mechanism are
   not prerequisites for this first preset implementation.
 - Fortaleza is the intended event/deployment context. No special Fortaleza
-  scoring variation has been established from the cited sources.
+  variation was established from the original Olympic-format PDF. The newly
+  supplied Sailing Instructions draft now raises different dinghy ties and
+  previous-common-stage windsurfing/kite fallbacks; see specification §6.
 
 ## Source provenance
 

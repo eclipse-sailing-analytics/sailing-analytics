@@ -117,3 +117,29 @@ framework host; this proves the cross-class-loader access boundary, rather than
 claiming a complete local Tycho product build. The ordinary Eclipse launcher also
 passes 4/4. Raw evidence is under the durable research directory's
 `ci-and-performance-20261220/resolver-bundles-v1/`.
+
+## 21 December: final conditional locals and dinghy dependent Qualification
+
+The resolver's cache hit and miss paths now assign a `final` result in separate
+branches. Rechecked the callers (`ComposedLeaderboardTotalRankCalculation`
+through `RankingRuleContext.getResult`) and callee
+(`RankingResultDefinition.evaluate`): the order remains completed-map read →
+thread-local cycle check → synchronous callback outside map operations →
+completed-map `putIfAbsent` → thread-local cleanup. There is no resolver-held
+lock across callbacks, serialization, listener notification, asynchronous work
+or waits; no read-to-write upgrade or new lock-order edge is introduced.
+
+The dinghy finalist evaluator reads selected score validity and fleet assignments;
+the separately requested Qualification evaluator constructs an independent
+calculation over non-Medal columns. Both retain existing domain read contracts.
+Qualification does not request the consuming Finals result. Final tie resolution
+requests Qualification lazily, after scoped Finals evidence is exhausted.
+No mutable stage lifecycle, shared reset or cross-calculation invalidation is
+introduced. Older calculations cannot publish into newer calculations.
+
+The competing A/B paths and reentrant A → B → A case above still apply: B can
+publish while A is suspended, and A must adopt B's completed value. The existing
+four resolver regressions, including the deterministic latch-controlled older
+completion test, passed in the 400-test follow-up verification. Arbitrary external
+callbacks retain the documented obligation not to wait on work requiring their
+caller-held domain locks. No additional concrete inversion was identified.

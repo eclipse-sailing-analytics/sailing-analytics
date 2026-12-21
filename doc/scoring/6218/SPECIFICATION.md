@@ -21,7 +21,7 @@ Qualification scoring/tie procedure, not fewer unprocessed Qualification points.
 | S10 | p. 3, Semifinal | Qualification 3–5 plus Quarterfinal top two: five entrants, one race, top two to Final; others overall 5–7 by Semifinal result. |
 | S11 | pp. 3–4, Final | Four entrants; Qualification 1 and 2 each begin with one earned win, Semifinal qualifiers with zero. |
 | S12 | p. 4, Final | First to two wins is gold medallist; other medals by number of wins, then last Final race rank. Maximum three Final races. |
-| S13 | p. 4, Qualification tie bullet | Full Racing Rules of Sailing Appendix A8. The meeting comment asks about Appendix B, but the retained text explicitly adds Appendix A8; the November 9 issue comment agrees. |
+| S13 | p. 4, Qualification tie bullet; SwissTiming clarification reported by Axel on 21 December 2026 | Ordinary Racing Rules of Sailing A8, without B8's replacement. SwissTiming confirms RRS B8 is deleted for at least this Olympic cycle, resolving Jakub Lank's meeting comment. |
 | S14 | p. 4, Final tie bullet | Equal wins: better **rank** in last Final race, then next-to-last and so on; if still tied, better Qualification rank. “Lower score” is deleted. |
 | S15 | p. 4, Quarterfinal/Semifinal tie bullet | Any tie goes to better Qualification rank. No fallback to the previous elimination stage. |
 | S16 | p. 4, Quarterfinal incomplete | Overall result is Qualification rank. |
@@ -73,6 +73,13 @@ as an implementation of arbitrary corrected/redress score vectors. Scope, score
 weighting and supplied exclusions must match the established A8 contracts. This
 preset uses factor 1 for sailed races. General legacy factor-zero A8.2 behavior is
 not decided here. No automatic Appendix B substitution based on equipment type.
+
+**Clarification, 21 December 2026:** Axel reports feedback from SwissTiming,
+Jakub Lank's employer: **RRS B8 is deleted, at least for this Olympic cycle**.
+This resolves the windsurfing Qualification tie-rule question in favor of the
+ordinary A8 procedure above. The source of this clarification is Axel's report
+of SwissTiming's response; the PDF's green A8 insertion alone had not established
+the deletion. Preserve that cycle-specific scope when reusing this preset.
 
 Qualification is an **independent result over its original population**, with its
 own columns and configured discard pools. Restricting the display to four finalists must not
@@ -218,10 +225,55 @@ These are localized decisions, not reasons to postpone the unambiguous component
 | Q4 | Which finishers count for S07, especially DSQ/RET after finishing? Does the clause apply to a Final race with no unique eligible winner? | Count competitors eligible for the progressing places; fewer than two requires resailing Quarterfinal/Semifinal. Preserve status evidence. A Final has no next phase, so do not invent a two-finisher minimum there. |
 | Q5 | What if the race win is genuinely tied, or multiple competitors reach two in the same race? | A7 gives equal race scores/prizes, but the PDF does not assign win credits or break simultaneous target attainment. Keep the sporting ambiguity visible; never let stable row order choose the gold medallist. |
 | Q6 | What if Qualification remains tied at a direct-entry/top-ten cutoff after full A8? | Preserve unresolved tie and consume the existing assignment/result decision. No automatic draw, name-based promotion or assumed extra race. |
-| Q7 | What penalty population applies in elimination races, and are any Finals scores excludable? | Literal general clause gives event-entry-count + 1 (21 for a 20-entry event), not five-race-fleet + 1. No Finals discards are specified; use explicit zero allowance. Confirm event sailing instructions, including any Appendix B/F modifications. |
-| Q8 | Venue context, clarified after Axel asked what is special about Fortaleza | No Fortaleza-specific variation has been established from the cited material. The venue is the intended event/deployment context, not another scoring algorithm or a new blocker. Use ordinary authoritative Qualification/discard settings, with this PDF's 12 / [5,10] / minimum 6 in its fixtures. Expected Olympic entries (20/25) are not hard-coded limits. |
+| Q7 | What penalty population applies in elimination races, and are any Finals scores excludable? | Literal general clause gives event-entry-count + 1 (21 for a 20-entry event), not five-race-fleet + 1. No Finals discards are specified; use explicit zero allowance. SwissTiming's reported B8 deletion removes its A5.4 as an alternative authority for this cycle. Confirm remaining event provisions, including Appendix F's kiteboarding penalty rules. |
+| Q8 | Venue context, clarified after Axel asked what is special about Fortaleza | The original Olympic-format PDF did not establish a Fortaleza-specific variation. Its fixtures retain 12 / [5,10] / minimum 6 and no hard-coded entry-count limit. The subsequently supplied Fortaleza Sailing Instructions draft introduces differences requiring reconciliation; see §6. |
 
 In addition, historical replay must distinguish “scores known at the requested
 time” from “today's corrected result for an earlier race prefix.” Preserve the
 existing application's correction-time contract, and document it in tests; do
 not claim that a date alone supplies a historical revision audit.
+
+## 6. 21 December draft and dinghy review addendum
+
+The newly supplied `Fortaleza_2027_-_Sailing_Instructions_V1_TH_CA.docx`
+provides draft evidence alongside the original Olympic-format PDF. Its SI16.2
+explicitly deletes B8, independently supporting the reported SwissTiming
+clarification in S13. Its windsurfing/kite previous-common-stage fallback differs
+from S14/S15's independent Qualification fallback and remains to reconcile.
+Do not treat the Olympic preset as a confirmed implementation of the entire new
+Fortaleza draft merely because its B8 treatment agrees.
+
+For dinghies, SI6.5.5 defines reduced Qualification carry plus F1 plus F2;
+SI6.5.6 applies A8 to F1/F2. Axel is seeking clarification whether that means
+direct A8 or comparing F1+F2 first. The retained earlier format proposal instead
+uses A8.2-only Finals ties. Three implemented alternatives expose those choices:
+
+| Equal carry-inclusive total | Subsequent decisions |
+|---|---|
+| Direct Finals A8 | Finals A8.1 → Finals A8.2 → independent Qualification |
+| Finals subtotal first | F1+F2 subtotal → Finals A8.1 → Finals A8.2 → independent Qualification |
+| Finals A8.2 only | F2 → F1 → independent Qualification |
+
+Carry points contribute only to the overall total, never to the subsequent
+Finals evidence. [The dinghy contract](../REDUCED_POINTS_DINGHY.md) specifies
+structural setup, live activation and literal discriminators. These alternatives
+are implemented and tested; no authoritative Fortaleza choice is asserted.
+
+Qualification is a separate policy axis. Full A8 and A8.2-only runtime
+compositions preserve the original source population, total points, factors and
+discard pools, and exclude terminal display ordering. All six combinations are
+tested. The three factory presets select **full A8 Qualification**; a Finals
+A8.2-only identity does not change Qualification. Possible Palma/Hyères
+A8.2-only instructions would require appropriate persisted identities or the
+future Series/Regatta policy setting, using the same implementation classes.
+Sailti's reported historical practice is preparedness context, not confirmation
+of those events' rules. The Olympic preset's existing S13 policy is unchanged.
+
+Kiel uses the **direct Finals A8** repair independently of the Fortaleza reply.
+Integer-score pair regressions preserve the accepted Women's/Men's Skiff tie
+orders after removing the two confirmed artificial offsets. Complete historical
+replay, fresh captures, accepted-results comparison and class-specific
+Qualification applicability remain prerequisites to ARCHIVE migration. Some
+retained split-fleet wording specifies A8.2-only Qualification. The planned
+migration pairs scheme selection and offset removal before candidate startup
+after review/merge/downstream release, alongside Vilamoura; it is not a live edit.

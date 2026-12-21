@@ -692,7 +692,7 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
          * Other competitors score their rank in each race, keeping the tied pair between their original neighbors.
          */
         private double qualificationScore(final QualificationDecision decision, final int k, final int rank, final int race) {
-            double result = rank;
+            final double result;
             if (decision != QualificationDecision.POINTS && (rank == k || rank == k + 1)) {
                 final int[] better = decision == QualificationDecision.A8_1
                         ? new int[] { k - 2, k, k + 1, k + 2, k + 3, 20 }
@@ -701,6 +701,8 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
                         ? new int[] { k - 1, k, k + 1, k + 1, k + 3, 20 }
                         : new int[] { k - 1, k, k + 1, k + 2, k + 2, 20 };
                 result = (rank == k ? better : worse)[race - 1];
+            } else {
+                result = rank;
             }
             return result;
         }

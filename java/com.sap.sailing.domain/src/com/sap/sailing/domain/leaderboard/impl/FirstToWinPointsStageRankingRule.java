@@ -59,13 +59,16 @@ public class FirstToWinPointsStageRankingRule implements LeaderboardRankingRule 
     public int compare(final RankingRuleContext context, final LeaderboardRankComparison comparison) {
         final List<Pair<RaceColumn, Double>> first = finalScores(comparison.getO1TotalPoints());
         final List<Pair<RaceColumn, Double>> second = finalScores(comparison.getO2TotalPoints());
-        int result = DefaultLeaderboardRankingRules.compareParticipation(first.size(), second.size());
-        if (result == 0) {
+        final int participationComparison = DefaultLeaderboardRankingRules.compareParticipation(first.size(), second.size());
+        final int result;
+        if (participationComparison == 0) {
             if (first.isEmpty() && second.isEmpty()) {
                 result = context.getResult(opening).compare(comparison.getO1(), comparison.getO2());
             } else {
                 result = compareFinal(context, comparison.getO1(), first, comparison.getO2(), second);
             }
+        } else {
+            result = participationComparison;
         }
         return result;
     }
@@ -75,23 +78,35 @@ public class FirstToWinPointsStageRankingRule implements LeaderboardRankingRule 
             final List<Pair<RaceColumn, Double>> secondScores) {
         final Map<Competitor, Integer> counts = context.getResult(wins);
         final Comparator<Double> scoreOrder = context.getScoringScheme().getScoreComparator(context.isNullScoresAreBetter());
-        int result = WinCountRanking.compare(counts.get(first), counts.get(second), target);
-        if (result == 0) {
-            result = scoreOrder.compare(sum(context, first, firstScores), sum(context, second, secondScores));
+        final int winsComparison = WinCountRanking.compare(counts.get(first), counts.get(second), target);
+        final int totalComparison;
+        if (winsComparison == 0) {
+            totalComparison = scoreOrder.compare(sum(context, first, firstScores), sum(context, second, secondScores));
+        } else {
+            totalComparison = winsComparison;
         }
-        if (result == 0 && openingPlaceColumn != null && finalColumns.contains(openingPlaceColumn)
+        final int openingComparison;
+        if (totalComparison == 0 && openingPlaceColumn != null && finalColumns.contains(openingPlaceColumn)
                 && counts.values().stream().noneMatch(count -> count >= target)) {
-            result = scoreOrder.compare(context.getTotalPoints(first, openingPlaceColumn),
+            openingComparison = scoreOrder.compare(context.getTotalPoints(first, openingPlaceColumn),
                     context.getTotalPoints(second, openingPlaceColumn));
+        } else {
+            openingComparison = totalComparison;
         }
-        if (result == 0) {
-            result = RaceScoreTieBreaking.compareByBestScores(firstScores, context.getDiscardedRaceColumns(first),
+        final int bestScoresComparison;
+        if (openingComparison == 0) {
+            bestScoresComparison = RaceScoreTieBreaking.compareByBestScores(firstScores, context.getDiscardedRaceColumns(first),
                     secondScores, context.getDiscardedRaceColumns(second), /* includeDiscardedResults */ false,
                     (a, b) -> scoreOrder.compare(a.getB(), b.getB()), context.getScoringScheme(), context.isNullScoresAreBetter());
+        } else {
+            bestScoresComparison = openingComparison;
         }
-        if (result == 0) {
+        final int result;
+        if (bestScoresComparison == 0) {
             result = RaceScoreTieBreaking.compareByLastRace(firstScores, secondScores,
                     context.getScoringScheme(), context.isNullScoresAreBetter());
+        } else {
+            result = bestScoresComparison;
         }
         return result;
     }

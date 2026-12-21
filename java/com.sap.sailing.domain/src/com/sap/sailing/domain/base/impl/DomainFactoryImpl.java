@@ -57,6 +57,7 @@ import com.sap.sailing.domain.leaderboard.impl.HighPointWinnerGetsSix;
 import com.sap.sailing.domain.leaderboard.impl.LowPoint;
 import com.sap.sailing.domain.leaderboard.impl.LowPoint2026OlympicKiteAndIQFoil;
 import com.sap.sailing.domain.leaderboard.impl.LowPointSailingChampionsLeague2022;
+import com.sap.sailing.domain.leaderboard.impl.LowPointReducedPointsDinghy;
 import com.sap.sailing.domain.leaderboard.impl.LowPointA82Only;
 import com.sap.sailing.domain.leaderboard.impl.LowPointFirstToWinThreeRaces;
 import com.sap.sailing.domain.leaderboard.impl.LowPointFirstToWinThreeRacesA82Only;
@@ -179,6 +180,10 @@ public class DomainFactoryImpl extends SharedDomainFactoryImpl<RaceLogAndTracked
             return new LowPoint2026OlympicKiteAndIQFoil();
         case LOW_POINT_SAILING_CHAMPIONS_LEAGUE_2022:
             return new LowPointSailingChampionsLeague2022();
+        case LOW_POINT_REDUCED_POINTS_DINGHY_FINALS_A8:
+        case LOW_POINT_REDUCED_POINTS_DINGHY_FINALS_SUM_THEN_A8:
+        case LOW_POINT_REDUCED_POINTS_DINGHY_FINALS_A82_ONLY:
+            return new LowPointReducedPointsDinghy(scoringSchemeType);
         }
         throw new RuntimeException("Unknown scoring scheme type "+scoringSchemeType.name());
     }

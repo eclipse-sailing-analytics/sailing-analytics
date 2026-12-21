@@ -21,8 +21,9 @@ class CalculationLocalRankingResults {
 
     @SuppressWarnings("unchecked") // Each identity key is populated only from that definition's typed evaluator.
     <T> T get(final RankingResultDefinition<T> definition, final RankingRuleContext context) {
-        Object result = completed.get(definition);
-        if (result == null) {
+        final Object cached = completed.get(definition);
+        final Object result;
+        if (cached == null) {
             final Set<RankingResultDefinition<?>> path = evaluating.get();
             if (!path.add(definition)) {
                 throw new IllegalStateException("Cyclic dependent leaderboard result");
@@ -37,6 +38,8 @@ class CalculationLocalRankingResults {
                     evaluating.remove();
                 }
             }
+        } else {
+            result = cached;
         }
         return (T) result;
     }

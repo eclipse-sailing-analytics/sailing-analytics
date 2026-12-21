@@ -108,10 +108,13 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
 
     private static int compareRaceStage(final RankingRuleContext context, final List<RaceColumn> columns,
             final Competitor first, final Competitor second, final IndependentRankingResult qualification) {
-        int result = ReverseRaceColumnComparison.compare(columns, first, second, context::getTotalPoints,
+        final int raceComparison = ReverseRaceColumnComparison.compare(columns, first, second, context::getTotalPoints,
                 context.getScoringScheme().getScoreComparator(context.isNullScoresAreBetter()));
-        if (result == 0) {
+        final int result;
+        if (raceComparison == 0) {
             result = qualification.compare(first, second);
+        } else {
+            result = raceComparison;
         }
         return result;
     }
@@ -139,16 +142,19 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
     private static Integer effectiveRaceRank(final RankingRuleContext context, final Competitor competitor,
             final RaceColumn column) {
         final Double score = context.getTotalPoints(competitor, column);
-        Integer result = null;
+        final Integer result;
         if (score != null) {
-            result = 1;
+            int rank = 1;
             final Comparator<Double> comparator = context.getScoringScheme().getScoreComparator(/* nullScoresAreBetter */ false);
             for (final Competitor other : context.getCapturedLeaderboard().getCompetitors()) {
                 if (column.getFleetOfCompetitor(other) == column.getFleetOfCompetitor(competitor)
                         && comparator.compare(context.getTotalPoints(other, column), score) < 0) {
-                    result++;
+                    rank++;
                 }
             }
+            result = rank;
+        } else {
+            result = null;
         }
         return result;
     }
@@ -160,7 +166,7 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
 
     /** Flexible columns have no Series carry flag, so the preset binds the third Medal column explicitly. */
     private static boolean isCarryColumn(final Leaderboard leaderboard, final RaceColumn column) {
-        boolean result = column.isCarryForward();
+        final boolean result;
         if (!(column instanceof RaceColumnInSeries) && column.isMedalRace()) {
             int medalIndex = 0;
             for (final RaceColumn candidate : leaderboard.getRaceColumns()) {
@@ -172,6 +178,8 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
                 }
             }
             result = medalIndex == 2;
+        } else {
+            result = column.isCarryForward();
         }
         return result;
     }
@@ -255,19 +263,20 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
     }
 
     private static int stageIndex(final RaceColumn column, final Leaderboard leaderboard) {
-        int result;
+        final int result;
         if (column instanceof RaceColumnInSeries) {
             result = seriesStageIndex((RaceColumnInSeries) column);
         } else {
-            result = 0;
+            int stage = 0;
             for (final RaceColumn candidate : leaderboard.getRaceColumns()) {
                 if (candidate == column) {
                     break;
                 }
-                if (candidate.isMedalRace() && !candidate.isCarryForward() && result < 2) {
-                    result++;
+                if (candidate.isMedalRace() && !candidate.isCarryForward() && stage < 2) {
+                    stage++;
                 }
             }
+            result = stage;
         }
         return result;
     }

@@ -66,6 +66,12 @@ public class ScoringSchemeTypeFormatter {
             return stringMessages.scoringScheme2026OlympicKiteAndIQFoil();
         case LOW_POINT_SAILING_CHAMPIONS_LEAGUE_2022:
             return stringMessages.scoringSchemeSailingChampionsLeague2022();
+        case LOW_POINT_REDUCED_POINTS_DINGHY_FINALS_A8:
+            return stringMessages.scoringSchemeReducedPointsDinghyFinalsA8();
+        case LOW_POINT_REDUCED_POINTS_DINGHY_FINALS_SUM_THEN_A8:
+            return stringMessages.scoringSchemeReducedPointsDinghyFinalsSumThenA8();
+        case LOW_POINT_REDUCED_POINTS_DINGHY_FINALS_A82_ONLY:
+            return stringMessages.scoringSchemeReducedPointsDinghyFinalsA82Only();
         }
         return null;
     }
@@ -110,6 +116,12 @@ public class ScoringSchemeTypeFormatter {
             return stringMessages.scoringScheme2026OlympicKiteAndIQFoilDescription();
         case LOW_POINT_SAILING_CHAMPIONS_LEAGUE_2022:
             return stringMessages.scoringSchemeSailingChampionsLeague2022Description();
+        case LOW_POINT_REDUCED_POINTS_DINGHY_FINALS_A8:
+            return stringMessages.scoringSchemeReducedPointsDinghyFinalsA8Description();
+        case LOW_POINT_REDUCED_POINTS_DINGHY_FINALS_SUM_THEN_A8:
+            return stringMessages.scoringSchemeReducedPointsDinghyFinalsSumThenA8Description();
+        case LOW_POINT_REDUCED_POINTS_DINGHY_FINALS_A82_ONLY:
+            return stringMessages.scoringSchemeReducedPointsDinghyFinalsA82OnlyDescription();
         default:
             return format(scoringSchemeType, stringMessages);
         }

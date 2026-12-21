@@ -10,6 +10,7 @@ import java.util.Map;
 
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
 import com.sap.sailing.domain.leaderboard.RankingPolicy;
 import com.sap.sailing.domain.leaderboard.RankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.RankingRuleContext;
@@ -27,6 +28,29 @@ import com.sap.sailing.domain.leaderboard.RankingRuleContext;
  * flattened across structural Series. Total points reuse the owning calculation's effective-score snapshot.
  */
 public class IndependentRankingResult implements Comparator<Competitor> {
+    /**
+     * Standard low-point Qualification tie procedures, independent of the Finals procedure.
+     * Both retain authoritative fleets, participation and total points, and neither includes
+     * display-name ordering. These are runtime policies, not persisted event settings; the
+     * format selecting one must also provide the original Qualification population and columns.
+     */
+    public enum QualificationTiePolicy {
+        A8, A82_ONLY;
+
+        public RankingPolicy getRankingPolicy() {
+            final List<LeaderboardRankingRule> rules = new ArrayList<>(Arrays.asList(
+                    DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
+                    DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
+                    DefaultLeaderboardRankingRules.PARTICIPATION,
+                    DefaultLeaderboardRankingRules.TOTAL_POINTS));
+            if (this == A8) {
+                rules.add(DefaultLeaderboardRankingRules.OVERALL_BEST_SCORES);
+            }
+            rules.add(DefaultLeaderboardRankingRules.LAST_RACE);
+            return new RankingPolicy(rules);
+        }
+    }
+
     private final Map<Competitor, Integer> indices;
     private final int[][] decisions;
     private final int[] bestRanks;
@@ -59,13 +83,18 @@ public class IndependentRankingResult implements Comparator<Competitor> {
 
     /** Builds independent complete A8 Qualification without any terminal display-name decision. */
     public static IndependentRankingResult qualification(final RankingRuleContext context, final List<RaceColumn> columns) {
-        final RankingPolicy policy = new RankingPolicy(Arrays.asList(
-                DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
-                DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
-                DefaultLeaderboardRankingRules.PARTICIPATION,
-                DefaultLeaderboardRankingRules.TOTAL_POINTS,
-                DefaultLeaderboardRankingRules.OVERALL_BEST_SCORES,
-                DefaultLeaderboardRankingRules.LAST_RACE));
+        return qualification(context, columns, QualificationTiePolicy.A8.getRankingPolicy());
+    }
+
+    /**
+     * Calculates Qualification using the source format's explicit sporting policy. For example,
+     * {@link QualificationTiePolicy#A82_ONLY} omits best-score comparisons without changing a
+     * Finals A8.1 decision. The policy must have the required fleet preamble and must not append
+     * stable display ordering: unresolved sporting ties must remain unresolved in dependent results.
+     * Configured scoring factors, carried points and discard pools still belong to the leaderboard.
+     */
+    public static IndependentRankingResult qualification(final RankingRuleContext context, final List<RaceColumn> columns,
+            final RankingPolicy policy) {
         final RankingPolicyContext selection = new RankingPolicyContext(context.getCapturedLeaderboard(), columns,
                 context.getTimePoint(), context.isNullScoresAreBetter());
         final ComposedLeaderboardTotalRankCalculation calculation = new ComposedLeaderboardTotalRankCalculation(

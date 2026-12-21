@@ -1,5 +1,7 @@
 We want all local variables, fields, and parameters to be declared "final" as far as possible.
 
+For conditional assignment, declare the local variable `final` without an initializer and assign it exactly once in each explicit `if`/`else` (or `switch`) branch. Do not initialize a mutable default and overwrite it in selected branches. Keep genuinely changing loop counters and accumulators mutable.
+
 Do not declare classes "final" by default. Restrict final classes to concrete, well-argued cases for preventing inheritance, taking into account that final classes can limit testability. The preference for final local variables, fields, and parameters does not extend to class declarations.
 
 We want all literals used as parameters (true, false, numeric literals, Optional.empty() and null) to be prefixed with a comment telling the parameter name. Exception: when a method takes a single parameter and the method name already conveys its semantics (e.g. a lone boolean argument to a setter like setUseStartTimeInference(true)), do not add the comment.
