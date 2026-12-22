@@ -18,7 +18,7 @@ ordinary fleet/points/A8 rules, without the display fallback or legacy Opening
 supplier. The source evidence does not depend on the consuming ladder. Stage
 orders can read column fleets, penalties and score validity; those retain the
 existing domain locks. No resolver lock precedes any of them. Completed values
-contain private copied maps/lists/matrices, with no unfinished state published.
+ contain private copied maps/lists/rank intervals, with no unfinished state published.
 
 The legacy Opening supplier still has its original order: caller-held domain
 locks → private Opening monitor → nested comparator/score callbacks. The new
@@ -156,3 +156,54 @@ and reentrant/overlapping requests retain the same lifecycle. The existing four
 resolver regressions, including deterministic competing publication, pass after
 the rename. All 215 focused extension/resolver/dinghy tests pass; no new concrete
 lock-order risk was identified. External callbacks retain the obligations above.
+
+## 22 December: subquadratic results, wins, heats and displayed totals
+
+`IndependentRankingResult` now sorts and groups sporting ties. Construction invokes
+the source synchronously without acquiring a monitor; completed arrays/maps are
+private. The composed calculation resolves each opted-in column's win counts through
+the existing `CalculationLocalRankingResults`. The order remains map read → callback
+outside map operations → completed `putIfAbsent`; no scoring callback executes in a
+concurrent-map mapping function. The new local `HashMap.computeIfAbsent` calls used
+for tracked ranks and display scope do not acquire a monitor or publish unfinished
+values to another thread.
+
+The Olympic ladder requests Qualification, then per-stage results. Final evidence
+requests per-column wins; its effective race ranks do not request the ladder or
+Qualification again. Historical heat evidence requests column wins and, only on an
+actual tie, an independent Opening comparator. Cross-heat positions sort each fleet
+once using that comparator. No new path requests the legacy synchronized Opening
+rank supplier, and none submits asynchronous work or waits for another evaluator.
+The earlier legacy-supplier/external-callback limitations above remain applicable.
+
+Display path: `LeaderboardDTOCache.getLeaderboardByName` releases its cache read or
+write lock before `future.run()` / `future.get()` and `computeDTO`. The coordinator
+has joined race-column ordering tasks and released the course read lock before
+preparing displayed totals. Preparation sequentially reads scores, fleet assignments,
+tracked ranks and penalties, using a request-local reuse cache; it neither requests
+another DTO nor holds a resolver lock. Entry tasks are submitted afterward. For
+race-prefix totals, each existing executor task prepares its own function before
+the existing short `synchronized(result)` return section. The caller joins futures
+without holding that result monitor. Therefore neither the coordinator nor a prefix
+worker waits while holding a newly introduced lock needed by the other.
+
+No lock acquisition/upgrade, condition protocol, listener registration, serialization
+callback, or mutable invalidation/reset was added. Correction listeners retain their
+existing copy-under-lock/notify-after-unlock sequence. Closures and win maps belong
+to a comparator or one display request, never to a persisted scheme or a shared
+leaderboard field; older calculations cannot overwrite a newer calculation's evidence.
+Concurrent resolver requests may still duplicate read-only work, and older completion
+adopts the already published value. Reentrant dependency cycles still fail with cleanup.
+
+No new concrete competing-thread deadlock or stale-publication path was found.
+The deterministic four-case resolver regressions, including latch-controlled competing
+publication and reentrancy/retry, are retained. Snapshot freshness tests rebuild after
+corrections; the display/specification suite checks removal and re-entry. This review
+does not claim atomicity across concurrent edits to the underlying domain objects or
+deadlock freedom for arbitrary external callbacks; their existing contracts apply.
+
+Final verification on frozen production binaries: all four resolver regressions,
+three DTO cache invalidation tests, two reuse-cache tests, and the display/removal/
+re-entry cases pass in the 538-test focused verification. The viewer and asynchronous
+prefix tests also verify that unreviewed leaderboard subclasses retain their virtual
+total callbacks. Final Eclipse workspace build has zero errors and warnings.

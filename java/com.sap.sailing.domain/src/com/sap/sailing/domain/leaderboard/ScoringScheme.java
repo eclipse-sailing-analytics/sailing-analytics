@@ -289,18 +289,30 @@ public interface ScoringScheme extends Serializable {
      */
     default double getNetPoints(AbstractSimpleLeaderboardImpl leaderboard, Competitor competitor,
             Iterable<RaceColumn> raceColumnsToConsider, TimePoint timePoint) {
+        return sumNetPoints(this, leaderboard, competitor, raceColumnsToConsider, timePoint,
+                (column, discards) -> getNetPointsForScoreSum(leaderboard, competitor, column, timePoint, discards));
+    }
+
+    /**
+     * Applies the ordinary authoritative discard and deferred-reset rules to supplied column contributions.
+     * Bulk display preparation can reuse recognized wins without repeating population scans for each row.
+     * Carries and fractional points remain the contribution provider's responsibility.
+     */
+    static double sumNetPoints(final ScoringScheme scheme, final AbstractSimpleLeaderboardImpl leaderboard,
+            final Competitor competitor, final Iterable<RaceColumn> raceColumnsToConsider, final TimePoint timePoint,
+            final BiFunction<RaceColumn, Set<RaceColumn>, Double> contribution) {
         // when a column with isStartsWithZeroScore() is found, only reset score if the competitor scored in any race
         // from there on
         boolean needToResetScoreUponNextNonEmptyEntry = false;
         double result = leaderboard.getCarriedPoints(competitor);
         final Set<RaceColumn> discardedRaceColumns = leaderboard.getResultDiscardingRule().getDiscardedRaceColumns(competitor, leaderboard,
-                raceColumnsToConsider, timePoint, this);
-        for (RaceColumn raceColumn : raceColumnsToConsider) {
+                raceColumnsToConsider, timePoint, scheme);
+        for (final RaceColumn raceColumn : raceColumnsToConsider) {
             if (raceColumn.isStartsWithZeroScore()) {
                 needToResetScoreUponNextNonEmptyEntry = true;
             }
-            if (isValidInNetScore(leaderboard, raceColumn, competitor, timePoint)) {
-                final Double netPoints = getNetPointsForScoreSum(leaderboard, competitor, raceColumn, timePoint, discardedRaceColumns);
+            if (scheme.isValidInNetScore(leaderboard, raceColumn, competitor, timePoint)) {
+                final Double netPoints = contribution.apply(raceColumn, discardedRaceColumns);
                 if (netPoints != null) {
                     if (needToResetScoreUponNextNonEmptyEntry) {
                         result = 0;
@@ -311,6 +323,18 @@ public interface ScoringScheme extends Serializable {
             }
         }
         return result;
+    }
+
+    /**
+     * Optionally prepares a whole-population display calculation for one request and column prefix.
+     * The returned function must agree with {@link #getNetPoints}; it must not outlive that request or
+     * be retained by the persisted scheme. The default keeps each existing leaderboard callback.
+     * Implementations must explicitly opt in reviewed concrete classes so subclasses' overrides remain
+     * effective. This service is independent of ranking: a displayed win total is not a race score.
+     */
+    default Optional<Function<Competitor, Double>> prepareNetPoints(final AbstractSimpleLeaderboardImpl leaderboard,
+            final Iterable<RaceColumn> columns, final TimePoint timePoint) {
+        return Optional.empty();
     }
 
     /**
@@ -329,6 +353,19 @@ public interface ScoringScheme extends Serializable {
             TimePoint timePoint, Function<Competitor, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         final Double totalPoints = totalPointsSupplier.apply(competitor);
         final int winCount = getWinCount(leaderboard, competitor, raceColumn, totalPoints, timePoint, totalPointsSupplier, cache);
+        return updateNumberOfMedalRacesWon(numberOfMedalRacesWonSoFar,
+                clearNumberOfMedalRacesWonUponNextValidMedalRaceScore, raceColumn, totalPoints, winCount);
+    }
+
+    /**
+     * Applies the ordinary deferred-reset arithmetic to an already recognized win count. Composed
+     * calculations use this only when the scheme explicitly supplies {@link #prepareWinCounts prepared
+     * wins}; otherwise they retain the original {@link #getNewNumberOfMedalRacesWon} callback, including
+     * any override. Missing scores leave an earlier reset pending until a real score arrives.
+     */
+    static Pair<Integer, Boolean> updateNumberOfMedalRacesWon(final int numberOfMedalRacesWonSoFar,
+            final boolean clearNumberOfMedalRacesWonUponNextValidMedalRaceScore, final RaceColumn raceColumn,
+            final Double totalPoints, final int winCount) {
         final int newNumberOfMedalRacesWonSoFar;
         final boolean newClearNumberOfMedalRacesWonUponNextValidMedalRaceScore;
         if (raceColumn.isStartsWithZeroScore()) {
@@ -353,6 +390,23 @@ public interface ScoringScheme extends Serializable {
             }
         }
         return new Pair<>(newNumberOfMedalRacesWonSoFar, newClearNumberOfMedalRacesWonUponNextValidMedalRaceScore);
+    }
+
+    /**
+     * Optional bulk win recognition for one calculation's captured scores and original population.
+     * An opting-in scheme supplies every competitor's count, including zero and manually entered carries,
+     * using the same rules as {@link #getWinCount}. The ordinary deferred-reset arithmetic must also agree
+     * with its {@link #getNewNumberOfMedalRacesWon} implementation. Unreviewed subclasses must opt out if
+     * they override either callback. The default preserves all existing per-comparison callbacks.
+     * <p>
+     * Evaluation is lazy and may be duplicated by concurrent first requests. It must be read-only and
+     * must not wait for another request for the same calculation. Callbacks run outside resolver locks;
+     * only the completed map is copied and published. No evidence is stored in a persisted scoring scheme.
+     */
+    default Optional<Map<Competitor, Integer>> prepareWinCounts(final Leaderboard leaderboard,
+            final RaceColumn column, final TimePoint timePoint, final Function<Competitor, Double> points,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        return Optional.empty();
     }
 
     /**

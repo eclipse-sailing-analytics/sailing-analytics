@@ -8,6 +8,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.NavigableSet;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -521,6 +522,19 @@ public abstract class AbstractSimpleLeaderboardImpl extends AbstractLeaderboardW
         return getScoringScheme().getNetPoints(this, competitor, raceColumnsToConsider, timePoint);
     }
 
+    @Override
+    protected Function<Competitor, Double> prepareNetPoints(final TimePoint timePoint) {
+        return prepareSimpleNetPoints(getRaceColumns(), timePoint)
+                .orElseGet(() -> super.prepareNetPoints(timePoint));
+    }
+
+    /** Preserve virtual total callbacks in unreviewed leaderboard subclasses as well as scheme subclasses. */
+    private Optional<Function<Competitor, Double>> prepareSimpleNetPoints(final Iterable<RaceColumn> columns,
+            final TimePoint timePoint) {
+        return getClass() == FlexibleLeaderboardImpl.class || getClass() == RegattaLeaderboardImpl.class
+                ? getScoringScheme().prepareNetPoints(this, columns, timePoint) : Optional.empty();
+    }
+
     /**
      * Like {@link #getCompetitorsFromBestToWorst(RaceColumn, TimePoint, WindLegTypeAndLegBearingAndORCPerformanceCurveCache)},
      * but here callers can provide the total points as a {@link Function} that maps {@link Competitor}s to their
@@ -713,9 +727,11 @@ public abstract class AbstractSimpleLeaderboardImpl extends AbstractLeaderboardW
             final Iterable<RaceColumn> finalRaceColumnsToConsider = new ArrayList<>(raceColumnsToConsider);
             futures.put(raceColumn, executor.submit(cpuMeterCallable(()->{
                     Map<Competitor, Double> netPointsSumPerCompetitorInColumn = new HashMap<>();
+                    final Function<Competitor, Double> netPoints = prepareSimpleNetPoints(finalRaceColumnsToConsider, timePoint)
+                            .orElse(competitor -> getNetPoints(competitor, finalRaceColumnsToConsider, timePoint));
                     for (Competitor competitor : getCompetitors()) {
                         netPointsSumPerCompetitorInColumn.put(competitor,
-                                getNetPoints(competitor, finalRaceColumnsToConsider, timePoint));
+                                netPoints.apply(competitor));
                     }
                     synchronized (result) {
                         return netPointsSumPerCompetitorInColumn;

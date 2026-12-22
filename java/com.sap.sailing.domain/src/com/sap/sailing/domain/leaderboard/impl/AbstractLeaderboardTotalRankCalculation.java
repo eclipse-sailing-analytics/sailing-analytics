@@ -220,14 +220,10 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
                     // similar to compareByFleet, however, tracking is not required; having medal race column points
                     // (tracked or manual) is sufficient
                     if (scoringScheme.isMedalWinAmountCriteria()) {
-                        final Pair<Integer, Boolean> o1Result = leaderboard.getScoringScheme()
-                                .getNewNumberOfMedalRacesWon(numberOfMedalRacesWonO1,
-                                        clearNumberOfMedalRacesWonByO1UponNextValidMedalRaceScore, leaderboard, o1,
-                                        raceColumn, timePoint, (final Competitor competitor)->totalPointsCache.get(new Pair<>(competitor, raceColumn)), cache);
-                        final Pair<Integer, Boolean> o2Result = leaderboard.getScoringScheme()
-                                .getNewNumberOfMedalRacesWon(numberOfMedalRacesWonO2,
-                                        clearNumberOfMedalRacesWonByO2UponNextValidMedalRaceScore, leaderboard, o2,
-                                        raceColumn, timePoint, (final Competitor competitor)->totalPointsCache.get(new Pair<>(competitor, raceColumn)), cache);
+                        final Pair<Integer, Boolean> o1Result = getNewNumberOfMedalRacesWon(numberOfMedalRacesWonO1,
+                                clearNumberOfMedalRacesWonByO1UponNextValidMedalRaceScore, o1, raceColumn);
+                        final Pair<Integer, Boolean> o2Result = getNewNumberOfMedalRacesWon(numberOfMedalRacesWonO2,
+                                clearNumberOfMedalRacesWonByO2UponNextValidMedalRaceScore, o2, raceColumn);
                         numberOfMedalRacesWonO1 = o1Result.getA();
                         clearNumberOfMedalRacesWonByO1UponNextValidMedalRaceScore = o1Result.getB();
                         numberOfMedalRacesWonO2 = o2Result.getA();
@@ -276,6 +272,13 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
     }
 
     abstract int comparePreparedScores(RankComparison comparison);
+
+    Pair<Integer, Boolean> getNewNumberOfMedalRacesWon(final int previousWins, final boolean pendingReset,
+            final Competitor competitor, final RaceColumn column) {
+        return leaderboard.getScoringScheme().getNewNumberOfMedalRacesWon(previousWins, pendingReset,
+                leaderboard, competitor, column, timePoint,
+                other -> totalPointsCache.get(new Pair<>(other, column)), cache);
+    }
 
     private int getZeroBasedIndexOfSeries(final RaceColumnInSeries raceColumnInSeries) {
         final Series medalSeries = raceColumnInSeries.getSeries();

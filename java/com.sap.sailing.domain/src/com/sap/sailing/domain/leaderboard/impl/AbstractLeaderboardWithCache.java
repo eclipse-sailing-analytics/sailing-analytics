@@ -25,6 +25,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.RunnableFuture;
 import java.util.function.BiFunction;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -230,6 +231,11 @@ public abstract class AbstractLeaderboardWithCache implements Leaderboard {
         }
     }
     
+    /** Request-local displayed totals; simple leaderboards can share reviewed scheme evidence across rows. */
+    protected Function<Competitor, Double> prepareNetPoints(final TimePoint timePoint) {
+        return competitor -> getNetPoints(competitor, timePoint);
+    }
+
     protected AbstractLeaderboardWithCache() {
         this.raceDetailsAtEndOfTrackingCache = new HashMap<>();
         initTransientFields();
@@ -506,13 +512,14 @@ public abstract class AbstractLeaderboardWithCache implements Leaderboard {
             }
             final ConcurrentMap<Pair<RaceColumn, Competitor>, RankingInfo> rankingInfoCache = new ConcurrentHashMap<>();
             final ConcurrentMap<Pair<Competitor, String>, Pair<LeaderboardRowDTO, Future<LeaderboardEntryDTO>>> futuresForCompetitorAndColumnName = new ConcurrentHashMap<>();
+            final Function<Competitor, Double> netPoints = prepareNetPoints(timePoint);
             for (final Competitor competitor : this.getCompetitorsFromBestToWorst(timePoint, cache)) {
                 CompetitorDTO competitorDTO = baseDomainFactory.convertToCompetitorDTO(competitor);
                 LeaderboardRowDTO row = new LeaderboardRowDTO();
                 row.competitor = competitorDTO;
                 row.fieldsByRaceColumnName = new HashMap<String, LeaderboardEntryDTO>();
                 row.carriedPoints = this.hasCarriedPoints(competitor) ? this.getCarriedPoints(competitor) : null;
-                row.netPoints = this.getNetPoints(competitor, timePoint);
+                row.netPoints = netPoints.apply(competitor);
                 if (addOverallDetails) {
                     addOverallDetailsToRow(timePoint, competitor, row);
                 }

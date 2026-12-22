@@ -3,7 +3,9 @@ package com.sap.sailing.domain.leaderboard.impl;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -20,6 +22,7 @@ import com.sap.sailing.domain.leaderboard.Leaderboard;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
+import com.sap.sailing.domain.leaderboard.RankingResultDefinition;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
@@ -73,10 +76,13 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
                 stages.get(index).add(column);
             }
         }
+        final RankingResultDefinition<FinalEvidence> finalEvidence = new RankingResultDefinition<>(
+                calculation -> new FinalEvidence(calculation, stages.get(/* index */ 2)));
         final EliminationStageRankingRule stagesRule = new EliminationStageRankingRule(stages,
                 Arrays.asList(LowPoint2026OlympicKiteAndIQFoil::compareRaceStage,
                         LowPoint2026OlympicKiteAndIQFoil::compareRaceStage,
-                        LowPoint2026OlympicKiteAndIQFoil::compareWinStage),
+                         (calculation, columns, first, second, qualification) -> calculation.getResult(finalEvidence)
+                                 .compare(first, second, qualification)),
                 new DirectQualificationPromotions(new int[] { 5, 3, 2 }), Arrays.asList(
                         new StagePromotionConnection(/* sourceStage */ 0, /* destinationStage */ 1, /* firstRank */ 1, /* lastRank */ 2),
                         new StagePromotionConnection(/* sourceStage */ 1, /* destinationStage */ 2, /* firstRank */ 1, /* lastRank */ 2)),
@@ -119,42 +125,83 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
         return result;
     }
 
-    private static int compareWinStage(final LeaderboardRankingRuleContext context, final List<RaceColumn> columns,
-            final Competitor first, final Competitor second, final IndependentRankingResult qualification) {
-        final List<RaceColumn> selected = finalScope(columns, context.getCapturedLeaderboard(), context.getScoringScheme(),
-                context::getTotalPoints, context.getTimePoint(), context.getTrackingCache());
-        final List<RaceColumn> races = Util.asList(Util.filter(selected,
-                column -> !isCarryColumn(context.getCapturedLeaderboard(), column)));
-        return WinBasedStageRanking.compare(first, second, selected, races, context.getScoringScheme(),
-                context.getCapturedLeaderboard(), context::getTotalPoints,
-                (competitor, column) -> effectiveRaceRank(context, competitor, column),
-                Comparator.nullsLast(Integer::compare), qualification, context.getTimePoint(), context.getTrackingCache());
+    /** Completed Final evidence: the valid prefix, fleet-local effective ranks and win totals are built once. */
+    private static class FinalEvidence {
+        private final List<RaceColumn> races;
+        private final Map<RaceColumn, FleetRaceRanking> ranks = new HashMap<>();
+        private final Map<Competitor, Integer> wins = new HashMap<>();
+
+        private FinalEvidence(final LeaderboardRankingRuleContext context, final List<RaceColumn> columns) {
+            final Leaderboard leaderboard = context.getCapturedLeaderboard();
+            final List<RaceColumn> selected = FirstToWinRaceScope.select(columns,
+                    column -> isCarryColumn(leaderboard, column), /* target */ 2, leaderboard.getCompetitors(),
+                    context::getTotalPoints, context::getWinCount);
+            races = Util.asList(Util.filter(selected, column -> !isCarryColumn(leaderboard, column)));
+            for (final RaceColumn column : races) {
+                ranks.put(column, new FleetRaceRanking(leaderboard.getCompetitors(), column,
+                        competitor -> context.getTotalPoints(competitor, column),
+                        context.getScoringScheme().getScoreComparator(/* nullScoresAreBetter */ false),
+                        (first, second) -> 0));
+            }
+            for (final Competitor competitor : leaderboard.getCompetitors()) {
+                int count = 0;
+                for (final RaceColumn column : selected) {
+                    count += context.getWinCount(competitor, column);
+                }
+                wins.put(competitor, count);
+            }
+        }
+
+        private int compare(final Competitor first, final Competitor second, final IndependentRankingResult qualification) {
+            return WinBasedStageRanking.compare(first, second, competitor -> wins.get(competitor), races,
+                    (competitor, column) -> ranks.get(column).getBestRank(competitor),
+                    Comparator.nullsLast(Integer::compare), qualification);
+        }
     }
 
     private static List<RaceColumn> finalScope(final Iterable<? extends RaceColumn> columns, final Leaderboard leaderboard,
             final ScoringScheme scheme, final BiFunction<Competitor, RaceColumn, Double> points, final TimePoint timePoint,
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        final Map<RaceColumn, Optional<Map<Competitor, Integer>>> wins = new HashMap<>();
         return FirstToWinRaceScope.select(columns, column -> isCarryColumn(leaderboard, column), /* target */ 2,
-                scheme, leaderboard, points, timePoint, cache);
+                leaderboard.getCompetitors(), points, (competitor, column) -> {
+                    final Optional<Map<Competitor, Integer>> prepared = wins.computeIfAbsent(column,
+                            race -> scheme.prepareWinCounts(leaderboard, race, timePoint, sailor -> points.apply(sailor, race), cache));
+                    return prepared.isPresent() ? prepared.get().get(competitor)
+                            : scheme.getWinCount(leaderboard, competitor, column, points.apply(competitor, column),
+                                    timePoint, sailor -> points.apply(sailor, column), cache);
+                });
     }
 
-    /** Effective rank preserves equal corrected scores instead of resolving them by display or tracking order. */
-    private static Integer effectiveRaceRank(final LeaderboardRankingRuleContext context, final Competitor competitor,
-            final RaceColumn column) {
-        final Double score = context.getTotalPoints(competitor, column);
-        final Integer result;
-        if (score != null) {
-            int rank = 1;
-            final Comparator<Double> comparator = context.getScoringScheme().getScoreComparator(/* nullScoresAreBetter */ false);
-            for (final Competitor other : context.getCapturedLeaderboard().getCompetitors()) {
-                if (column.getFleetOfCompetitor(other) == column.getFleetOfCompetitor(competitor)
-                        && comparator.compare(context.getTotalPoints(other, column), score) < 0) {
-                    rank++;
+    @Override
+    public Optional<Map<Competitor, Integer>> prepareWinCounts(final Leaderboard leaderboard,
+            final RaceColumn column, final TimePoint timePoint, final Function<Competitor, Double> points,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        final Optional<Map<Competitor, Integer>> result;
+        if (getClass() == LowPoint2026OlympicKiteAndIQFoil.class) {
+            final Map<Competitor, Integer> counts = new HashMap<>();
+            if (isCarryColumn(leaderboard, column)) {
+                for (final Competitor competitor : leaderboard.getCompetitors()) {
+                    final Double score = points.apply(competitor);
+                    counts.put(competitor, score == null ? 0 : score.intValue());
+                }
+            } else {
+                final FleetRaceRanking ranks = new FleetRaceRanking(leaderboard.getCompetitors(), column, points,
+                        getScoreComparator(/* nullScoresAreBetter */ false), (first, second) -> 0);
+                for (final Competitor competitor : leaderboard.getCompetitors()) {
+                    final boolean soleLeader = Integer.valueOf(/* i */ 1).equals(ranks.getWorstRank(competitor));
+                    final MaxPointsReason reason;
+                    if (soleLeader) {
+                        reason = leaderboard.getMaxPointsReason(competitor, column, timePoint);
+                    } else {
+                        reason = null;
+                    }
+                    counts.put(competitor, soleLeader && (reason == null || !reason.isAdvanceCompetitorsTrackedWorse()) ? 1 : 0);
                 }
             }
-            result = rank;
+            result = Optional.of(counts);
         } else {
-            result = null;
+            result = Optional.empty();
         }
         return result;
     }
@@ -215,6 +262,34 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
                 (sailor, column) -> leaderboard.getTotalPoints(sailor, column, timePoint), timePoint, /* cache */ null);
         final List<RaceColumn> columns = Util.asList(Util.filter(suppliedColumns,
                 column -> !finalColumns.contains(column) || selectedFinal.contains(column)));
+        return netPointsInSelectedColumns(leaderboard, competitor, columns, timePoint,
+                (column, discards) -> getNetPointsForScoreSum(leaderboard, competitor, column, timePoint, discards));
+    }
+
+    @Override
+    public Optional<Function<Competitor, Double>> prepareNetPoints(final AbstractSimpleLeaderboardImpl leaderboard,
+            final Iterable<RaceColumn> raceColumnsToConsider, final TimePoint timePoint) {
+        final Optional<Function<Competitor, Double>> result;
+        if (getClass() == LowPoint2026OlympicKiteAndIQFoil.class) {
+            final List<RaceColumn> supplied = Util.asList(raceColumnsToConsider);
+            final List<RaceColumn> finals = Util.asList(Util.filter(supplied, column -> isWinBasedColumn(leaderboard, column)));
+            final List<RaceColumn> selected = finalScope(finals, leaderboard, this,
+                    (sailor, column) -> leaderboard.getTotalPoints(sailor, column, timePoint), timePoint, /* cache */ null);
+            final List<RaceColumn> columns = Util.asList(Util.filter(supplied, column -> !finals.contains(column) || selected.contains(column)));
+            final Map<RaceColumn, Map<Competitor, Integer>> wins = prepareDisplayWins(leaderboard, columns, timePoint);
+            result = Optional.of(competitor -> netPointsInSelectedColumns(leaderboard, competitor, columns, timePoint,
+                    (column, discards) -> isCarryColumn(leaderboard, column)
+                            ? leaderboard.getNetPoints(competitor, column, timePoint, discards)
+                            : getPreparedDisplayContribution(leaderboard, competitor, column, timePoint, discards, wins)));
+        } else {
+            result = Optional.empty();
+        }
+        return result;
+    }
+
+    private double netPointsInSelectedColumns(final AbstractSimpleLeaderboardImpl leaderboard, final Competitor competitor,
+            final List<RaceColumn> columns, final TimePoint timePoint,
+            final BiFunction<RaceColumn, Set<RaceColumn>, Double> contribution) {
         int latestFlexibleStage = -1;
         for (final RaceColumn column : columns) {
             if (!(column instanceof RaceColumnInSeries) && column.isMedalRace()
@@ -224,13 +299,12 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
         }
         final double result;
         if (latestFlexibleStage < 0) {
-            result = super.getNetPoints(leaderboard, competitor, columns, timePoint);
+            result = ScoringScheme.sumNetPoints(this, leaderboard, competitor, columns, timePoint, contribution);
         } else {
             double sum = 0;
             for (final RaceColumn column : columns) {
                 if (column.isMedalRace() && stageIndex(column, leaderboard) == latestFlexibleStage) {
-                    final Double points = getNetPointsForScoreSum(leaderboard, competitor, column, timePoint,
-                            java.util.Collections.emptySet());
+                    final Double points = contribution.apply(column, java.util.Collections.emptySet());
                     if (points != null) {
                         sum += points;
                     }

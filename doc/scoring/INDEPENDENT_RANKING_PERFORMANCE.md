@@ -1,8 +1,120 @@
 # Independent ranking result: complexity review
 
-21 December 2026, `bug5788` at `27e927d84d0`, with the local Javadoc follow-up.
-Axel requires avoiding work quadratic in the number of leaderboard competitors.
-Address this before further historical elimination migrations.
+## Production integration — 22 December 2026
+
+The production implementation on `bug5788` now replaces the ordered-pair matrix
+with one sporting sort and tie intervals: O(n log n) source comparisons, O(n)
+storage and expected O(1) pair/rank-bound queries. `IndependentRankingResult`
+documents the lawful-comparator prerequisite and leaves sporting ties unresolved.
+The existing score tolerance and deliberate fractional/epsilon corrections remain.
+
+Called helpers also use calculation-local evidence:
+
+- `FleetRaceRanking` captures each scored competitor once and sorts within fleet
+  identity groups. Historical Kite retains tracked-order tie-breaking; Olympic
+  2026 retains equal effective ranks and requires a unique, penalty-eligible
+  winner. Disqualifying that leader does not manufacture a runner-up win.
+- Concrete historical first-to-three/A8.2-only, Olympic 2026 and Sailing Champions
+  League 2022 schemes opt into bulk win counts. The composed calculation preserves
+  deferred resets and falls back to the existing callbacks for unreviewed schemes.
+  SCL keeps the leaderboard's existing race-order callback, including its supplied
+  versus internally read points distinction, but invokes it once per column.
+- Olympic Final scope, wins and effective race ranks are prepared once. Historical
+  cross-heat positions sort copied fleet populations once, with full-Series scope
+  and lazy Opening tie-breaking retained. SCL caches whether anyone met the target.
+- Viewer row totals and asynchronous race-prefix totals use request-local win
+  preparation. They retain fractional carry display, authoritative discards and
+  deferred score resets. Exact reviewed leaderboard and scheme classes opt in;
+  other subclasses retain virtual total callbacks. Single-competitor public
+  callbacks remain available and supply the display-equivalence oracle.
+
+For fixed race/stage counts, the optimized ranking helpers perform O(n log n)
+population work rather than nesting a population scan inside every comparison.
+Race-prefix calculations repeat preparation per prefix, so their dependence on
+the number of race columns is unchanged. External score/tracking callbacks have
+their own costs; this is not an unconditional bound on arbitrary extensions.
+
+Verification and matched actual-production measurement evidence is retained under
+`bug6218/subquadratic-integration-20261222/`. The added tests cover 200/400/800
+competitors, source-comparison/population budgets, complete pair/rank-bound
+equivalence, advancement boundaries, epsilon corrections, per-fleet wins, and
+real viewer/prefix display paths. See also the
+[callback and lock review](6218/DEPENDENT_RESULT_LOCK_REVIEW.md#22-december-subquadratic-results-wins-heats-and-displayed-totals).
+
+### Actual production constructor measurements
+
+Three before and three after JVMs, interleaved, each with three samples; the table
+shows the median of per-JVM medians. The source comparator is the real prepared
+full-A8 calculation over ten races. Every pair decision and rank interval was
+checked independently before timing. These are integrated production classes,
+not the earlier substitute prototype. Allocation includes temporary allocations.
+
+| Competitors | Source calls before → after | Caller CPU before → after | Allocated MB before → after |
+|---:|---:|---:|---:|
+| 200 | 39,800 → 1,420 | 171.30 → 4.68 ms | 130.72 → 4.67 |
+| 400 | 159,600 → 3,032 | 631.27 → 11.23 ms | 540.77 → 10.30 |
+| 800 | 639,200 → 6,239 | 2,764.43 → 33.63 ms | 2,165.70 → 21.19 |
+
+Raw evidence: `subquadratic-integration-20261222/production-measurements/`,
+including frozen before/after binaries, hashes, commands, samples and summaries.
+This first after snapshot predates the final display-only corrections; the
+constructor and measured ranking path are the integrated production versions.
+These short shared-workstation diagnostics establish the removed work/allocation;
+they do not replace deployment performance acceptance.
+
+The initial whole-calculation probe used `MockedTrackedRaceWithStartTimeAndRanks`,
+which reconstructs a complete rank map, including repeated linear rank searches,
+on every score lookup. A retained CPU sample profile located the dominant cost
+there. `TrackedRaceImpl` caches that map. The follow-up probe retains an identical
+synthetic tracked order on both sides and runs the real whole-field leaderboard
+pipeline. Preserve the original samples as fixture diagnostics rather than report
+their scaling as the production tracking cache's behavior.
+
+### Whole-calculation diagnostic and remaining boundary
+
+The corrected cached-tracking probe uses the final frozen production binaries,
+ten Qualification races, empty Quarterfinal/Semifinal columns, entered carries
+and one active four-competitor Final race. Each before/after JVM checks the full
+field's order, then measures construction plus sorting. Same three-fork median
+method as above:
+
+| Competitors | Caller CPU before → after | Allocated MB before → after |
+|---:|---:|---:|
+| 200 | 141.55 → 19.97 ms | 101.68 → 15.13 |
+| 400 | 514.14 → 57.67 ms | 387.41 → 41.53 |
+| 800 | 2,131.08 → 149.17 ms | 1,539.73 → 124.89 |
+
+Evidence: `subquadratic-integration-20261222/cached-tracking-measurements-v2/`.
+This is the actual leaderboard pipeline with synthetic cached tracking inputs,
+not a live-server acceptance run. It demonstrates a substantial whole-calculation
+improvement, **not a claim that every existing score callback is subquadratic**.
+In particular, `AbstractLeaderboardImpl.getTrackedRank` still invokes
+`getRankImprovedByDisqualificationsOfBetterRankedCompetitors`, scanning earlier
+finishers for every requested sailor. That pre-existing score-preparation path
+remains quadratic within a populated fleet even when the tracked order is cached.
+It is separate from the now-integrated independent-result and ranking-helper
+optimization; a strict whole-pipeline subquadratic guarantee remains open.
+
+### Final verification and publication state
+
+The frozen-build campaign passed **517 tests** in 18 classes. The strengthened
+viewer/prefix subclass-override suite passed 6 tests (replacing its earlier 5),
+and the two historical low-point/three-Medal-win suites passed 20: **538 distinct
+tests passed, zero failures or skips**. Production sources are identical across
+these frozen runs; only the added subclass-override test differs. Tests cover
+the Olympic specification, ordinary and dinghy policies, Sailing Champions
+League, production replays, callback compatibility, dependent-result concurrency,
+viewer/prefix totals, cache invalidation and 200/400/800 population budgets.
+Final Eclipse workspace build: **zero errors and zero warnings**.
+
+Changes are integrated on `bug5788`. The earlier green CI on `7d726e097ea`
+does not verify this work. Review and exact-head CI after
+publication, followed by the agreed merge/release/ARCHIVE sequence, remain required.
+
+## Historical assessment — 21 December 2026
+
+The remainder records `bug5788` at `27e927d84d0`, before integration. Its prototype
+measurements and unapplied status statements describe that earlier assessment.
 
 **Subsequent direction:** Axel explicitly asks to set floating-point divergence
 aside. Continue the performance work as part of a Fortaleza-focused first delivery;
@@ -18,7 +130,7 @@ work must preserve fractional score values and their ordering without adding
 rounding or increasing tolerance; add explicit regression coverage for this.
 The numerical-normalization recommendation below is deferred, not authorized.
 
-## Finding and measurements
+### Finding and measurements
 
 `IndependentRankingResult` evaluates `n * (n - 1)` comparisons and allocates an
 `int[n][n]` matrix on construction. At 200 competitors this means 39,800 source
@@ -52,7 +164,7 @@ production benchmark or stable-host performance acceptance. Warmup and host
 variation remain visible in the retained samples. Comparison counts establish
 the algorithmic difference independently of timing.
 
-## Recommended representation
+### Recommended representation (subsequently integrated)
 
 For a comparator satisfying Java's comparison contract:
 
@@ -69,7 +181,7 @@ additional: sorting alone does not remove expensive work *inside* a comparison.
 Name/sail-number display order must not split sporting ties. Keep eager score
 preparation, original source populations and calculation-local lazy resolution.
 
-## Contract issue that must be decided explicitly
+### Comparator-contract finding (roundoff divergence subsequently set aside)
 
 The old implementation deliberately stores direct comparisons even when they
 do not form one consistent order. The existing score comparator treats score
@@ -102,7 +214,7 @@ comparison directly, avoiding whole-field result construction; any retained
 context must still satisfy snapshot and callback contracts. The Olympic ladder
 does need rank bounds for direct entry and advancement.
 
-## Follow-through and acceptance
+### Original follow-through and acceptance checklist
 
 - Add deterministic comparison-budget regressions for shuffled, sorted, reversed,
   wholly tied and mixed populations at 200, 400 and 800 competitors. Doubling

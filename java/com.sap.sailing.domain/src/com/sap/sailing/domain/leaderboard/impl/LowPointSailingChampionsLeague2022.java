@@ -2,12 +2,18 @@ package com.sap.sailing.domain.leaderboard.impl;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 
 import com.sap.sailing.domain.base.Competitor;
+import com.sap.sailing.domain.base.Fleet;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.base.RaceColumnInSeries;
 import com.sap.sailing.domain.base.Series;
@@ -113,6 +119,40 @@ public class LowPointSailingChampionsLeague2022 extends LowPoint {
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         return column == openingPlaceColumn(leaderboard) ? totalPoints != null && totalPoints == 1.0 ? 1 : 0
                 : super.getWinCount(leaderboard, competitor, column, totalPoints, timePoint, totalPointsSupplier, cache);
+    }
+
+    @Override
+    public Optional<Map<Competitor, Integer>> prepareWinCounts(final Leaderboard leaderboard,
+            final RaceColumn column, final TimePoint timePoint, final Function<Competitor, Double> points,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        final Optional<Map<Competitor, Integer>> result;
+        if (getClass() == LowPointSailingChampionsLeague2022.class) {
+            final Map<Competitor, Integer> counts = new HashMap<>();
+            final boolean carry = column == openingPlaceColumn(leaderboard);
+            for (final Competitor competitor : leaderboard.getCompetitors()) {
+                final Double score = points.apply(competitor);
+                counts.put(competitor, carry && score != null && score == 1.0 ? 1 : 0);
+            }
+            if (!carry) {
+                // The ordinary isWin callback uses this same order, but formerly sorted it once per sailor.
+                final Set<Fleet> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+                final Set<Competitor> winners = new HashSet<>();
+                for (final Competitor competitor : leaderboard.getCompetitorsFromBestToWorst(column, timePoint, points, cache)) {
+                    if (seen.add(column.getFleetOfCompetitor(competitor)) && points.apply(competitor) != null) {
+                        winners.add(competitor);
+                    }
+                }
+                for (final Competitor competitor : winners) {
+                    if (counts.containsKey(competitor)) {
+                        counts.put(competitor, /* value */ 1);
+                    }
+                }
+            }
+            result = Optional.of(counts);
+        } else {
+            result = Optional.empty();
+        }
+        return result;
     }
 
     /** Final participants display the same Q-inclusive points total used for ranking, never a win-count total. */

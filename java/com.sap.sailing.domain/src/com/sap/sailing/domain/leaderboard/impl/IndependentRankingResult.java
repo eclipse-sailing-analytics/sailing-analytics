@@ -23,10 +23,10 @@ import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
  * Otherwise, counting positions in the source result could produce different ranks.
  * <p>
  * The caller supplies a {@link Comparator} that decides the sporting order. During construction, this
- * class calls it for every ordered pair of different competitors: A against B, B against A, A against C,
- * and so on. It stores whether the first competitor ranks better, worse, or is still tied after applying
- * the supplied rules. Later calls to {@link #compare} read those stored answers without calling the source
- * comparator again. Construct a new result after relevant scores or rules change. The source comparator
+ * class sorts the population once and records the first and last positions of each sporting tie group.
+ * Construction uses O(n log n) comparisons and O(n) storage, rather than comparing every competitor
+ * with every opponent. Later calls to {@link #compare} compare stored group positions without calling
+ * the source comparator again. Construct a new result after relevant scores or rules change. The source comparator
  * must leave unresolved sporting ties equal; it must not break them using names, sail numbers or other
  * criteria used only to arrange competitors consistently on screen.
  *
@@ -46,13 +46,13 @@ import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
  * decision. If ranks 1–3 advance instead, both B and C are within the qualifying range.
  *
  * <h2>Requirements on comparisons</h2>
- * The rank-bound interpretation assumes consistent sporting comparisons. This class stores the supplied
- * answers; it does not repair contradictions or turn approximately equal scores into groups of tied
- * competitors. For example, a score comparison with a small numerical tolerance can consider A's score
- * equal to B's, and B's equal to C's, although A's and C's differ by more than that tolerance. The stored
- * comparison of A with C is still their direct comparison, not a tie inferred through B. With such
- * inconsistent comparisons, the two rank methods still return the counts defined above, but those
- * counts need not describe positions in any single consistent ordering of the whole group.
+ * The supplied comparator must satisfy {@link Comparator}'s ordering contract, including transitive
+ * equality. Groups are formed by comparing each sorted entry with the first member of its group.
+ * Contradictory comparisons cannot be represented by one sporting order and are not repaired here.
+ * In particular, approximate score equality can violate transitivity at roundoff-scale differences;
+ * preserving every contradictory pair answer is outside this representation's contract. No rounding,
+ * integer conversion or change to the scoring scheme's tolerance is performed. Deliberate fractional
+ * score corrections remain inputs to the source comparator, including tie-breaking epsilon offsets.
  *
  * <h2>Scoring policy and Qualification factories</h2>
  * The result representation does not depend on {@link LowPoint}: its constructor accepts the source
@@ -96,12 +96,11 @@ public class IndependentRankingResult implements Comparator<Competitor> {
     }
 
     private final Map<Competitor, Integer> indices;
-    private final int[][] decisions;
     private final int[] bestRanks;
     private final int[] worstRanks;
 
     /**
-     * Evaluates and stores all competitor comparisons before returning the completed result.
+     * Sorts the original population and stores sporting tie intervals before returning the completed result.
      * The comparator is not retained; subsequent result queries use only the stored answers.
      *
      * @param population
@@ -114,24 +113,22 @@ public class IndependentRankingResult implements Comparator<Competitor> {
     public IndependentRankingResult(final Iterable<Competitor> population, final Comparator<Competitor> comparator) {
         final List<Competitor> entries = new ArrayList<>();
         population.forEach(entries::add);
+        entries.sort(comparator);
         final Map<Competitor, Integer> mutableIndices = new HashMap<>();
-        decisions = new int[entries.size()][entries.size()];
         bestRanks = new int[entries.size()];
         worstRanks = new int[entries.size()];
-        for (int first = 0; first < entries.size(); first++) {
-            mutableIndices.put(entries.get(first), first);
-            bestRanks[first] = 1;
-            worstRanks[first] = 1;
-            for (int second = 0; second < entries.size(); second++) {
-                final int decision = first == second ? 0 : Integer.signum(comparator.compare(entries.get(first), entries.get(second)));
-                decisions[first][second] = decision;
-                if (decision > 0) {
-                    bestRanks[first]++;
-                }
-                if (first != second && decision >= 0) {
-                    worstRanks[first]++;
-                }
+        int first = 0;
+        while (first < entries.size()) {
+            int end = first + 1;
+            while (end < entries.size() && comparator.compare(entries.get(first), entries.get(end)) == 0) {
+                end++;
             }
+            for (int index = first; index < end; index++) {
+                mutableIndices.put(entries.get(index), index);
+                bestRanks[index] = first + 1;
+                worstRanks[index] = end;
+            }
+            first = end;
         }
         indices = Collections.unmodifiableMap(mutableIndices);
     }
@@ -189,7 +186,7 @@ public class IndependentRankingResult implements Comparator<Competitor> {
      */
     @Override
     public int compare(final Competitor first, final Competitor second) {
-        return decisions[indices.get(first)][indices.get(second)];
+        return Integer.compare(bestRanks[indices.get(first)], bestRanks[indices.get(second)]);
     }
 
     /**

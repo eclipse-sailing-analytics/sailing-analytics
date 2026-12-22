@@ -1,7 +1,9 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -21,8 +23,12 @@ import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
+import com.sap.sailing.domain.leaderboard.RankingResultDefinition;
 import com.sap.sailing.domain.leaderboard.NumberOfCompetitorsInLeaderboardFetcher;
 import com.sap.sailing.domain.leaderboard.RegattaLeaderboard;
+import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.leaderboard.caching.LeaderboardDTOCalculationReuseCache;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
@@ -73,20 +79,87 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
     private static final Logger logger = Logger.getLogger(LowPointFirstToWinThreeRaces.class.getName());
     
     private static final long serialVersionUID = 7072175334160798617L;
-    protected static final Optional<LeaderboardRankingPolicy> WIN_BASED_RANKING_POLICY = Optional.of(new LeaderboardRankingPolicy(Arrays.asList(
+    protected Optional<LeaderboardRankingPolicy> createWinBasedRankingPolicy(final LeaderboardRankingPolicyContext context) {
+        final Map<Integer, RankingResultDefinition<Comparator<Competitor>>> heats = new HashMap<>();
+        if (context.getLeaderboard() instanceof RegattaLeaderboard) {
+            int index = 0;
+            for (final Series series : ((RegattaLeaderboard) context.getLeaderboard()).getRegatta().getSeries()) {
+                if (series.isMedal()) {
+                    heats.put(index, new RankingResultDefinition<>(calculation -> prepareHeatComparison(calculation, series)));
+                }
+                index++;
+            }
+        }
+        final LeaderboardRankingRule heatRule = (calculation, scores) -> {
+            final RankingResultDefinition<Comparator<Competitor>> heat = heats.get(
+                    scores.getZeroBasedIndexOfLastMedalSeriesInWhichO1Scored());
+            return heat == null ? 0 : calculation.getResult(heat).compare(scores.getO1(), scores.getO2());
+        };
+        final RankingResultDefinition<LeaderboardTotalRankComparator> opening = openingResult();
+        final LeaderboardRankingRule fallback = (calculation, scores) -> hasMedalScores(scores.getO1TotalPoints())
+                ? calculation.getResult(opening).compare(scores.getO1(), scores.getO2())
+                : EliminationLeaderboardRankingRules.STAGE_FALLBACK_OR_BEST_SCORES.compare(calculation, scores);
+        return Optional.of(new LeaderboardRankingPolicy(Arrays.asList(
             DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
             EliminationLeaderboardRankingRules.LEGACY_REACHED_STAGE,
             DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
             EliminationLeaderboardRankingRules.OPENING_POINTS,
-            EliminationLeaderboardRankingRules.MEDAL_HEAT_RESULT,
-            EliminationLeaderboardRankingRules.STAGE_FALLBACK_OR_BEST_SCORES,
+            heatRule,
+            fallback,
             DefaultLeaderboardRankingRules.LAST_RACE,
             DefaultLeaderboardRankingRules.STABLE_DISPLAY_ORDER)));
+    }
 
     /** Heat ranking replaces ordinary Medal totals; unreviewed subclasses retain their callback path. */
     @Override
     public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
-        return getClass() == LowPointFirstToWinThreeRaces.class ? WIN_BASED_RANKING_POLICY : Optional.empty();
+        return getClass() == LowPointFirstToWinThreeRaces.class ? createWinBasedRankingPolicy(context) : Optional.empty();
+    }
+
+    /**
+     * Keeps the historical full-Series heat scope and sequential positions, but sorts each heat only
+     * once when cross-heat positions are first needed. Same-heat comparisons do not request those ranks.
+     * Opening remains a separate lazy result and is requested only by an actual tie. All definitions
+     * belong to this calculation; the public legacy callback and unreviewed subclasses remain unchanged.
+     */
+    private Comparator<Competitor> prepareHeatComparison(final LeaderboardRankingRuleContext context, final Series series) {
+        final RaceColumn firstRace = Util.first(Util.filter(series.getRaceColumns(), column -> !column.isCarryForward()));
+        final RankingResultDefinition<LeaderboardTotalRankComparator> opening = openingResult();
+        final Comparator<Competitor> fallback = (first, second) -> context.getResult(opening).compare(first, second);
+        final Comparator<Competitor> inHeat = (first, second) -> WinBasedStageRanking.compare(first, second, competitor -> {
+            int wins = 0;
+            for (final RaceColumn column : series.getRaceColumns()) {
+                wins += context.getWinCount(competitor, column);
+            }
+            return wins;
+        }, series.getRaceColumns(), context::getTotalPoints, (firstScore, secondScore) -> {
+            assert Util.stream(series.getRaceColumns())
+                    .allMatch(column -> column.getFleetOfCompetitor(first) == column.getFleetOfCompetitor(second));
+            return getScoreComparator(context.isNullScoresAreBetter()).compare(firstScore, secondScore);
+        }, fallback);
+        final RankingResultDefinition<Map<Competitor, Integer>> positions = new RankingResultDefinition<>(calculation -> {
+            final Map<Competitor, Integer> result = new HashMap<>();
+            for (final Fleet fleet : firstRace.getFleets()) {
+                final List<Competitor> members = new ArrayList<>();
+                firstRace.getAllCompetitors(fleet).forEach(members::add);
+                members.sort(inHeat);
+                for (int index = 0; index < members.size(); index++) {
+                    result.put(members.get(index), index + 1);
+                }
+            }
+            return result;
+        });
+        return (first, second) -> HeatStageRanking.comparePrepared(first, second, firstRace::getFleetOfCompetitor,
+                competitor -> context.getResult(positions).getOrDefault(competitor, /* defaultValue */ 0),
+                inHeat, fallback, (unassigned, assigned) -> logger.warning("Competitor " + unassigned.getName()
+                        + " has a score in medal series " + series.getName()
+                        + " but is not assigned to a fleet; ranking worse than " + assigned.getName()));
+    }
+
+    private RankingResultDefinition<LeaderboardTotalRankComparator> openingResult() {
+        return new RankingResultDefinition<>(calculation -> getOpeningSeriesRankComparator(calculation.getRaceColumns(),
+                calculation.isNullScoresAreBetter(), calculation.getTimePoint(), calculation.getCapturedLeaderboard(),
+                calculation::getTotalPoints, calculation.getTrackingCache()));
     }
 
     @Override
@@ -108,6 +181,77 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
     @Override
     public boolean isMedalWinAmountCriteria() {
         return true;
+    }
+
+    @Override
+    public Optional<Map<Competitor, Integer>> prepareWinCounts(final Leaderboard leaderboard,
+            final RaceColumn column, final TimePoint timePoint, final Function<Competitor, Double> points,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        final Optional<Map<Competitor, Integer>> result;
+        if (getClass() == LowPointFirstToWinThreeRaces.class || getClass() == LowPointFirstToWinThreeRacesA82Only.class) {
+            final Map<Competitor, Integer> counts = new HashMap<>();
+            if (column.isCarryForward()) {
+                for (final Competitor competitor : leaderboard.getCompetitors()) {
+                    final Double score = points.apply(competitor);
+                    counts.put(competitor, score == null ? 0 : score.intValue());
+                }
+            } else {
+                final Map<Competitor, Integer> trackedRanks = new HashMap<>();
+                final FleetRaceRanking ranks = new FleetRaceRanking(leaderboard.getCompetitors(), column, points,
+                        getScoreComparator(/* nullScoresAreBetter */ false), Comparator.comparingInt(competitor ->
+                                trackedRanks.computeIfAbsent(competitor,
+                                        sailor -> leaderboard.getTrackedRank(sailor, column, timePoint, cache))));
+                for (final Competitor competitor : leaderboard.getCompetitors()) {
+                    counts.put(competitor, Integer.valueOf(/* i */ 1).equals(ranks.getBestRank(competitor)) ? 1 : 0);
+                }
+            }
+            result = Optional.of(counts);
+        } else {
+            result = Optional.empty();
+        }
+        return result;
+    }
+
+    @Override
+    public Optional<Function<Competitor, Double>> prepareNetPoints(final AbstractSimpleLeaderboardImpl leaderboard,
+            final Iterable<RaceColumn> columns, final TimePoint timePoint) {
+        final Optional<Function<Competitor, Double>> result;
+        if (getClass() == LowPointFirstToWinThreeRaces.class || getClass() == LowPointFirstToWinThreeRacesA82Only.class) {
+            final Map<RaceColumn, Map<Competitor, Integer>> wins = prepareDisplayWins(leaderboard, columns, timePoint);
+            result = Optional.of(competitor -> ScoringScheme.sumNetPoints(this, leaderboard, competitor, columns,
+                    timePoint, (column, discards) -> getPreparedDisplayContribution(leaderboard, competitor, column,
+                            timePoint, discards, wins)));
+        } else {
+            result = Optional.empty();
+        }
+        return result;
+    }
+
+    /** Captures each win-based race once per display request; carry values are deliberately left unconverted. */
+    protected Map<RaceColumn, Map<Competitor, Integer>> prepareDisplayWins(final AbstractSimpleLeaderboardImpl leaderboard,
+            final Iterable<RaceColumn> columns, final TimePoint timePoint) {
+        final Map<RaceColumn, Map<Competitor, Integer>> result = new HashMap<>();
+        final LeaderboardDTOCalculationReuseCache cache = new LeaderboardDTOCalculationReuseCache(timePoint);
+        for (final RaceColumn column : columns) {
+            if (isWinBasedColumn(leaderboard, column) && !column.isCarryForward()) {
+                result.put(column, prepareWinCounts(leaderboard, column, timePoint,
+                        competitor -> leaderboard.getTotalPoints(competitor, column, timePoint, cache), cache).get());
+            }
+        }
+        return result;
+    }
+
+    protected Double getPreparedDisplayContribution(final AbstractSimpleLeaderboardImpl leaderboard,
+            final Competitor competitor, final RaceColumn column, final TimePoint timePoint,
+            final Set<RaceColumn> discardedColumns, final Map<RaceColumn, Map<Competitor, Integer>> wins) {
+        final Double net = leaderboard.getNetPoints(competitor, column, timePoint, discardedColumns);
+        final Double result;
+        if (net == null || !wins.containsKey(column)) {
+            result = net;
+        } else {
+            result = wins.get(column).getOrDefault(competitor, /* defaultValue */ 0).doubleValue();
+        }
+        return result;
     }
 
     /**

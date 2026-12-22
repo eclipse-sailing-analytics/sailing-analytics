@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -837,9 +838,13 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
 
         private void assertFinalWinTotals(final double[] expected) {
             final int[] ranks = { 1, 2, 6, 7 };
+            final Function<Competitor, Double> prepared = leaderboard.getScoringScheme()
+                    .prepareNetPoints((RegattaLeaderboardImpl) leaderboard, leaderboard.getRaceColumns(), AFTER).get();
             for (int i = 0; i < ranks.length; i++) {
                 assertEquals(expected[i], leaderboard.getNetPoints(competitor(ranks[i]), AFTER), TOLERANCE,
                         "Final wins, including manually entered carry exactly once, for q" + ranks[i]);
+                assertEquals(expected[i], prepared.apply(competitor(ranks[i])), TOLERANCE,
+                        "Prepared displayed Final wins for q" + ranks[i]);
             }
         }
 

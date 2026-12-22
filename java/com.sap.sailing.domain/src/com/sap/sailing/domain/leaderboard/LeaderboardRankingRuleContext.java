@@ -62,6 +62,16 @@ public interface LeaderboardRankingRuleContext {
      */
     Double getTotalPoints(final Competitor competitor, final RaceColumn column);
 
+    /**
+     * Recognizes this column's win or carry contribution from captured total points. The standard
+     * calculation reuses completed bulk evidence when the scheme explicitly supports it; external
+     * contexts and other schemes retain the original callback. This does not apply Series resets.
+     */
+    default int getWinCount(final Competitor competitor, final RaceColumn column) {
+        return getScoringScheme().getWinCount(getCapturedLeaderboard(), competitor, column,
+                getTotalPoints(competitor, column), getTimePoint(), other -> getTotalPoints(other, column), getTrackingCache());
+    }
+
     /** Returns cached weighted/discarded net points, or null for a missing value or an unprepared key. */
     Double getNetPoints(final Competitor competitor, final RaceColumn column);
 

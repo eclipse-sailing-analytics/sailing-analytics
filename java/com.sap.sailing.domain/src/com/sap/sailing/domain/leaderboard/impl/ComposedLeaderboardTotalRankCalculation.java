@@ -1,8 +1,10 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
 import java.util.function.Supplier;
@@ -35,6 +37,7 @@ class ComposedLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRa
     private final LeaderboardRankingPolicy policy;
     private final List<RaceColumn> selectedColumns;
     private final CalculationLocalRankingResults dependentResults = new CalculationLocalRankingResults();
+    private final Map<RaceColumn, RankingResultDefinition<Optional<Map<Competitor, Integer>>>> winCounts;
 
     @Override
     public <T> T getResult(final RankingResultDefinition<T> definition) {
@@ -51,6 +54,35 @@ class ComposedLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRa
                 raceColumnsToConsider, totalPointsSupplier, cache);
         this.policy = policy;
         this.selectedColumns = policyContext.getRaceColumns();
+        final Map<RaceColumn, RankingResultDefinition<Optional<Map<Competitor, Integer>>>> definitions = new HashMap<>();
+        for (final RaceColumn column : selectedColumns) {
+            definitions.put(column, new RankingResultDefinition<>(context -> leaderboard.getScoringScheme()
+                    .prepareWinCounts(leaderboard, column, timePoint, other -> getTotalPoints(other, column), cache)
+                    .map(counts -> Collections.unmodifiableMap(new HashMap<>(counts)))));
+        }
+        winCounts = Collections.unmodifiableMap(definitions);
+    }
+
+    @Override
+    Pair<Integer, Boolean> getNewNumberOfMedalRacesWon(final int previousWins, final boolean pendingReset,
+            final Competitor competitor, final RaceColumn column) {
+        final Optional<Map<Competitor, Integer>> prepared = getResult(winCounts.get(column));
+        return prepared.isPresent()
+                ? ScoringScheme.updateNumberOfMedalRacesWon(previousWins, pendingReset, column,
+                        getTotalPoints(competitor, column), prepared.get().get(competitor))
+                : super.getNewNumberOfMedalRacesWon(previousWins, pendingReset, competitor, column);
+    }
+
+    @Override
+    public int getWinCount(final Competitor competitor, final RaceColumn column) {
+        final Optional<Map<Competitor, Integer>> prepared;
+        if (scoringScheme == leaderboard.getScoringScheme() && winCounts.containsKey(column)) {
+            prepared = getResult(winCounts.get(column));
+        } else {
+            prepared = Optional.empty();
+        }
+        return prepared.isPresent() ? prepared.get().getOrDefault(competitor, /* defaultValue */ 0)
+                : LeaderboardRankingRuleContext.super.getWinCount(competitor, column);
     }
 
     /**

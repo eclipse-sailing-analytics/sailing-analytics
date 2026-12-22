@@ -6,6 +6,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.Function;
 
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
@@ -39,7 +41,7 @@ public class FirstToWinPointsStageRankingRule implements LeaderboardRankingRule 
     private final List<RaceColumn> finalColumns;
     private final RaceColumn openingPlaceColumn;
     private final int target;
-    private final RankingResultDefinition<Map<Competitor, Integer>> wins;
+    private final RankingResultDefinition<WinEvidence> wins;
     private final RankingResultDefinition<IndependentRankingResult> opening;
 
     public FirstToWinPointsStageRankingRule(final List<RaceColumn> finalColumns, final RaceColumn openingPlaceColumn,
@@ -76,7 +78,8 @@ public class FirstToWinPointsStageRankingRule implements LeaderboardRankingRule 
     private int compareFinal(final LeaderboardRankingRuleContext context, final Competitor first,
             final List<Pair<RaceColumn, Double>> firstScores, final Competitor second,
             final List<Pair<RaceColumn, Double>> secondScores) {
-        final Map<Competitor, Integer> counts = context.getResult(wins);
+        final WinEvidence evidence = context.getResult(wins);
+        final Map<Competitor, Integer> counts = evidence.counts;
         final Comparator<Double> scoreOrder = context.getScoringScheme().getScoreComparator(context.isNullScoresAreBetter());
         final int winsComparison = WinCountRanking.compare(counts.get(first), counts.get(second), target);
         final int totalComparison;
@@ -87,7 +90,7 @@ public class FirstToWinPointsStageRankingRule implements LeaderboardRankingRule 
         }
         final int openingComparison;
         if (totalComparison == 0 && openingPlaceColumn != null && finalColumns.contains(openingPlaceColumn)
-                && counts.values().stream().noneMatch(count -> count >= target)) {
+                && !evidence.targetReached) {
             openingComparison = scoreOrder.compare(context.getTotalPoints(first, openingPlaceColumn),
                     context.getTotalPoints(second, openingPlaceColumn));
         } else {
@@ -133,15 +136,35 @@ public class FirstToWinPointsStageRankingRule implements LeaderboardRankingRule 
         return result;
     }
 
-    private Map<Competitor, Integer> countWins(final LeaderboardRankingRuleContext context) {
+    private WinEvidence countWins(final LeaderboardRankingRuleContext context) {
         final Map<Competitor, Integer> result = new HashMap<>();
         for (final Competitor competitor : context.getCapturedLeaderboard().getCompetitors()) {
-            result.put(competitor, WinCountRanking.count(context.getScoringScheme(), finalColumns,
-                    context.getCapturedLeaderboard(), competitor,
-                    (sailor, column) -> context.getScoringScheme().isValidInNetScore(context.getCapturedLeaderboard(),
-                            column, sailor, context.getTimePoint()) ? context.getTotalPoints(sailor, column) : null,
-                    context.getTimePoint(), context.getTrackingCache()));
+            result.put(competitor, /* value */ 0);
         }
-        return Collections.unmodifiableMap(result);
+        for (final RaceColumn column : finalColumns) {
+            final Function<Competitor, Double> points = sailor -> context.getScoringScheme().isValidInNetScore(
+                    context.getCapturedLeaderboard(), column, sailor, context.getTimePoint())
+                            ? context.getTotalPoints(sailor, column) : null;
+            final Optional<Map<Competitor, Integer>> prepared = context.getScoringScheme().prepareWinCounts(
+                    context.getCapturedLeaderboard(), column, context.getTimePoint(), points, context.getTrackingCache());
+            for (final Map.Entry<Competitor, Integer> entry : result.entrySet()) {
+                final Competitor competitor = entry.getKey();
+                final int count = prepared.isPresent() ? prepared.get().get(competitor)
+                        : context.getScoringScheme().getWinCount(context.getCapturedLeaderboard(), competitor, column,
+                                points.apply(competitor), context.getTimePoint(), points, context.getTrackingCache());
+                entry.setValue(entry.getValue() + count);
+            }
+        }
+        return new WinEvidence(Collections.unmodifiableMap(result), result.values().stream().anyMatch(count -> count >= target));
+    }
+
+    private static class WinEvidence {
+        private final Map<Competitor, Integer> counts;
+        private final boolean targetReached;
+
+        private WinEvidence(final Map<Competitor, Integer> counts, final boolean targetReached) {
+            this.counts = counts;
+            this.targetReached = targetReached;
+        }
     }
 }

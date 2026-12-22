@@ -37,12 +37,17 @@ The two completed bug fixes are:
   preceding-stage comparison. The regression demonstrates a public-callback
   defect; it does not establish a historical complete-leaderboard placing change.
 
-**Performance status, verified 22 December:** measurement and an isolated
-sort-and-tied-group prototype are complete; production integration is not.
-`IndependentRankingResult` still constructs its quadratic comparison matrix.
-Replacing that implementation and eliminating repeated population scans in its
-called helpers remain implementation work, not merely benchmark acceptance.
-See [the measurements and follow-through](../INDEPENDENT_RANKING_PERFORMANCE.md).
+**Performance integration, 22 December:** production code now uses sorted sporting
+tie intervals instead of the quadratic matrix, with calculation-local fleet wins,
+Final evidence and historical heat positions. Viewer and race-prefix totals reuse
+request-local win evidence while retaining fractional carries. See
+[the implementation, verification and measurements](../INDEPENDENT_RANKING_PERFORMANCE.md).
+All 538 focused tests pass and Eclipse reports zero errors/warnings. The
+integration is on `bug5788`. The older tracked-score penalty-adjustment scan remains
+quadratic; the performance report distinguishes that remaining whole-pipeline
+cost from the completed independent-result/helper integration.
+The earlier green CI at `7d726e097ea` predates this integration; obtain exact-head
+CI after publication before merge.
 
 **Naming clarification:** the new runtime types are `LeaderboardRankingPolicy`,
 `LeaderboardRankingPolicyContext` and `LeaderboardRankingRuleContext`. They order
@@ -85,7 +90,7 @@ is revision-specific; obtain CI for the new pushed revision before merge.
 ## Documents
 
 - [Independent ranking performance](../INDEPENDENT_RANKING_PERFORMANCE.md):
-  measured quadratic constructor cost and sort-and-tied-group prototype;
+  integrated sorted results, helper/display preparation and before/after evidence;
   the numerical-divergence follow-up is deferred.
 - [Further historical elimination migration](../HISTORICAL_ELIMINATION_MIGRATION.md):
   proposed next steps for old iQFOiL and two-heat Kite, existing composition,

@@ -2,6 +2,7 @@ package com.sap.sailing.domain.leaderboard.impl;
 
 import java.util.Comparator;
 import java.util.function.BiFunction;
+import java.util.function.ToIntFunction;
 
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
@@ -32,8 +33,15 @@ public class WinBasedStageRanking {
             final BiFunction<Competitor, RaceColumn, T> raceEvidence, final Comparator<T> raceComparator,
             final Comparator<Competitor> fallback, final TimePoint timePoint,
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
-        final int winsComparison = WinCountRanking.compare(WinCountRanking.count(scheme, winColumns, leaderboard, first, points, timePoint, cache),
-                WinCountRanking.count(scheme, winColumns, leaderboard, second, points, timePoint, cache),
+        return compare(first, second, competitor -> WinCountRanking.count(scheme, winColumns, leaderboard,
+                competitor, points, timePoint, cache), tieColumns, raceEvidence, raceComparator, fallback);
+    }
+
+    /** Reuses prepared stage totals while retaining the same reverse-race and fallback decisions. */
+    public static <T> int compare(final Competitor first, final Competitor second, final ToIntFunction<Competitor> wins,
+            final Iterable<? extends RaceColumn> tieColumns, final BiFunction<Competitor, RaceColumn, T> raceEvidence,
+            final Comparator<T> raceComparator, final Comparator<Competitor> fallback) {
+        final int winsComparison = WinCountRanking.compare(wins.applyAsInt(first), wins.applyAsInt(second),
                 /* minimumWinsToCompare */ 0);
         final int raceComparison;
         if (winsComparison == 0) {

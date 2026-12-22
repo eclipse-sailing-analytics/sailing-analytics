@@ -4,6 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
+import java.util.function.ToIntFunction;
 
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.Fleet;
@@ -29,6 +30,14 @@ public class HeatStageRanking {
     public static int compare(final Competitor first, final Competitor second, final Function<Competitor, Fleet> heat,
             final Function<Fleet, Iterable<Competitor>> population, final Comparator<Competitor> inHeatOrder,
             final Comparator<Competitor> fallback, final BiConsumer<Competitor, Competitor> missingHeat) {
+        return comparePrepared(first, second, heat, competitor -> rank(competitor, population.apply(heat.apply(competitor)), inHeatOrder),
+                inHeatOrder, fallback, missingHeat);
+    }
+
+    /** Uses previously prepared sequential heat positions, preserving the same within-heat and fallback rules. */
+    public static int comparePrepared(final Competitor first, final Competitor second, final Function<Competitor, Fleet> heat,
+            final ToIntFunction<Competitor> rank, final Comparator<Competitor> inHeatOrder,
+            final Comparator<Competitor> fallback, final BiConsumer<Competitor, Competitor> missingHeat) {
         final Fleet firstHeat = heat.apply(first);
         final Fleet secondHeat = heat.apply(second);
         final int result;
@@ -43,8 +52,7 @@ public class HeatStageRanking {
                 missingHeat.accept(second, first);
                 heatComparison = -1;
             } else {
-                heatComparison = Integer.compare(rank(first, population.apply(firstHeat), inHeatOrder),
-                        rank(second, population.apply(secondHeat), inHeatOrder));
+                heatComparison = Integer.compare(rank.applyAsInt(first), rank.applyAsInt(second));
             }
             if (heatComparison == 0) {
                 result = fallback.compare(first, second);

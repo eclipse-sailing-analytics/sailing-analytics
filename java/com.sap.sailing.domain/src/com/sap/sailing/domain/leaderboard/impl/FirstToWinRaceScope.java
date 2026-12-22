@@ -34,12 +34,22 @@ public class FirstToWinRaceScope {
             final Predicate<RaceColumn> carryColumn, final int target, final ScoringScheme scheme,
             final Leaderboard leaderboard, final BiFunction<Competitor, RaceColumn, Double> points,
             final TimePoint timePoint, final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        return select(columns, carryColumn, target, leaderboard.getCompetitors(), points,
+                (competitor, column) -> scheme.getWinCount(leaderboard, competitor, column,
+                        points.apply(competitor, column), timePoint, other -> points.apply(other, column), cache));
+    }
+
+    /** Uses calculation-local win evidence without repeating winner recognition for every prefix comparison. */
+    public static List<RaceColumn> select(final Iterable<? extends RaceColumn> columns,
+            final Predicate<RaceColumn> carryColumn, final int target, final Iterable<Competitor> population,
+            final BiFunction<Competitor, RaceColumn, Double> points,
+            final BiFunction<Competitor, RaceColumn, Integer> winCount) {
         if (target < 1) {
             throw new IllegalArgumentException("A win target must be positive");
         }
         final List<RaceColumn> selected = new ArrayList<>();
         final Map<Competitor, Integer> wins = new HashMap<>();
-        for (final Competitor competitor : leaderboard.getCompetitors()) {
+        for (final Competitor competitor : population) {
             wins.put(competitor, /* value */ 0);
         }
         for (final RaceColumn column : columns) {
@@ -48,8 +58,7 @@ public class FirstToWinRaceScope {
             for (final Map.Entry<Competitor, Integer> entry : wins.entrySet()) {
                 final Competitor competitor = entry.getKey();
                 final Double score = points.apply(competitor, column);
-                entry.setValue(entry.getValue() + scheme.getWinCount(leaderboard, competitor, column, score,
-                        timePoint, other -> points.apply(other, column), cache));
+                entry.setValue(entry.getValue() + winCount.apply(competitor, column));
                 targetReached |= score != null && entry.getValue() >= target;
             }
             if (!carryColumn.test(column) && targetReached) {
