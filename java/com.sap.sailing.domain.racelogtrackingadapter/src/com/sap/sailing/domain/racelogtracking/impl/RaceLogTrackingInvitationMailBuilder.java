@@ -17,13 +17,16 @@ import javax.imageio.ImageIO;
 import javax.mail.MessagingException;
 
 import com.sap.sailing.domain.base.Event;
+import com.sap.sailing.domain.common.CompetitorAppLink;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
+import com.sap.sse.common.Util;
 import com.sap.sse.common.media.MediaTagConstants;
 import com.sap.sse.mail.SerializableDefaultMimeBodyPartSupplier;
 import com.sap.sse.mail.SerializableFileMimeBodyPartSupplier;
 import com.sap.sse.mail.SerializableMultipartMimeBodyPartSupplier;
 import com.sap.sse.mail.SerializableMultipartSupplier;
 import com.sap.sse.shared.media.ImageDescriptor;
+import com.sap.sse.shared.util.impl.NonGwtUrlHelper;
 
 /**
  * Builder to create invitation mails for competitor and buoy tracking. This class ensures that the mail is being sent
@@ -124,6 +127,62 @@ abstract class RaceLogTrackingInvitationMailBuilder {
             mixedSupplier.addBodyPart(new SerializableFileMimeBodyPartSupplier(img, contentType, filename));
         }
         return mixedSupplier;
+    }
+
+    /**
+     * Offers apps other than Sail Insight to the invited competitor, each with its own button. Adds nothing to the mail
+     * if there are no such apps.
+     * 
+     * @param checkinUrl
+     *            the same URL as passed to {@link #addSailInsightDeeplink(String, String, String)}
+     */
+    RaceLogTrackingInvitationMailBuilder addCompetitorAppDeeplinks(final String checkinUrl,
+            final Iterable<CompetitorAppLink> competitorAppLinks) {
+        if (!Util.isEmpty(competitorAppLinks)) {
+            final String introText = RaceLogTrackingI18n.otherAppsIntro(locale);
+            this.html.append("<p>").append(escapeHtml(introText)).append("</p>");
+            this.text.append(introText).append(TEXT_LINE_BREAK).append(TEXT_LINE_BREAK);
+            this.html.append("<table border=\"0\" cellspacing=\"20px\" cellpadding=\"0px\">");
+            for (final CompetitorAppLink competitorAppLink : competitorAppLinks) {
+                final String url = competitorAppLink.getInvitationUrl(checkinUrl, NonGwtUrlHelper.INSTANCE);
+                final Function<Locale, String> textFactory = locale -> RaceLogTrackingI18n.registerWithApp(locale,
+                        competitorAppLink.getName());
+                this.html.append("<tr>");
+                this.html.append("<td>");
+                // name and URL template are entered by users; the URL usually contains an ampersand
+                this.addHtmlLink(escapeHtml(url),
+                        textFactory.andThen(RaceLogTrackingInvitationMailBuilder::escapeHtml));
+                this.html.append("</td>");
+                this.html.append("</tr>");
+                this.addTextLink(url, textFactory);
+            }
+            this.html.append("</table>");
+        }
+        return this;
+    }
+
+    /**
+     * @return {@code text} such that it can be used as the content of an HTML element as well as in an attribute value
+     */
+    private static String escapeHtml(final String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;").replace("'",
+                "&#39;");
+    }
+
+    protected void addHtmlLink(final String url, final Function<Locale, String> textFactory) {
+        final String anchor = "<a href=\"" + url + "\" style=\"color:#fff; text-decoration:none;\">";
+        // outer href for clickablity of the whole button
+        this.html.append(anchor);
+        // table being used for the styling, as some mail clients have isssues with divs
+        this.html.append("<table width=\"100%\" style=\"background-color: #337ab7; color:#fff;\"><tr>");
+        this.html.append("<td style=\"padding: 15px; text-align: center; color:#fff;\">");
+        // inner href, so that outlook does work (it does not recognize the outer)
+        this.html.append(anchor);
+        this.html.append(textFactory.apply(locale));
+        this.html.append("</a>");
+        this.html.append("</td>");
+        this.html.append("</tr></table>");
+        this.html.append("</a>");
     }
 
     protected void addTextLink(String url, final Function<Locale, String> textFactory) {

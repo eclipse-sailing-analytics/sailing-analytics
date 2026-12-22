@@ -28,6 +28,8 @@ import com.sap.sailing.domain.base.Waypoint;
 import com.sap.sailing.domain.base.configuration.DeviceConfiguration;
 import com.sap.sailing.domain.base.impl.DynamicBoat;
 import com.sap.sailing.domain.base.impl.DynamicCompetitor;
+import com.sap.sailing.domain.common.CompetitorAppLink;
+import com.sap.sailing.domain.common.CompetitorAppLinksConfiguration;
 import com.sap.sailing.domain.common.RaceIdentifier;
 import com.sap.sailing.domain.common.Wind;
 import com.sap.sailing.domain.common.WindSource;
@@ -130,6 +132,17 @@ public interface DomainObjectFactory {
     void loadLeaderboardGroupLinksForEvents(EventResolver eventResolver, LeaderboardGroupResolver leaderboardGroupResolver);
 
     SailingServerConfiguration loadServerConfiguration();
+
+    /**
+     * Loads this server's {@link CompetitorAppLinksConfiguration#getOwnLinksOrNull() own links} to apps that are
+     * offered to competitors in addition to Sail Insight.
+     * <p>
+     * If the database can't be read, this method throws an exception instead of returning {@code null}. Otherwise, the
+     * server would use its default links, offering apps which an administrator may have switched off.
+     * 
+     * @return {@code null} if and only if no links, not even an empty list, have been stored
+     */
+    List<CompetitorAppLink> loadCompetitorAppLinks();
 
     Iterable<RemoteSailingServerReference> loadAllRemoteSailingServerReferences();
     

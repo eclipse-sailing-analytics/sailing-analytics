@@ -57,6 +57,7 @@ import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.base.SharedDomainFactory;
 import com.sap.sailing.domain.base.Waypoint;
 import com.sap.sailing.domain.base.impl.CourseDataImpl;
+import com.sap.sailing.domain.common.CompetitorAppLink;
 import com.sap.sailing.domain.common.CourseDesignerMode;
 import com.sap.sailing.domain.common.MailInvitationType;
 import com.sap.sailing.domain.common.NotFoundException;
@@ -324,7 +325,8 @@ public class RaceLogTrackingAdapterImpl implements RaceLogTrackingAdapter {
     @Override
     public void inviteCompetitorsForTrackingViaEmail(Event event, Leaderboard leaderboard, Regatta regatta,
             String serverUrlWithoutTrailingSlash, Set<Competitor> competitors, String legacyIOSAppUrl, String legacyAndroidAppUrl,
-            Locale locale, MailInvitationType type) throws MailException {
+            Locale locale, MailInvitationType type, final Iterable<CompetitorAppLink> competitorAppLinks)
+            throws MailException {
         final StringBuilder occuredExceptions = new StringBuilder();
         for (final Competitor competitor : competitors) {
             final String toAddress = competitor.getEmail();
@@ -339,7 +341,8 @@ public class RaceLogTrackingAdapterImpl implements RaceLogTrackingAdapter {
                             .addEventLogo(event)
                             .addHeadline(event, leaderboard)
                             .addSailInSightIntroductoryText(competitor.getName())
-                            .addSailInsightDeeplink(url, legacyIOSAppUrl, legacyAndroidAppUrl);
+                            .addSailInsightDeeplink(url, legacyIOSAppUrl, legacyAndroidAppUrl)
+                            .addCompetitorAppDeeplinks(url, competitorAppLinks);
                     getMailService().sendMail(toAddress, mail.getSubject(), mail.getMultipartSupplier());
                 } catch (MessagingException | MailException | IOException e) {
                     logger.log(Level.SEVERE, "Error while trying to send invitation mail to competitor"

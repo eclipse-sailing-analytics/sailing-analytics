@@ -108,6 +108,7 @@ import com.sap.sailing.domain.base.Waypoint;
 import com.sap.sailing.domain.base.configuration.DeviceConfiguration;
 import com.sap.sailing.domain.base.configuration.RegattaConfiguration;
 import com.sap.sailing.domain.base.impl.FleetImpl;
+import com.sap.sailing.domain.common.CompetitorAppLink;
 import com.sap.sailing.domain.common.DeviceIdentifier;
 import com.sap.sailing.domain.common.MaxPointsReason;
 import com.sap.sailing.domain.common.RaceIdentifier;
@@ -605,6 +606,31 @@ public class MongoObjectFactoryImpl implements MongoObjectFactory {
                     currentServerConfig, newServerConfig, new ReplaceOptions().upsert(true));
         } else {
             serverCollection.insertOne(newServerConfig);
+        }
+    }
+
+    @Override
+    public void storeCompetitorAppLinks(final Iterable<CompetitorAppLink> competitorAppLinksOrNull) {
+        final MongoCollection<Document> competitorAppLinksCollection = database
+                .getCollection(CollectionNames.COMPETITOR_APP_LINKS.name()).withWriteConcern(WriteConcern.ACKNOWLEDGED);
+        final Document query = new Document("_id", CollectionNames.COMPETITOR_APP_LINKS.name());
+        if (competitorAppLinksOrNull == null) {
+            competitorAppLinksCollection.deleteOne(query);
+        } else {
+            final List<Document> linkDocuments = new ArrayList<>();
+            for (final CompetitorAppLink link : competitorAppLinksOrNull) {
+                final Document linkDocument = new Document(FieldNames.COMPETITOR_APP_LINK_NAME.name(), link.getName());
+                linkDocument.put(FieldNames.COMPETITOR_APP_LINK_INVITATION_URL_TEMPLATE.name(),
+                        link.getInvitationUrlTemplate());
+                if (link.isSupportsOpenRegattas()) {
+                    linkDocument.put(FieldNames.COMPETITOR_APP_LINK_OPEN_REGATTA_URL_TEMPLATE.name(),
+                            link.getOpenRegattaUrlTemplate());
+                }
+                linkDocuments.add(linkDocument);
+            }
+            competitorAppLinksCollection.replaceOne(query,
+                    new Document(FieldNames.COMPETITOR_APP_LINKS.name(), linkDocuments),
+                    new ReplaceOptions().upsert(true));
         }
     }
 

@@ -25,6 +25,17 @@
           <div class="innerContent">
           <h2 class="articleSubheadline">December 2026</h2>
           <ul class="bulletList">
+                <li>Competitors can now be invited to track with apps other than Sail Insight. Administrators can list such
+                    apps under <em>Advanced / Local Server</em>, each with a name and one or two link templates. In
+                    addition to the permission to see this tab, this needs the new permission
+                    <code>SERVER:CONFIGURE_COMPETITOR_APP_LINKS</code>, which the role <code>server_admin</code>
+                    includes. The invitation e-mails then offer these apps in addition to Sail Insight, and
+                    the dialogs that show the QR codes for mapping a device to a competitor or boat and for
+                    registering for an open regatta let the organizer choose the app. A default list can be provided
+                    with the environment variable <code>COMPETITOR_APP_LINKS</code>. Servers without
+                    such apps offer only Sail Insight, as before. See the
+                    <a href="https://wiki.sapsailing.com/wiki/howto/misc/qr-codes">wiki page on QR codes</a> for
+                    the format of the templates.</li>
                 <li>The Chargebee subscription webhook now acknowledges event types it does not handle, such as
                     <code>payment_intent_created</code>, which Chargebee emits when a user opens a checkout page.
                     Previously, the server denied such events because it could not find the customer in their

@@ -2615,4 +2615,26 @@ public interface StringMessages extends com.sap.sse.gwt.client.StringMessages,
     String unknownError(String name);
     String pendingServerOperations(Integer numberOfPendingServerOperations);
     String masterDataImportOnlyFromTrustedDomains(String trustedDomains, String host);
+    String competitorApp();
+    String competitorApps();
+    String competitorAppsHint();
+    String noCompetitorApps();
+    String usingOwnCompetitorApps();
+    String usingDefaultCompetitorApps();
+    String addCompetitorApp();
+    String editCompetitorApp();
+    String doYouReallyWantToRemoveCompetitorApp(String appName);
+    String doYouReallyWantToResetCompetitorApps();
+    String successfullyUpdatedCompetitorApps();
+    String errorLoadingCompetitorApps(String message);
+    String invitationUrlTemplate();
+    String invitationUrlTemplateHint(String checkinUrlPlaceholder);
+    String openRegattaUrlTemplate();
+    String openRegattaUrlTemplateHint(String serverPlaceholder, String regattaNamePlaceholder, String secretPlaceholder,
+            String eventIdPlaceholder);
+    String invalidCompetitorAppName(int maximumLength);
+    String competitorAppWithThisNameAlreadyExists();
+    String invalidInvitationUrlTemplate(String checkinUrlPlaceholder, int maximumLength);
+    String invalidOpenRegattaUrlTemplate(String serverPlaceholder, String regattaNamePlaceholder,
+            String secretPlaceholder, String eventIdPlaceholder, int maximumLength);
 }

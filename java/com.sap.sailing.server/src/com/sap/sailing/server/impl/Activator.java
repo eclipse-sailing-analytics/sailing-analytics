@@ -125,6 +125,13 @@ public class Activator implements BundleActivator {
     
     private static final String RESTORE_TRACKED_RACES_PROPERTY_NAME = "restore.tracked.races";
 
+    /**
+     * Name of the environment variable with the apps that this server offers to competitors in addition to Sail Insight
+     * as long as no administrator has configured them; for the format see {@link CompetitorAppLinksJsonParser}. This is
+     * not a system property because the {@code start} script splits system properties at spaces.
+     */
+    private static final String COMPETITOR_APP_LINKS_ENV_VARIABLE_NAME = "COMPETITOR_APP_LINKS";
+
     private static ExtenderBundleTracker extenderBundleTracker;
 
     private static BundleContext context;
@@ -488,6 +495,8 @@ public class Activator implements BundleActivator {
                 notificationService, trackedRaceStatisticsCache, restoreTrackedRaces, securityServiceTracker,
                 sharedSailingDataTracker, replicationServiceTracker, scoreCorrectionProviderServiceTracker, competitorProviderServiceTracker,
                 resultUrlRegistryServiceTracker, brandingConfigurationServiceTracker, sailingServerFactoryTracker);
+        racingEventService.setDefaultCompetitorAppLinks(
+                new CompetitorAppLinksJsonParser().parse(System.getenv(COMPETITOR_APP_LINKS_ENV_VARIABLE_NAME)));
         notificationService.setRacingEventService(racingEventService);
         // start watching out for MasterDataImportClassLoaderService instances in the OSGi service registry and manage
         // the combined class loader accordingly:

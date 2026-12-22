@@ -25,6 +25,8 @@ import com.sap.sailing.domain.base.SailingServerConfiguration;
 import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.base.Waypoint;
 import com.sap.sailing.domain.base.configuration.DeviceConfiguration;
+import com.sap.sailing.domain.common.CompetitorAppLink;
+import com.sap.sailing.domain.common.CompetitorAppLinksConfiguration;
 import com.sap.sailing.domain.common.RaceIdentifier;
 import com.sap.sailing.domain.common.Wind;
 import com.sap.sailing.domain.common.WindSource;
@@ -113,6 +115,16 @@ public interface MongoObjectFactory {
     void removeEvent(Serializable id);
 
     void storeServerConfiguration(SailingServerConfiguration serverConfiguration);
+
+    /**
+     * Replaces this server's {@link CompetitorAppLinksConfiguration#getOwnLinksOrNull() own links} to apps that are
+     * offered to competitors in addition to Sail Insight.
+     * 
+     * @param competitorAppLinksOrNull
+     *            an empty list is stored as such and means that no other app is offered; {@code null} removes what has
+     *            been stored before, so that {@link DomainObjectFactory#loadCompetitorAppLinks()} returns {@code null}
+     */
+    void storeCompetitorAppLinks(Iterable<CompetitorAppLink> competitorAppLinksOrNull);
 
     /**
      * Stores a registered sailing server 

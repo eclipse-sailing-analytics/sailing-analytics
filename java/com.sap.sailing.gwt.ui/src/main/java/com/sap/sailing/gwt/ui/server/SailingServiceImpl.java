@@ -151,6 +151,7 @@ import com.sap.sailing.domain.base.configuration.impl.RegattaConfigurationImpl;
 import com.sap.sailing.domain.base.configuration.impl.SWCStartConfigurationImpl;
 import com.sap.sailing.domain.base.configuration.procedures.ConfigurableStartModeFlagRacingProcedureConfiguration;
 import com.sap.sailing.domain.base.impl.CourseDataImpl;
+import com.sap.sailing.domain.common.CompetitorAppLinksConfiguration;
 import com.sap.sailing.domain.common.CompetitorDescriptor;
 import com.sap.sailing.domain.common.DetailType;
 import com.sap.sailing.domain.common.DeviceIdentifier;
@@ -3554,6 +3555,11 @@ public class SailingServiceImpl extends ResultCachingProxiedRemoteServiceServlet
         ServerConfigurationDTO result = new ServerConfigurationDTO(sailingServerConfiguration.isStandaloneServer(),
                 isPublicServer(), isSelfServiceServer(), serverTenantDTO);
         return result;
+    }
+
+    @Override
+    public CompetitorAppLinksConfiguration getCompetitorAppLinksConfiguration() {
+        return getService().getCompetitorAppLinksConfiguration();
     }
     
     @Override

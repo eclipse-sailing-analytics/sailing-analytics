@@ -1,5 +1,8 @@
 package com.sap.sailing.gwt.ui.adminconsole;
 
+import com.google.gwt.core.client.GWT;
+import com.google.gwt.core.client.JavaScriptException;
+import com.google.gwt.dom.client.Style.Visibility;
 import com.google.gwt.event.dom.client.KeyUpEvent;
 import com.google.gwt.event.dom.client.KeyUpHandler;
 import com.google.gwt.event.logical.shared.ValueChangeEvent;
@@ -75,16 +78,32 @@ public abstract class BaseQRIdentifierWidget implements IsWidget {
     protected abstract String generateEncodedQRCodeContent() throws QRCodeURLCreationException;
     
     public void generateQRCode() {
+        // clearing a QR code leaves its image in place, which must not be shown together with another URL
+        setQRCodeVisible(false);
         try {
             String qrCodeUrl = generateEncodedQRCodeContent();
-            qrCodeComposite.setQrCodeContent(qrCodeUrl);
             error.setText("");
             url.setText(qrCodeUrl);
+            // without content, e.g., while a field is empty, there is no QR code to show
+            if (qrCodeUrl != null) {
+                qrCodeComposite.setQrCodeContent(qrCodeUrl);
+                setQRCodeVisible(true);
+            }
         } catch (QRCodeURLCreationException e) {
             setError(e.getMessage());
+        } catch (final JavaScriptException e) {
+            GWT.log("QR code generation failed: ", e);
+            setError(stringMessages.alternateTextIfQRCodeTooBig());
         }
     }
-    
+
+    /**
+     * An invisible QR code keeps its space.
+     */
+    private void setQRCodeVisible(final boolean visible) {
+        qrCodeComposite.getElement().getStyle().setVisibility(visible ? Visibility.VISIBLE : Visibility.HIDDEN);
+    }
+
     protected String getServerUrlWithoutFinalSlash() {
         final String result;
         final String serverUrl = serverBox.getValue();
