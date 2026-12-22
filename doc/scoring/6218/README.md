@@ -15,13 +15,34 @@ is retained as historical evidence.
 
 **Confirmed delivery direction:** review the existing `bug5788` branch for main,
 with Fortaleza as the priority. Include completed LowPoint/LowPointA82Only
-migrations, shared runtime/helpers/repairs, the new Kite/iQFOiL and reduced-points
-dinghy presets, and SCL 2022. Finish independent-result performance work while
-preserving fractional/epsilon corrections. Defer only further historical
+migrations, shared runtime/helpers and the two bug fixes described below, the new
+Kite/iQFOiL and reduced-points dinghy presets, and SCL 2022. Finish independent-result
+performance work while preserving fractional/epsilon corrections. Defer only further historical
 Kite/iQFOiL migration; a replacement delivery branch is unnecessary. The agreed
 Kiel/Vilamoura ARCHIVE rollout remains part of delivery after review, merge and
 downstream release, with complete replay and applicable Qualification policies.
 Floating-point divergence is set aside at Axel's request.
+
+The two completed bug fixes are:
+
+- **First-to-two last-Medal-race tie-break** (`fc2c9efab70`): an iterator positioned
+  at the end was passed to a forward filter, silently skipping that criterion.
+  It now walks backward to find the last scored Medal race. The historical audit
+  found placing changes for Vilamoura 2022 and Tutzing 2020, requiring the agreed
+  event-specific preset/carry settings. Tutzing's setting is already applied;
+  Vilamoura's preset migration remains part of the ARCHIVE rollout.
+- **Historical iQFOiL preceding-stage fallback** (`ed9d3837c7a`): the code read the
+  first competitor's scores twice instead of inspecting both competitors. It now
+  recognizes Medal participation by the second competitor when choosing the
+  preceding-stage comparison. The regression demonstrates a public-callback
+  defect; it does not establish a historical complete-leaderboard placing change.
+
+**Performance status, verified 22 December:** measurement and an isolated
+sort-and-tied-group prototype are complete; production integration is not.
+`IndependentRankingResult` still constructs its quadratic comparison matrix.
+Replacing that implementation and eliminating repeated population scans in its
+called helpers remain implementation work, not merely benchmark acceptance.
+See [the measurements and follow-through](../INDEPENDENT_RANKING_PERFORMANCE.md).
 
 **Naming clarification:** the new runtime types are `LeaderboardRankingPolicy`,
 `LeaderboardRankingPolicyContext` and `LeaderboardRankingRuleContext`. They order

@@ -110,8 +110,11 @@ work, including persistence, editor and replication support.
   sequential heat positions, lazy Opening result and recursive preceding-stage
   callbacks. Their behavior is deliberately different from the new format's
   direct Qualification fallback. Unreviewed subclasses retain callback selection.
-  In particular the unusual first-to-two last-Medal iterator behavior is retained;
-  a cleaner-looking reverse traversal failed an existing carry regression.
+  At the original 19 December checkpoint the first-to-two last-Medal iterator
+  behavior was retained. This was superseded by `fc2c9efab70` on 20 December:
+  backward traversal now restores the skipped tie criterion. The historical
+  impact audit and event-specific remedies are summarized in the
+  [review entry point](README.md#continue-the-review-here--21-december-update).
 - The new preset uses the existing public policy executor and shared components.
   Its enum entry is an adapter for existing selection/persistence APIs, not a new
   closed ranking-rule catalogue. The existing 28 enum entries and localized names
