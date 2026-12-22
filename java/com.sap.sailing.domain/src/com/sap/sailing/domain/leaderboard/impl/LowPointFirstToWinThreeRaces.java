@@ -79,7 +79,7 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
     private static final Logger logger = Logger.getLogger(LowPointFirstToWinThreeRaces.class.getName());
     
     private static final long serialVersionUID = 7072175334160798617L;
-    protected Optional<LeaderboardRankingPolicy> createWinBasedRankingPolicy(final LeaderboardRankingPolicyContext context) {
+    protected Optional<LeaderboardRankingPolicy> createWinBasedLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
         final Map<Integer, RankingResultDefinition<Comparator<Competitor>>> heats = new HashMap<>();
         if (context.getLeaderboard() instanceof RegattaLeaderboard) {
             int index = 0;
@@ -112,8 +112,8 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
 
     /** Heat ranking replaces ordinary Medal totals; unreviewed subclasses retain their callback path. */
     @Override
-    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
-        return getClass() == LowPointFirstToWinThreeRaces.class ? createWinBasedRankingPolicy(context) : Optional.empty();
+    public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
+        return getClass() == LowPointFirstToWinThreeRaces.class ? createWinBasedLeaderboardRankingPolicy(context) : Optional.empty();
     }
 
     /**

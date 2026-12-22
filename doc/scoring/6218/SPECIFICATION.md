@@ -271,9 +271,11 @@ of those events' rules. The Olympic preset's existing S13 policy is unchanged.
 
 Kiel uses the **direct Finals A8** repair independently of the Fortaleza reply.
 Integer-score pair regressions preserve the accepted Women's/Men's Skiff tie
-orders after removing the two confirmed artificial offsets. Complete historical
-replay, fresh captures, accepted-results comparison and class-specific
-Qualification applicability remain prerequisites to ARCHIVE migration. Some
+orders after removing the two confirmed artificial offsets. The 22 December fresh
+local/public comparison and complete corrected-score migration replays now preserve
+all 142 Skiff placings with direct Finals A8 and those offset removals. Reconstructed
+incomplete-event views, class-specific Qualification applicability and candidate
+migration acceptance remain open. Some
 retained split-fleet wording specifies A8.2-only Qualification. The planned
 migration pairs scheme selection and offset removal before candidate startup
 after review/merge/downstream release, alongside Vilamoura; it is not a live edit.

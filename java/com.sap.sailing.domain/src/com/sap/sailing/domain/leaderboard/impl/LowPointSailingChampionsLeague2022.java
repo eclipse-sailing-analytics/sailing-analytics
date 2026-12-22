@@ -54,7 +54,7 @@ public class LowPointSailingChampionsLeague2022 extends LowPoint {
     }
 
     @Override
-    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
         final Optional<LeaderboardRankingPolicy> result;
         if (getClass() == LowPointSailingChampionsLeague2022.class) {
             final List<RaceColumn> opening = new ArrayList<>();

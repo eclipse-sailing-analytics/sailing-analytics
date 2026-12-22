@@ -4,7 +4,37 @@ Axel subsequently authorized production implementation. The tests-first stopping
 point is superseded. The new preset is
 `LOW_POINT_2026_OLYMPIC_KITE_AND_IQFOIL`; the specification factory now selects it.
 
-## Latest checkpoint: dinghy alternatives and independent Qualification
+## Latest checkpoint: 22 December Qualification demand and review restart
+
+The latest follow-up completes `getLeaderboardRankingPolicy`/factory naming and
+documents `LadderEvidence`. Known finalists with decisive Final results avoid
+Qualification ranking; missing membership, prescribed fallback and complete-field
+classification still demand it. Score/discard preparation remains eager as on main.
+The earlier sorted-result/helper integration is published as `d5c63a71d09`.
+
+Final frozen verification: **436 tests in 14 classes, zero failures/skips**,
+zero Eclipse errors/warnings and clean Javadoc/doclint. This includes the 204 dinghy,
+38 Olympic and six demand-boundary cases. All 921 captured source hashes match the
+pre-publication workspace; measured production binaries match final verification.
+The earlier 538-test integration and 400-test dinghy campaigns below are separate,
+revision-specific results, not additional tests run on this follow-up.
+
+Complete Kiel corrected-score replays now pass for six baseline leaderboards and
+two Skiff migrations, each in snapshot and reverse competitor registration order.
+Both Skiff migrations preserve all 142 overall placings after only the two confirmed
+offset removals. Reconstructed incomplete-event views and class-specific policy
+applicability remain open. The local server restart/import baseline also passes;
+browser/admin, replication/mixed-version and deployment acceptance remain open.
+
+Start the whole-branch review at [README.md](README.md). It records accepted per-race
+tie ordering, deferred P3 issues #6383/#6384/#6385 and exact-head CI requirements.
+See [performance evidence](../INDEPENDENT_RANKING_PERFORMANCE.md) for the named
+intermediate-branch baseline, decisive-Final gains, full-field/allocation overhead
+and timing limits; [lock review](DEPENDENT_RESULT_LOCK_REVIEW.md) for the final
+acyclic dependency graph. Durable evidence: `lazy-qualification-20261222/` under
+`/home/uhl/data/SAP/sailing/research/bug6218/`.
+
+## 21 December checkpoint: dinghy alternatives and independent Qualification
 
 The follow-up adds three `LOW_POINT_REDUCED_POINTS_DINGHY_*` identities with
 one shared scheme and one Finals rule. Read
@@ -21,7 +51,7 @@ overload, the Olympic/SCL presets and all three new dinghy factory identities
 still select full A8. The dinghy runtime extension supports all six combinations;
 persisted Series/Regatta policy selection remains future work.
 
-Latest assertion-enabled verification: **400 passed, zero failures/errors/skips**:
+At that checkpoint, assertion-enabled verification: **400 passed, zero failures/errors/skips**:
 204 dinghy, 24 ordinary composition, 40 SCL, 38 Olympic, 34 scheme interaction,
 39 production replay, four historical first-to-two, four dependent-result,
 two elimination fallback, seven public extension and four comparator-contract
@@ -36,11 +66,10 @@ retains the same publication/callback order; its updated
 [lock review](DEPENDENT_RESULT_LOCK_REVIEW.md) and all four resolver regressions
 cover competing publication, recursive dependencies and failure cleanup.
 
-The review route now includes Kiel's direct-A8/offset migration beside Vilamoura.
-Fortaleza clarification, complete Kiel replay and class-specific Qualification
-checks remain open, as do browser/admin, restart/replication/mixed-version and
-performance acceptance. A passing local campaign does not complete close review
-or establish green CI for the newly published revision.
+The review route includes Kiel's direct-A8/offset migration beside Vilamoura.
+The 22 December checkpoint above supersedes this checkpoint's then-open complete
+Kiel replay and local restart work. Sporting clarification and remaining integration
+acceptance are still required; passing local tests do not establish exact-head CI.
 
 ## 21 December live Quarterfinal/Semifinal review follow-up
 
@@ -114,7 +143,7 @@ work, including persistence, editor and replication support.
   behavior was retained. This was superseded by `fc2c9efab70` on 20 December:
   backward traversal now restores the skipped tie criterion. The historical
   impact audit and event-specific remedies are summarized in the
-  [review entry point](README.md#continue-the-review-here--21-december-update).
+   [review entry point](README.md#continue-the-review-here--22-december-update).
 - The new preset uses the existing public policy executor and shared components.
   Its enum entry is an adapter for existing selection/persistence APIs, not a new
   closed ranking-rule catalogue. The existing 28 enum entries and localized names
@@ -262,6 +291,7 @@ The following are explicit remaining questions, not passing normative assertions
   console, result explanations and tutorial recordings remain later coordinated
   #5788 delivery. They are not certified by this preset checkpoint.
 
-Local extraction commits: `727d5fb` (legacy rule composition), `d946237`
+Historical extraction commits: `727d5fb` (legacy rule composition), `d946237`
 (dependent results/lock review), `bae4be7` (heat interleaving/stage protection).
-No push or benchmark interval was performed.
+The original checkpoint had not yet been pushed or benchmarked; subsequent
+publication and measurement evidence is summarized at the top of this document.

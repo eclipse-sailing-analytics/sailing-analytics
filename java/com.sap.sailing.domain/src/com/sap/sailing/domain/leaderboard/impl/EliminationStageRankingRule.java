@@ -2,9 +2,12 @@ package com.sap.sailing.domain.leaderboard.impl;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 
 import com.sap.sailing.domain.base.Competitor;
@@ -21,17 +24,21 @@ import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
  * Direct entrants remain protected by {@link DirectQualificationPromotions}, even without assignments.
  * <p>
  * Stages are ordered by sporting progression, not localized names. A stage rule receives the independent
- * Qualification result as its fallback; it may count wins or compare a single race. This separates common
+ * Qualification comparator as a lazy fallback; it may count wins or compare a single race. This separates common
  * classification from stage scoring and allows independently supplied OSGi rules to reuse the mechanism.
  * The caller must place authoritative fleets first. Rebuild the owning calculation after correcting or
  * invalidating results; the rule stores definitions only, never mutable event evidence.
  */
 public class EliminationStageRankingRule implements LeaderboardRankingRule {
-    /** A stage-specific sporting order. Zero preserves a genuine unresolved sporting tie. */
+    /**
+     * A stage-specific sporting order. Call the supplied Qualification comparator only if the stage's
+     * own criteria leave the pair tied: invoking it prepares the independent Qualification result on demand.
+     * Zero preserves a genuine unresolved sporting tie.
+     */
     @FunctionalInterface
     public interface StageOrder {
         int compare(LeaderboardRankingRuleContext context, List<RaceColumn> columns, Competitor first, Competitor second,
-                IndependentRankingResult qualification);
+                Comparator<Competitor> qualification);
     }
 
     private final List<List<RaceColumn>> stages;
@@ -41,6 +48,7 @@ public class EliminationStageRankingRule implements LeaderboardRankingRule {
     private final Predicate<RaceColumn> carryColumn;
     private final RankingResultDefinition<IndependentRankingResult> qualification;
     private final RankingResultDefinition<LadderEvidence> evidence;
+    private final List<RankingResultDefinition<IndependentRankingResult>> stageResults;
 
     public EliminationStageRankingRule(final List<? extends List<RaceColumn>> stages, final List<StageOrder> orders,
             final DirectQualificationPromotions promotions, final List<StagePromotionConnection> connections,
@@ -65,6 +73,12 @@ public class EliminationStageRankingRule implements LeaderboardRankingRule {
         final List<RaceColumn> opening = Collections.unmodifiableList(new ArrayList<>(qualificationColumns));
         this.qualification = new RankingResultDefinition<>(context -> IndependentRankingResult.qualification(context, opening));
         this.evidence = new RankingResultDefinition<>(this::prepareEvidence);
+        final List<RankingResultDefinition<IndependentRankingResult>> results = new ArrayList<>();
+        for (int stage = 0; stage < stages.size(); stage++) {
+            final int stageIndex = stage;
+            results.add(new RankingResultDefinition<>(context -> prepareStageResult(context, stageIndex)));
+        }
+        this.stageResults = Collections.unmodifiableList(results);
     }
 
     @Override
@@ -72,17 +86,21 @@ public class EliminationStageRankingRule implements LeaderboardRankingRule {
         final Competitor first = comparison.getO1();
         final Competitor second = comparison.getO2();
         final LadderEvidence ladder = context.getResult(evidence);
-        final IndependentRankingResult opening = ladder.qualification;
-        final int firstStage = ladder.reachedStages.get(first);
-        final int secondStage = ladder.reachedStages.get(second);
-        final int stageComparison = promotions.compareReachedStages(firstStage, secondStage, opening.getWorstRank(first),
-                opening.getWorstRank(second), stages.size());
+        final int firstStage = context.getResult(ladder.reachedStages.get(first));
+        final int secondStage = context.getResult(ladder.reachedStages.get(second));
         final int result;
-        if (stageComparison == 0) {
-            result = firstStage < 0 ? opening.compare(first, second)
-                    : ladder.results.get(firstStage).compare(first, second);
+        if (firstStage == secondStage) {
+            result = firstStage < 0 ? context.getResult(qualification).compare(first, second)
+                    : compareInStage(context, firstStage, first, second);
         } else {
-            result = stageComparison;
+            final int laterStage = Math.max(firstStage, secondStage);
+            if (promotions.getNumberBypassing(laterStage, stages.size()) == 0) {
+                result = Integer.compare(secondStage, firstStage);
+            } else {
+                final IndependentRankingResult opening = context.getResult(qualification);
+                result = promotions.compareReachedStages(firstStage, secondStage, opening.getWorstRank(first),
+                        opening.getWorstRank(second), stages.size());
+            }
         }
         return result;
     }
@@ -91,47 +109,89 @@ public class EliminationStageRankingRule implements LeaderboardRankingRule {
      * Uses one event-wide stage-activation decision, avoiding pair-dependent live standings. Once a stage
      * has a non-carry result, its assigned sailors and sporting advancers belong to that stage even while
      * some individual scores are missing. Carries alone never activate it. All state is built locally
-     * before publication, and dependent Qualification is requested through the cycle-checked resolver.
+     * before publication. This scan neither ranks Qualification nor sorts any elimination stage.
      */
     private LadderEvidence prepareEvidence(final LeaderboardRankingRuleContext context) {
-        final IndependentRankingResult opening = context.getResult(qualification);
-        final Map<Competitor, Integer> reached = new HashMap<>();
-        final List<IndependentRankingResult> results = new ArrayList<>();
-        for (final Competitor competitor : context.getCapturedLeaderboard().getCompetitors()) {
-            reached.put(competitor, /* value */ -1);
-        }
+        final List<Competitor> population = new ArrayList<>();
+        context.getCapturedLeaderboard().getCompetitors().forEach(population::add);
+        final List<Boolean> activeStages = new ArrayList<>();
+        final List<Set<Competitor>> observedMembers = new ArrayList<>();
         for (int stage = 0; stage < stages.size(); stage++) {
             boolean active = false;
+            final Set<Competitor> observed = new HashSet<>();
             for (final RaceColumn column : stages.get(stage)) {
-                for (final Competitor competitor : reached.keySet()) {
-                    active |= hasRaceResult(context, competitor, column);
-                }
-            }
-            final List<Competitor> members = new ArrayList<>();
-            if (active) {
-                for (final Competitor competitor : reached.keySet()) {
-                    boolean participates = opening.getBestRank(competitor) > promotions.getNumberBypassing(stage, stages.size())
-                            && opening.getWorstRank(competitor) <= promotions.getNumberEnteringOrBypassing(stage, stages.size());
-                    for (final RaceColumn column : stages.get(stage)) {
-                        participates |= hasRaceResult(context, competitor, column)
-                                || (!carryColumn.test(column) && column.getFleetOfCompetitor(competitor) != null);
-                    }
-                    for (final StagePromotionConnection connection : connections) {
-                        if (connection.getDestinationStage() == stage) {
-                            participates |= connection.promotes(competitor, results.get(connection.getSourceStage()));
+                if (!carryColumn.test(column)) {
+                    for (final Competitor competitor : population) {
+                        final boolean hasResult = hasRaceResult(context, competitor, column);
+                        active |= hasResult;
+                        if (hasResult || column.getFleetOfCompetitor(competitor) != null) {
+                            observed.add(competitor);
                         }
                     }
-                    if (participates) {
-                        members.add(competitor);
-                        reached.put(competitor, stage);
+                }
+            }
+            activeStages.add(active);
+            observedMembers.add(Collections.unmodifiableSet(observed));
+        }
+        final Map<Competitor, RankingResultDefinition<Integer>> reached = new HashMap<>();
+        for (final Competitor competitor : population) {
+            reached.put(competitor, new RankingResultDefinition<>(calculation -> findReachedStage(calculation, competitor)));
+        }
+        return new LadderEvidence(activeStages, observedMembers, reached);
+    }
+
+    /** Searches backwards so known Final participation never requests results from earlier stages. */
+    private int findReachedStage(final LeaderboardRankingRuleContext context, final Competitor competitor) {
+        final LadderEvidence ladder = context.getResult(evidence);
+        int result = -1;
+        for (int stage = stages.size() - 1; stage >= 0; stage--) {
+            if (participates(context, ladder, competitor, stage)) {
+                result = stage;
+                break;
+            }
+        }
+        return result;
+    }
+
+    /** Actual assignments/results suffice; absent evidence still requires the original sporting entitlements. */
+    private boolean participates(final LeaderboardRankingRuleContext context, final LadderEvidence ladder,
+            final Competitor competitor, final int stage) {
+        boolean result = false;
+        if (ladder.activeStages.get(stage)) {
+            if (ladder.observedMembers.get(stage).contains(competitor)) {
+                result = true;
+            } else {
+                if (promotions.getNumberEnteringOrBypassing(stage, stages.size()) > promotions.getNumberBypassing(stage, stages.size())) {
+                    final IndependentRankingResult opening = context.getResult(qualification);
+                    result = opening.getBestRank(competitor) > promotions.getNumberBypassing(stage, stages.size())
+                            && opening.getWorstRank(competitor) <= promotions.getNumberEnteringOrBypassing(stage, stages.size());
+                }
+                for (final StagePromotionConnection connection : connections) {
+                    if (!result && connection.getDestinationStage() == stage) {
+                        result = connection.promotes(competitor, context.getResult(stageResults.get(connection.getSourceStage())));
                     }
                 }
             }
-            final int stageIndex = stage;
-            results.add(new IndependentRankingResult(members, (first, second) -> orders.get(stageIndex)
-                    .compare(context, stages.get(stageIndex), first, second, opening)));
         }
-        return new LadderEvidence(opening, reached, results);
+        return result;
+    }
+
+    /** A complete source order is needed only when inferring an advancement into an active destination. */
+    private IndependentRankingResult prepareStageResult(final LeaderboardRankingRuleContext context, final int stage) {
+        final LadderEvidence ladder = context.getResult(evidence);
+        final List<Competitor> members = new ArrayList<>();
+        for (final Competitor competitor : ladder.reachedStages.keySet()) {
+            if (participates(context, ladder, competitor, stage)) {
+                members.add(competitor);
+            }
+        }
+        return new IndependentRankingResult(members, (first, second) -> compareInStage(context, stage, first, second));
+    }
+
+    private int compareInStage(final LeaderboardRankingRuleContext context, final int stage,
+            final Competitor first, final Competitor second) {
+        return orders.get(stage).compare(context, stages.get(stage), first, second,
+                (a, b) -> context.getResult(qualification).compare(a, b));
     }
 
     private boolean hasRaceResult(final LeaderboardRankingRuleContext context, final Competitor competitor, final RaceColumn column) {
@@ -140,16 +200,36 @@ public class EliminationStageRankingRule implements LeaderboardRankingRule {
                         competitor, context.getTimePoint());
     }
 
+    /**
+     * Calculation-local facts about which elimination stages have started and who is explicitly in them.
+     * For example, one valid Semifinal race score activates the Semifinal for all its assigned sailors,
+     * including sailors whose live scores have not arrived yet. A Final assignment or carried win alone
+     * does not activate the Final: at least one non-carry race result must exist. This event-wide decision
+     * prevents pair-dependent stage classification during a live leaderboard update.
+     * <p>
+     * {@code observedMembers} records assignments and valid results, not inferred direct entrants or
+     * advancers. Each entry in {@code reachedStages} is an unevaluated definition resolved through
+     * {@link LeaderboardRankingRuleContext#getResult}; {@link #findReachedStage} first checks the latest
+     * active stage. Thus two known finalists can be compared without preparing Qualification or sorting
+     * Quarterfinal and Semifinal results. Missing membership is resolved by {@link #participates} using
+     * {@link DirectQualificationPromotions} and {@link StagePromotionConnection}, retaining their sporting
+     * rank bounds rather than guessing from display order. A stage's complete {@link IndependentRankingResult}
+     * is requested separately only when an advancement decision needs it.
+     * <p>
+     * All collections are read-only before publication. Completed dependent values belong to the owning
+     * calculation's resolver, not this object or the reusable rule. A new calculation after corrections
+     * or result removal therefore rebuilds activation and membership without reusing stale entitlements.
+     */
     private static class LadderEvidence {
-        private final IndependentRankingResult qualification;
-        private final Map<Competitor, Integer> reachedStages;
-        private final List<IndependentRankingResult> results;
+        private final List<Boolean> activeStages;
+        private final List<Set<Competitor>> observedMembers;
+        private final Map<Competitor, RankingResultDefinition<Integer>> reachedStages;
 
-        private LadderEvidence(final IndependentRankingResult qualification, final Map<Competitor, Integer> reachedStages,
-                final List<IndependentRankingResult> results) {
-            this.qualification = qualification;
+        private LadderEvidence(final List<Boolean> activeStages, final List<Set<Competitor>> observedMembers,
+                final Map<Competitor, RankingResultDefinition<Integer>> reachedStages) {
+            this.activeStages = Collections.unmodifiableList(new ArrayList<>(activeStages));
+            this.observedMembers = Collections.unmodifiableList(new ArrayList<>(observedMembers));
             this.reachedStages = Collections.unmodifiableMap(new HashMap<>(reachedStages));
-            this.results = Collections.unmodifiableList(new ArrayList<>(results));
         }
     }
 }

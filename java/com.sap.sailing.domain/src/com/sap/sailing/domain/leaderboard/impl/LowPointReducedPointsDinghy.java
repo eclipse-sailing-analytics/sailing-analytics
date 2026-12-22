@@ -73,10 +73,10 @@ public class LowPointReducedPointsDinghy extends LowPoint {
     }
 
     @Override
-    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
         final Optional<LeaderboardRankingPolicy> result;
         if (getClass() == LowPointReducedPointsDinghy.class) {
-            result = Optional.of(createRankingPolicy(context, QualificationTiePolicy.A8.getRankingPolicy()));
+            result = Optional.of(createLeaderboardRankingPolicy(context, QualificationTiePolicy.A8.getLeaderboardRankingPolicy()));
         } else {
             result = Optional.empty();
         }
@@ -89,10 +89,10 @@ public class LowPointReducedPointsDinghy extends LowPoint {
      * persisted override of this preset's identity. The three factory presets always select full
      * A8. A future configured format, or a separate preset identity, can select A8.2-only here
      * without copying the Finals implementation. Subclasses must explicitly opt in through
-     * {@link #getRankingPolicy(LeaderboardRankingPolicyContext)} and preserve their own persistence semantics.
+     * {@link #getLeaderboardRankingPolicy(LeaderboardRankingPolicyContext)} and preserve their own persistence semantics.
      * The supplied Qualification policy must exclude terminal display-name ordering.
      */
-    public LeaderboardRankingPolicy createRankingPolicy(final LeaderboardRankingPolicyContext context, final LeaderboardRankingPolicy qualificationPolicy) {
+    public LeaderboardRankingPolicy createLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context, final LeaderboardRankingPolicy qualificationPolicy) {
         final RaceColumn carry = carryColumn(context.getLeaderboard());
         validateFinals(context.getLeaderboard(), carry);
         final List<RaceColumn> qualification = new ArrayList<>();

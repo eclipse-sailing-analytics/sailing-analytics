@@ -1,5 +1,8 @@
 # Calculation-local dependent results: lock review, 19 December 2026
 
+The dated sections retain the evolution of the implementation. For the final
+22 December dependency graph, see [the demand-driven follow-up](#22-december-follow-up-demand-driven-olympic-stage-classification).
+
 ## Paths and lock order
 
 `LeaderboardTotalRankComparator.compare` calls the composed calculation, which
@@ -11,14 +14,14 @@ Map reads and `putIfAbsent` do not invoke evaluator callbacks. The evaluator run
 **between** those operations with no resolver monitor held. Its dependency path
 is thread-local, and the outermost request removes that path even after failure.
 
-The new ladder evaluator requests Qualification, constructs its independent
+The original 19 December ladder evaluator requests Qualification, constructs its independent
 calculation with cached effective points and authoritative discard selection,
 and compares its original population synchronously. Qualification uses the
 ordinary fleet/points/A8 rules, without the display fallback or legacy Opening
 supplier. The source evidence does not depend on the consuming ladder. Stage
 orders can read column fleets, penalties and score validity; those retain the
 existing domain locks. No resolver lock precedes any of them. Completed values
- contain private copied maps/lists/rank intervals, with no unfinished state published.
+contain private copied maps/lists/rank intervals, with no unfinished state published.
 
 The legacy Opening supplier still has its original order: caller-held domain
 locks → private Opening monitor → nested comparator/score callbacks. The new
@@ -168,7 +171,8 @@ concurrent-map mapping function. The new local `HashMap.computeIfAbsent` calls u
 for tracked ranks and display scope do not acquire a monitor or publish unfinished
 values to another thread.
 
-The Olympic ladder requests Qualification, then per-stage results. Final evidence
+At the `d5c63a71d09` checkpoint the Olympic ladder requested Qualification, then
+per-stage results; the demand-driven follow-up below supersedes that trigger order. Final evidence
 requests per-column wins; its effective race ranks do not request the ladder or
 Qualification again. Historical heat evidence requests column wins and, only on an
 actual tie, an independent Opening comparator. Cross-heat positions sort each fleet
@@ -207,3 +211,46 @@ three DTO cache invalidation tests, two reuse-cache tests, and the display/remov
 re-entry cases pass in the 538-test focused verification. The viewer and asynchronous
 prefix tests also verify that unreviewed leaderboard subclasses retain their virtual
 total callbacks. Final Eclipse workspace build has zero errors and warnings.
+
+## 22 December follow-up: demand-driven Olympic stage classification
+
+`EliminationStageRankingRule` now resolves immutable activation/assignment facts
+first. A competitor's reached-stage definition checks stages backwards; actual
+membership in the latest active stage suffices. The comparison calls that stage's
+order directly, supplying Qualification as a lazy comparator. Complete source-stage
+results are requested only for missing-membership advancement inference.
+
+Dependency review:
+
+- comparison → completed ladder facts → reached-stage definition;
+- reached-stage definition → completed ladder facts → Qualification and/or a
+  source-stage result, only where assignments/results are insufficient;
+- source-stage result → completed ladder facts → membership in that source stage
+  → Qualification or a strictly earlier source-stage result;
+- stage comparison → Final evidence → column wins; an unresolved stage comparison
+  → Qualification. Qualification uses its independent non-Medal rule sequence and
+  never requests the ladder, reached-stage definitions or elimination results.
+
+No stage-result evaluator resolves a competitor's *latest* reached-stage definition;
+doing so would create a reverse dependency. Every advancement dependency decreases
+the stage index. Ladder construction publishes definitions without evaluating them.
+All callbacks still run outside resolver map operations. No monitor, blocking wait,
+read-to-write upgrade, asynchronous submission, listener notification or serialization
+hook is added. Score validity/fleet/discard callbacks retain their existing domain
+read paths; no new lock is held before entering them. The legacy synchronized Opening
+supplier is not requested by these Olympic paths.
+
+Concurrent first requests can still duplicate computation. Competing ladder builders
+publish completed, immutable facts; consumers receive the winning object and therefore
+the same contained definition identities. Older completion cannot replace that object
+or publish into a newer calculation. Result removal/correction is handled by rebuilding
+the calculation, with no shared mutable reset. The existing resolver's deterministic
+latch-controlled competing-publication, reentrancy, failure/retry and isolation tests
+remain applicable. No new concrete deadlock or stale-publication path was identified;
+arbitrary extension callbacks retain the caller-held-lock obligations above.
+
+Verification: **436 tests passed**, zero failures/skips, including all four resolver
+regressions, all 38 Olympic specification cases (live stages, correction reopening,
+removal/re-entry and every-pair ordering), and six explicit Qualification-demand
+cases. Eclipse build/markers report zero errors/warnings. No new concrete competing
+path required an additional latch protocol beyond the retained resolver tests.

@@ -1,5 +1,141 @@
 # Independent ranking result: complexity review
 
+## Demand-driven Qualification follow-up — 22 December 2026
+
+The matrix discussed below was introduced by the assistant in `87efe78845d` on
+19 December, not inherited from main. Main's cached Opening order already used
+sorting. The earlier before/after gains repair that intermediate `bug5788`
+implementation; they are not main-versus-branch performance gains.
+
+The subsequent `d5c63a71d09` ladder still requested Qualification on its first
+comparison, even when a Final score decided the pair. The follow-up separates
+immutable activation/assignment facts from lazily resolved sporting entitlements:
+
+- `EliminationStageRankingRule.findReachedStage` searches backwards. Actual
+  membership in the latest active stage does not request earlier results.
+- `compareInStage` supplies Qualification as a lazy comparator. A decisive Final
+  comparison cannot trigger Qualification through sorting unrelated stage members.
+- Complete source-stage results are requested only for advancement inference.
+  Missing membership may still require Qualification/direct-entry rights before
+  a tie; a full-field update still has to order Qualification-only competitors.
+- The original eager score capture remains. No result is cached across updates.
+
+`LazyQualificationRankingTest` counts real nested-comparison callbacks at 200 and
+800 competitors. It covers repeated Final updates, unrelated earlier-stage/Final
+ties, active assignments with missing scores, actual fallback/caching, corrections,
+and full-field ordering. Four initial demand tests fail on the preserved published
+baseline and pass with the change. The expanded focused campaign passes **436 tests**
+with zero failures/skips; Eclipse reports zero errors/warnings. The resolver's four
+tests include deterministic competing publication and reentrancy. See the
+[dependency/lock review](6218/DEPENDENT_RESULT_LOCK_REVIEW.md#22-december-follow-up-demand-driven-olympic-stage-classification).
+
+Matched measurements use ten Qualification races and four finalists, including
+fresh comparator construction and score capture on every update. Decisive-Final,
+tied-Final and full-field workloads are separate. Raw binaries, source manifests,
+commands, assertions, all samples and the initial short-warm-up diagnostic are in
+`bug6218/lazy-qualification-20261222/`. These compare `d5c63a71d09` against this
+follow-up, not main. Deterministic counts show zero Qualification comparisons for
+decisive known-finalist updates, versus approximately 1,470 at 200 competitors and
+7,490 at 800 on the baseline. Actual ties and full-field classification still request
+Qualification.
+
+### Matched longer-warm-up results
+
+Six fresh JVMs, ordered before/after/after/before/before/after; each workload warms
+for at least five seconds **and** 100 operations, followed by three one-second
+measurement windows. Each value below is the median of the three per-JVM medians.
+One operation includes fresh comparator construction, eager score capture and sorting
+four finalists or the whole field. CPU is measured on the executing thread; allocation
+is bytes allocated on that thread, not retained heap. MB below means 1,000,000 bytes.
+
+| Workload | Competitors | CPU ms before → after | CPU change | Allocated MB before → after | Allocation change |
+|---|---:|---:|---:|---:|---:|
+| Decisive Final | 200 | 18.94 → 9.45 | −50.1% | 37.28 → 22.85 | −38.7% |
+| Decisive Final | 800 | 237.00 → 132.19 | −44.2% | 498.21 → 321.83 | −35.4% |
+| Tied Final | 200 | 19.09 → 17.33 | −9.2% | 37.30 → 37.82 | **+1.4%** |
+| Tied Final | 800 | 236.93 → 213.79 | −9.8% | 498.23 → 500.08 | **+0.4%** |
+| Whole field | 200 | 19.92 → 17.83 | −10.5% | 37.69 → 38.29 | **+1.6%** |
+| Whole field | 800 | 209.16 → 215.56 | **+3.1%** | 499.99 → 502.04 | **+0.4%** |
+
+Decisive-Final Qualification calls are 1,467 → 0 and 7,490 → 0 respectively. Tied-Final
+and whole-field workloads still perform approximately 1,480/7,500 Qualification
+comparisons. Fresh calculation-local definitions introduce small allocation overhead
+when the deferred results are ultimately required; laziness is not a universal win.
+
+**Measurement limits:** both campaigns retain all samples. The initial 1.5-second
+warm-up campaign was unstable; the longer campaign still shows substantial differences
+between JVMs in timing **and allocation**. For example, 800-competitor whole-field CPU
+medians range from 193–385 ms before and 141–262 ms after. The local server's user-approved
+restart/race reload overlapped the early forks; host load observations are preserved.
+Do not treat the small timing changes as established improvements/regressions or this
+as deployment acceptance. The table explicitly includes the observed +3.1% full-field
+CPU and allocation increases instead of selecting only the decisive-Final gains.
+The eliminated Qualification calls are independently covered by red/green assertions.
+
+Even decisive-Final updates retain eager whole-population score preparation: 800
+competitors still cost about 132 ms CPU/322 MB allocated in the reported median.
+The older earlier-finisher penalty/suppression scans remain a quadratic cost. Four
+times the competitors take about fourteen times the CPU here; this follow-up does
+**not** establish a subquadratic bound for the whole update pipeline.
+
+Raw samples, per-fork medians, commands, source/class hashes and host loads are in
+`lazy-qualification-20261222/measurements-long-warmup/`; `analysis.json` includes
+every window. `final-source-binary-verification.json` confirms the measured production
+sources and all 957 domain/common classes match the 436-test final snapshot.
+
+### What remains eager, and where the quadratic work occurs
+
+Constructing `LeaderboardTotalRankComparator` constructs an
+`AbstractLeaderboardTotalRankCalculation`. Its constructor immediately loops over
+every `leaderboard.getCompetitors()` entry, determines its discards, and fills total
+and net scores for every selected race column. This happens before the first pair
+comparison, even if the caller subsequently sorts only four finalists. The constructor
+on main already performed this preparation; the refactor moved it to the shared
+calculation class. The laziness repair defers Qualification **ranking**, not retrieval
+of all selected Qualification score cells.
+
+For known finalists whose later-stage results decide the comparison after a score
+reset, those Qualification reads are unnecessary to the sporting decision. An already
+filled carry column is an input; ranking need not recompute its derivation. The reads
+still happen because preparation covers all selected columns before reset and ranking
+logic runs. Qualification remains a legitimate dependency for prescribed tie fallback,
+advancement inference and earlier-stage competitors in a complete-field ranking; those
+cases do not justify eager Qualification reads for every decisive finalist comparison.
+Avoiding that preparation is tracked in
+[#6385](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues/6385),
+a separate **P3 enhancement for after Fortaleza**, not a regression from main or a
+#5788/#6218 release blocker. Its benefit with materialized scores must justify the
+added complexity of stage-aware score/discard capture; it is independent of #6384.
+
+The outer score-cell loop is O(n × r) for n competitors and r columns if each score
+lookup is constant-cost. The problematic lookup path is:
+
+`getTotalPoints` → `ScoreCorrectionImpl` (when tracking is needed) → `getTrackedRank`
+→ `getRankImprovedByDisqualificationsOfBetterRankedCompetitors`.
+
+For each sailor, that last method starts at the beginning of the cached tracked order
+and scans earlier sailors to account for suppression and penalties that advance those
+behind. Retrieving every sailor's adjusted rank therefore inspects 0 + 1 + … + (n−1)
+earlier sailors in one populated fleet: n(n−1)/2. This scan still happens when no such
+penalty is found. Repeating across r full-fleet races contributes O(r × n²) work before
+leaderboard sorting; discard selection can request scores as well. Cached tracked
+order avoids re-sorting the race, but does not cache these adjusted-rank prefix scans.
+Explicit corrected scores can bypass tracking, so this is not the cost of every input.
+
+`AbstractLeaderboardImpl.java`, including the adjustment loop, is unchanged from
+`eclipse/main`. O(n log n) independent-result comparisons do not remove this older
+score-retrieval cost. The bound is an implementation limitation, not a sporting
+requirement: bulk preparation of adjusted ranks could share a single pass over each
+cached order, subject to preserving penalty/suppression, callback and snapshot rules.
+
+This older adjustment cost is tracked separately in
+[#6384](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues/6384)
+as a **P3 enhancement for consideration after Fortaleza**, with no dependency on
+#5788 or #6218. Older races normally have scores materialized through imports or
+Race Manager App entry, so repeated tracked-score fallback across many older races
+is expected to be uncommon. The synthetic workload above intentionally exercises
+that fallback and does not establish its frequency in production.
+
 ## Production integration — 22 December 2026
 
 The production implementation on `bug5788` now replaces the ordered-pair matrix

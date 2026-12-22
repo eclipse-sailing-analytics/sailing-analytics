@@ -192,7 +192,7 @@ class LowPointRankingCompositionTest extends LeaderboardScoringAndRankingTestBas
             final BiFunction<Competitor, RaceColumn, Double> points) {
         final ScoringScheme scheme = leaderboard.getScoringScheme();
         final ScoringScheme callbacks = mock(ScoringScheme.class, (final InvocationOnMock invocation) ->
-                invocation.getMethod().getName().equals("getRankingPolicy") ? Optional.empty()
+                invocation.getMethod().getName().equals("getLeaderboardRankingPolicy") ? Optional.empty()
                         : invocation.getMethod().invoke(scheme, invocation.getArguments()));
         for (final boolean nullScoresAreBetter : new boolean[] { false, true }) {
             final LeaderboardTotalRankComparator composed = new LeaderboardTotalRankComparator(leaderboard, AFTER, scheme,

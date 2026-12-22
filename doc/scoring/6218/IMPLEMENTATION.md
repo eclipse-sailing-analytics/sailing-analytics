@@ -1,8 +1,16 @@
 # Implementation proposal against merged bug5788
 
+**Reading status, 22 December:** this document retains the design rationale and
+illustrative component names from the original proposal. The production preset,
+public result service, shared helpers and explicit stage connections are implemented;
+use [the latest checkpoint](IMPLEMENTATION_CHECKPOINT.md) for their actual names,
+verification and open delivery work. Further migration of historical callback bridges
+remains deferred. "Merged" in this title describes the proposal's main-to-feature
+baseline; `bug5788` has not been merged to main.
+
 ## 1. What the completed refactor already provides
 
-`ScoringScheme.getRankingPolicy(LeaderboardRankingPolicyContext)` selects an immutable policy
+`ScoringScheme.getLeaderboardRankingPolicy(LeaderboardRankingPolicyContext)` selects an immutable policy
 once per calculation. Its public `LeaderboardRankingRule` instances execute in
 order through `ComposedLeaderboardTotalRankCalculation`. Third-party bundles may
 implement the same interface. `LeaderboardRankingRuleContext` supplies the prepared scores,
@@ -16,7 +24,7 @@ Names below are illustrative proposals, not classes already present.
 | Existing code | Reuse / limitation |
 |---|---|
 | `LeaderboardRankingPolicy`, `LeaderboardRankingRule` | Reuse unchanged ordered execution and public extension contract. |
-| `LowPoint.getRankingPolicy` | Reuse Qualification LowPoint score/A8 behavior; a new subclass must explicitly opt into composition. |
+| `LowPoint.getLeaderboardRankingPolicy` | Reuse Qualification LowPoint score/A8 behavior; a new subclass must explicitly opt into composition. |
 | `RaceScoreTieBreaking` | Reuse documented A8 score operations where scopes and semantics agree. Reverse **rank** comparison needs a rank-valued input, not a relabelled points supplier. |
 | `LeaderboardRankingRuleContext.getOpeningSeriesRanks()` | Preserve for legacy consumers. It selects non-Medal columns via a callback and returns sequential integers after sorting; this is not an explicit independent Qualification sporting result. |
 | `AbstractLeaderboardTotalRankCalculation` | Preserve eager existing score preparation, callback order and fleet prerequisite for all legacy presets. Add isolated calculation-local evidence access for the new format. |
@@ -172,12 +180,15 @@ examples for direct promotion, multiple advancement sources, and absent/live/
 invalidated destination results; then whole-leaderboard characterization for
 each old preset, including two Semifinal heats, carries, ties and incomplete
 stages. Preserve all 28 existing presets' outcomes and authoritative settings.
-Only migrate an old preset once those checks pass. The present tests-first
-checkpoint adds #6218 examples; it does not yet migrate the historical presets.
+Only migrate an old preset once those checks pass. The implemented #6218 preset
+and completed historical helper sharing do not constitute the further historical
+callback migration proposed here.
 
 ### Public API and ownership
 
-Add a public read-only dependent-result/evidence service to the calculation
+The implemented `LeaderboardRankingRuleContext.getResult(RankingResultDefinition)`
+and `CalculationLocalRankingResults` provide the following public read-only service.
+The original design requirements remain: add dependent-result/evidence access to the calculation
 context through an additive, compatibility-conscious API. Preserve existing
 context methods and external implementors; a default capability accessor or
 optional extended context is preferable to adding an unimplemented abstract
@@ -186,7 +197,7 @@ downcasting to package-private calculations or extending central enums.
 
 Definitions/rules stay immutable and reusable across threads. Computed results
 belong to the owning comparator/result calculation, not fields of shared rules.
-Selecting `getRankingPolicy` still does not evaluate scores/dependencies or invoke
+Selecting `getLeaderboardRankingPolicy` still does not evaluate scores/dependencies or invoke
 the comparator's virtual leaderboard accessor. Do not put a mutable lazy result
 inside a rule closure as a shortcut around the context boundary.
 
@@ -196,13 +207,20 @@ Keep three operations separate:
 2. Tie-only view: filter evidence while retaining the governing discard decisions.
 3. Independent result: use its own original population, policy and configured discard pools.
 
-The independent Qualification node is requested when stage membership/credits or
+The independent Qualification node is requested when inferred stage membership or
 a tie needs it; that may be earlier than tie-breaking. Laziness means “only when
 needed,” not “only on ties.” Preserve the legacy Opening supplier's existing
 lazy behavior for old policies. Independent result dependencies form an acyclic
 graph: Overall → stage results; Final/Semifinal/Quarterfinal → Qualification.
 Stage completion/progression evidence may also consume preceding stage results;
 Qualification must never depend on a consuming stage or Overall.
+
+The 22 December implementation separates immutable activation/observed membership
+from lazy reached-stage definitions. Known finalists compare directly in their stage,
+receiving Qualification as a lazy comparator. Complete source-stage orders are
+materialized only for advancement inference; their dependencies strictly decrease
+the stage index. Carries remain supplied inputs. This defers ranking, not the existing
+constructor's score/discard capture; that separate optimization is P3 #6385 after Fortaleza.
 
 ### Sporting equality
 
@@ -328,7 +346,14 @@ all 28 existing preset names/descriptions and behavior. Add the new format's
 English/German descriptions and update the Wiki/S3 tutorial workflow when the
 authoring integration is ready.
 
-## 7. Suggested implementation sequence and acceptance
+## 7. Original implementation sequence and acceptance
+
+The sequence below records the original plan. The preset, runtime components,
+serialization/specification tests and separate-bundle checks are now implemented.
+Use [the checkpoint](IMPLEMENTATION_CHECKPOINT.md) for completed verification and
+[the review entry](README.md#remaining-review-and-delivery-work) for outstanding
+sporting and delivery acceptance. The later measured helper/result reuse and
+demand-driven work supersede the original performance scope in item 6.
 
 1. **Apply clarified scope and remaining interpretations.** Preserve wins/ranks
    display, ordinary discard configuration, hard-coded promotions and the carry
@@ -359,8 +384,10 @@ ordering cannot hide the wrong hierarchy.
 
 ## 8. Concurrency review required during implementation
 
-No synchronization was changed for this proposal. New lazy evidence and correction
-handling will require the mandatory caller/callee deadlock review. In particular,
+The original proposal changed no synchronization. The implemented lazy evidence and
+its subsequent demand-driven change have now received the mandatory caller/callee
+[deadlock review](DEPENDENT_RESULT_LOCK_REVIEW.md), including deterministic resolver
+regressions. The following requirements still apply to future changes. In particular,
 the legacy Opening supplier holds its monitor while sorting and invoking scheme
 callbacks. Do not call the new result resolver from there in a way that re-enters
 an unfinished dependent result or waits for a thread needing that monitor/domain

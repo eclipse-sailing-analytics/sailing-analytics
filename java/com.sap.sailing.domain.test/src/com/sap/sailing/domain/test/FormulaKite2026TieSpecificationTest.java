@@ -363,7 +363,7 @@ class FormulaKite2026TieSpecificationTest extends AbstractLeaderboardTest {
 
     /** Preset persistence/replication retains a recipe, never a calculation-local result or domain callback closure. */
     @Test
-    void serializedPresetRecreatesItsIndependentRankingPolicy() throws Exception {
+    void serializedPresetRecreatesItsIndependentLeaderboardRankingPolicy() throws Exception {
         final Fixture fixture = new Fixture(QualificationDecision.POINTS, /* betterQualificationRank */ 6);
         fixture.sailEliminations();
         final ByteArrayOutputStream bytes = new ByteArrayOutputStream();

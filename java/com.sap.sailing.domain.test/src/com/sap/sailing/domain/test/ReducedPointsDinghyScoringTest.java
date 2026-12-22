@@ -262,9 +262,9 @@ class ReducedPointsDinghyScoringTest extends AbstractLeaderboardTest {
                 Stream.of("flagged", "unflagged", "flexible").map(configuration -> DynamicTest.dynamicTest(
                         variant + " / Qualification " + qualification + " / " + configuration, () -> {
                             final LowPointReducedPointsDinghy scheme = spy(new LowPointReducedPointsDinghy(type(variant)));
-                            doAnswer(invocation -> Optional.of(scheme.createRankingPolicy(
-                                    invocation.getArgument(/* index */ 0), qualification.getRankingPolicy())))
-                                    .when(scheme).getRankingPolicy(any(LeaderboardRankingPolicyContext.class));
+                            doAnswer(invocation -> Optional.of(scheme.createLeaderboardRankingPolicy(
+                                    invocation.getArgument(/* index */ 0), qualification.getLeaderboardRankingPolicy())))
+                                    .when(scheme).getLeaderboardRankingPolicy(any(LeaderboardRankingPolicyContext.class));
                             final Fixture fixture = new Fixture(scheme, configuration);
                             fixture.qualification(/* competitor */ 1, new double[] { 1, 4, 5 });
                             fixture.qualification(/* competitor */ 2, new double[] { 4, 4, 2 });

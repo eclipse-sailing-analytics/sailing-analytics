@@ -28,8 +28,8 @@ public class LowPointFirstToWinThreeRacesA82Only extends LowPointFirstToWinThree
 
     /** Explicit opt-in retains the overridden Opening tie policy in every dependent Opening calculation. */
     @Override
-    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
-        return getClass() == LowPointFirstToWinThreeRacesA82Only.class ? createWinBasedRankingPolicy(context) : Optional.empty();
+    public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
+        return getClass() == LowPointFirstToWinThreeRacesA82Only.class ? createWinBasedLeaderboardRankingPolicy(context) : Optional.empty();
     }
 
     @Override

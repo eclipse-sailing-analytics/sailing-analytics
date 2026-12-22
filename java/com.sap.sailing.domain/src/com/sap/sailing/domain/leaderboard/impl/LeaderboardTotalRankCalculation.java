@@ -28,7 +28,7 @@ import com.sap.sse.common.TimePoint;
  * <ul>
  * <li>{@link ComposedLeaderboardTotalRankCalculation} executes an ordered sequence of
  * {@link LeaderboardRankingRule ranking rules} supplied by
- * {@link ScoringScheme#getRankingPolicy(LeaderboardRankingPolicyContext)}. Rules can be standard implementations
+ * {@link ScoringScheme#getLeaderboardRankingPolicy(LeaderboardRankingPolicyContext)}. Rules can be standard implementations
  * or implementations from an independent bundle; the factory has no scheme-class catalogue.</li>
  * <li>{@link LegacyLeaderboardTotalRankCalculation} preserves the historical {@link ScoringScheme} callback
  * sequence when the scheme supplies no composed policy. The ordinary {@link LowPoint} and
@@ -91,8 +91,8 @@ interface LeaderboardTotalRankCalculation extends Comparator<Competitor> {
         final LeaderboardTotalRankCalculation result;
         final LeaderboardRankingPolicyContext policyContext = new LeaderboardRankingPolicyContext(leaderboard, raceColumnsToConsider,
                 timePoint, nullScoresAreBetter);
-        final Optional<LeaderboardRankingPolicy> policy = Objects.requireNonNull(scoringScheme.getRankingPolicy(policyContext),
-                "ScoringScheme.getRankingPolicy must return a non-null Optional");
+        final Optional<LeaderboardRankingPolicy> policy = Objects.requireNonNull(scoringScheme.getLeaderboardRankingPolicy(policyContext),
+                "ScoringScheme.getLeaderboardRankingPolicy must return a non-null Optional");
         if (policy.isPresent()) {
             result = new ComposedLeaderboardTotalRankCalculation(leaderboard, leaderboardAccessor, timePoint, scoringScheme,
                     nullScoresAreBetter, raceColumnsToConsider, totalPointsSupplier, cache, policy.get(), policyContext);

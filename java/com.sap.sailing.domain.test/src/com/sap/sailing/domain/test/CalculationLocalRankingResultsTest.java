@@ -124,7 +124,7 @@ class CalculationLocalRankingResultsTest {
     private LeaderboardRankingRuleContext newCalculationContext() {
         final AtomicReference<LeaderboardRankingRuleContext> captured = new AtomicReference<>();
         final ScoringScheme scheme = mock(ScoringScheme.class);
-        when(scheme.getRankingPolicy(any(LeaderboardRankingPolicyContext.class))).thenReturn(Optional.of(new LeaderboardRankingPolicy(
+        when(scheme.getLeaderboardRankingPolicy(any(LeaderboardRankingPolicyContext.class))).thenReturn(Optional.of(new LeaderboardRankingPolicy(
                 Arrays.asList(AUTHORITATIVE_FLEETS, (context, comparison) -> {
                     captured.set(context);
                     return 0;

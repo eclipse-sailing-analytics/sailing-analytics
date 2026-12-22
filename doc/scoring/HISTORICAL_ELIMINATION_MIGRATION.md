@@ -17,10 +17,13 @@ for the event; complete historical migration is not a prerequisite.
 The public deferral plan and retained branch/rollout scope are recorded on
 [#5788](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues/5788#issuecomment-7920484393).
 
-**Subsequent performance review:** address the quadratic independent-result
-construction before these migrations. See
-[Independent ranking performance](INDEPENDENT_RANKING_PERFORMANCE.md) for measured
-cost, a subquadratic representation and the source-comparator contract issue.
+**22 December performance update:** the branch-introduced quadratic independent-
+result matrix has been replaced with sorted sporting tie intervals, and the Olympic
+ladder now requests Qualification ranking on demand. See
+[Independent ranking performance](INDEPENDENT_RANKING_PERFORMANCE.md) for actual
+measurements, overhead and source-comparator limits. Roundoff-scale divergence is
+set aside. The unrelated inherited tracked-rank/preparation costs are deferred P3
+issues #6384/#6385, not prerequisites for this delivery or the later migrations.
 
 Proceed with two separately verifiable migrations: old iQFOiL first, then the
 two-heat Formula Kite format. They are useful tests of the framework's reuse,
@@ -155,7 +158,7 @@ own termination point.
 
 Pin the before version to `27e927d84d0`, which already includes the authorized
 iQFOiL fallback repair. Preserve that implementation independently of the new
-helpers: simply disabling `getRankingPolicy()` on a rewritten scheme can leave
+helpers: simply disabling `getLeaderboardRankingPolicy()` on a rewritten scheme can leave
 both sides of a differential test calling the same changed code.
 
 Compare every ordered competitor pair, whole-field order, totals, discards and

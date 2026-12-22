@@ -22,7 +22,7 @@ public class LowPointWithEliminatingMedalSeriesPromotingTwoToFinalAndTwoToSemifi
 
     /** Explicitly selects direct promotion protection and recursive preceding-stage tie-breaking. */
     @Override
-    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
         return getClass() == LowPointWithEliminatingMedalSeriesPromotingTwoToFinalAndTwoToSemifinal.class
                 ? PROMOTION_RANKING_POLICY : Optional.empty();
     }

@@ -49,9 +49,9 @@ now accepts an explicit sporting `LeaderboardRankingPolicy`; its `QualificationT
 provides `A8` and `A82_ONLY` compositions without terminal display ordering.
 The existing two-argument `qualification` method continues to select full A8.
 
-`LowPointReducedPointsDinghy.createRankingPolicy(context, qualificationPolicy)`
+`LowPointReducedPointsDinghy.createLeaderboardRankingPolicy(context, qualificationPolicy)`
 is the runtime extension point for independently selecting Qualification.
-Subclasses must explicitly opt in via `getRankingPolicy`; inherited selection
+Subclasses must explicitly opt in via `getLeaderboardRankingPolicy`; inherited selection
 does not silently opt unreviewed subclasses into composition. All six
 Qualification/Finals combinations use the same implementation. Today's enum
 selector would need three additional identities to persist the A8.2-only
@@ -75,9 +75,17 @@ pending clarification. Tests retain the accepted pair orders with integer scores
 - Men's Skiff: Rual/Amoros `(15,4,8)` precede Butowski/Glogowski `(17,5,5)`, both
   total 27; confirmed second-Final offset `5.001` becomes `5`.
 
-These are synthetic full-field pair regressions, not complete historical event
-replays. Migration requires fresh captures, complete epsilon-free replay and
-accepted-results comparison, plus class-specific Qualification-rule checks.
+Those original tests are synthetic full-field pair regressions. The 22 December
+follow-up also captures the complete local/public results and replays both complete
+Skiff leaderboards with direct Finals A8 and only the two offset removals above.
+All 142 overall placings are preserved, with only the expected cell/total reductions,
+in snapshot and reverse competitor registration order. Six unchanged-scheme baseline
+leaderboards also reproduce the captured results (Mixed Dinghy is empty).
+Evidence: `lazy-qualification-20261222/kiel-local/` in the durable research root.
+Reconstructed Qualification-only, carry-only, first-Final and partial-second-Final
+views remain to be checked, as do class-specific Qualification-rule applicability
+and release/candidate migration acceptance. These reconstructions use latest captured
+corrections; they are not authentic historical live snapshots.
 Some retained Kiel split-fleet wording specifies A8.2-only Qualification, so the
 three full-A8 presets cannot simply be applied to every Kiel dinghy class.
 The ARCHIVE plan pairs an applicable preset change with only confirmed offset
@@ -102,3 +110,6 @@ passed**, with no skips or errors; Eclipse workspace build has zero errors and
 zero warnings. Existing regressions include ordinary composition, legacy
 callbacks, Olympic live/terminal histories, SCL, production replay and the
 dependent-result concurrency/recursion tests.
+
+All 204 dinghy cases also pass in the 22 December 436-test naming/laziness campaign.
+See the [review entry point](6218/README.md) for the latest verification and delivery status.

@@ -24,7 +24,7 @@ import com.sap.sse.common.Util.Pair;
  * <p>
  * {@link ComposedLeaderboardTotalRankCalculation#comparePreparedScores(RankComparison)} evaluates the configured rules
  * in order, returning the first non-zero result without invoking later rules. The exact sequences are specified by
- * {@link LowPoint#getRankingPolicy} and {@link LowPointA82Only#getRankingPolicy}. In particular,
+ * {@link LowPoint#getLeaderboardRankingPolicy} and {@link LowPointA82Only#getLeaderboardRankingPolicy}. In particular,
  * {@link #AUTHORITATIVE_FLEETS} must precede all other rules: a non-zero prepared fleet result can accompany incomplete
  * score evidence. Every other rule requires complete preparation and, in the supplied compositions, is reached only
  * after every preceding rule returned zero. Rules do not themselves recheck these sequencing preconditions. Exceptions

@@ -81,7 +81,7 @@ public class IndependentRankingResult implements Comparator<Competitor> {
     public enum QualificationTiePolicy {
         A8, A82_ONLY;
 
-        public LeaderboardRankingPolicy getRankingPolicy() {
+        public LeaderboardRankingPolicy getLeaderboardRankingPolicy() {
             final List<LeaderboardRankingRule> rules = new ArrayList<>(Arrays.asList(
                     DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
                     DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
@@ -146,7 +146,7 @@ public class IndependentRankingResult implements Comparator<Competitor> {
      * @return independently calculated Qualification comparisons and rank bounds for all leaderboard competitors
      */
     public static IndependentRankingResult qualification(final LeaderboardRankingRuleContext context, final List<RaceColumn> columns) {
-        return qualification(context, columns, QualificationTiePolicy.A8.getRankingPolicy());
+        return qualification(context, columns, QualificationTiePolicy.A8.getLeaderboardRankingPolicy());
     }
 
     /**

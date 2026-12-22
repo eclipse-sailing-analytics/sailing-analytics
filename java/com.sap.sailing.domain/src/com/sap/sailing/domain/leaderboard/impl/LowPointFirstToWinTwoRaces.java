@@ -53,7 +53,7 @@ public class LowPointFirstToWinTwoRaces extends LowPoint {
 
     /** Retains the target gate before points and the carry tie breaker before the last Medal score. */
     @Override
-    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
         return getClass() == LowPointFirstToWinTwoRaces.class ? RANKING_POLICY : Optional.empty();
     }
 

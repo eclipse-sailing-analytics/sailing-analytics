@@ -72,7 +72,7 @@ public class LowPointA82Only extends LowPoint {
      * provide its own composition. The shared policy contains stateless reusable rule instances.
      */
     @Override
-    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
         return getClass() == LowPointA82Only.class ? RANKING_POLICY : Optional.empty();
     }
 }

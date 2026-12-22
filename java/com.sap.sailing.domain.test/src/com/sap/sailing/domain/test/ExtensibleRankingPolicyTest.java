@@ -82,7 +82,7 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
         }
 
         @Override
-        public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
+        public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
             resolutions.incrementAndGet();
             return Optional.of(factory.apply(context));
         }

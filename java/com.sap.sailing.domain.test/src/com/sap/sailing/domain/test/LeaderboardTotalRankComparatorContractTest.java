@@ -147,7 +147,7 @@ class LeaderboardTotalRankComparatorContractTest extends LeaderboardScoringAndRa
                 assertSame(leaderboard, invocation.getArgument(/* index */ 3));
                 openingComparators.incrementAndGet();
             }
-            return invocation.getMethod().getName().equals("getRankingPolicy") ? Optional.empty()
+            return invocation.getMethod().getName().equals("getLeaderboardRankingPolicy") ? Optional.empty()
                     : invocation.getMethod().invoke(delegate, invocation.getArguments());
         });
         final LeaderboardTotalRankComparator comparator = new LeaderboardTotalRankComparator(leaderboard, AFTER,
@@ -196,7 +196,7 @@ class LeaderboardTotalRankComparatorContractTest extends LeaderboardScoringAndRa
         when(leaderboard.getAllCompetitors(column, gold)).thenReturn(Collections.singletonList(first));
         when(leaderboard.getAllCompetitors(column, silver)).thenReturn(Collections.singletonList(second));
         final ScoringScheme callbacks = mock(ScoringScheme.class, (final InvocationOnMock invocation) -> {
-            if (!invocation.getMethod().getName().equals("getRankingPolicy")) {
+            if (!invocation.getMethod().getName().equals("getLeaderboardRankingPolicy")) {
                 throw new AssertionError("Authoritative fleet order must precede scheme tie callbacks");
             }
             return Optional.empty();

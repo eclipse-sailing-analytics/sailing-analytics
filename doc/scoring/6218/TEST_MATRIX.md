@@ -258,17 +258,35 @@ Review [the contract](../REDUCED_POINTS_DINGHY.md) and specification §6 first.
 | Display, invalid setup and serialized identities | `viewerKeepsOrdinaryPointsAndCarryCells`, `contradictoryFinalSettingsAreRejected`, `serializationRetainsVariantAndRebuildsPolicy` |
 | Exhausted sporting evidence reaches display fallback | `qualificationWithIdenticalSportingEvidenceReachesStableDisplayOrder` |
 
-The complete-field checks verify all ordered competitor pairs. The Kiel examples
-are synthetic six-competitor regressions, not complete historical migration
-replays. Actual class-specific Qualification rules, fresh complete captures and
-accepted-result comparison remain required before paired preset/offset migration.
+The complete-field checks verify all ordered competitor pairs. The named Kiel cases
+are synthetic six-competitor regressions. Separate 22 December complete captured-score
+replays now preserve all 142 Skiff placings with the paired preset/offset migrations,
+in snapshot and reverse competitor registration order. Those final-view replays do
+not establish class-specific Qualification applicability or reconstructed incomplete-
+event orders; those remain to be checked before deployment.
 All six runtime combinations pass, but only the three full-A8 Qualification
 combinations have new persisted selector identities. Browser/admin and actual
 database restart/replication remain integration follow-ups.
 
-The associated 196 existing regressions also pass, including the resolver's
+At the 21 December checkpoint, the associated 196 existing regressions also pass, including the resolver's
 four concurrency/recursion/retry cases after the conditional-local style update:
 **400 total, no errors or skips; zero Eclipse workspace errors/warnings**.
+
+## H. Qualification-demand regressions — 22 December
+
+`LazyQualificationRankingTest` adds six demand-boundary cases using actual nested
+Qualification comparison callbacks. Known decisive finalists at 200/800 competitors,
+repeated updates, unrelated earlier-stage/Final ties and assigned finalists with
+missing individual scores do not request Qualification ranking. Actual fallback
+requests and reuses it; corrections create new calculation evidence; complete-field
+sporting order remains unchanged. Four initial cases fail on preserved `d5c63a71d09`
+binaries and pass after the change. Score-cell reads remain eager and are not what
+these counters measure.
+
+The final **436-test, 14-class campaign** passes without failures/skips, with zero
+Eclipse errors/warnings and clean Javadoc/doclint. It includes all 204 dinghy cases,
+38 Olympic specification cases and four dependent-result lifecycle/concurrency
+regressions. See [performance and provenance](../INDEPENDENT_RANKING_PERFORMANCE.md).
 
 ## Acceptance workflow
 

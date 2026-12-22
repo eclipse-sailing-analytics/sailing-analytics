@@ -57,11 +57,11 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
     }
 
     @Override
-    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
-        return getClass() == LowPoint2026OlympicKiteAndIQFoil.class ? Optional.of(createPolicy(context)) : Optional.empty();
+    public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
+        return getClass() == LowPoint2026OlympicKiteAndIQFoil.class ? Optional.of(createLeaderboardRankingPolicy(context)) : Optional.empty();
     }
 
-    private LeaderboardRankingPolicy createPolicy(final LeaderboardRankingPolicyContext context) {
+    private LeaderboardRankingPolicy createLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
         final List<RaceColumn> opening = new ArrayList<>();
         final List<List<RaceColumn>> stages = Arrays.asList(new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         for (final RaceColumn column : context.getRaceColumns()) {
@@ -113,7 +113,7 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
     }
 
     private static int compareRaceStage(final LeaderboardRankingRuleContext context, final List<RaceColumn> columns,
-            final Competitor first, final Competitor second, final IndependentRankingResult qualification) {
+            final Competitor first, final Competitor second, final Comparator<Competitor> qualification) {
         final int raceComparison = ReverseRaceColumnComparison.compare(columns, first, second, context::getTotalPoints,
                 context.getScoringScheme().getScoreComparator(context.isNullScoresAreBetter()));
         final int result;
@@ -152,7 +152,7 @@ public class LowPoint2026OlympicKiteAndIQFoil extends LowPointFirstToWinThreeRac
             }
         }
 
-        private int compare(final Competitor first, final Competitor second, final IndependentRankingResult qualification) {
+        private int compare(final Competitor first, final Competitor second, final Comparator<Competitor> qualification) {
             return WinBasedStageRanking.compare(first, second, competitor -> wins.get(competitor), races,
                     (competitor, column) -> ranks.get(column).getBestRank(competitor),
                     Comparator.nullsLast(Integer::compare), qualification);

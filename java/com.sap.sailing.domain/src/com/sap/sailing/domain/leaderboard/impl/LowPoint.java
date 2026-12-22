@@ -137,7 +137,7 @@ public class LowPoint extends AbstractScoringSchemeImpl {
      * provide its own composition. The shared policy contains stateless reusable rule instances.
      */
     @Override
-    public Optional<LeaderboardRankingPolicy> getRankingPolicy(final LeaderboardRankingPolicyContext context) {
+    public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
         return getClass() == LowPoint.class ? RANKING_POLICY : Optional.empty();
     }
 }
