@@ -65,6 +65,14 @@ class LowPointFirstToWinTwoRacesLastMedalRaceTest {
 
     private int compare(final List<Pair<RaceColumn, Double>> a, final List<Pair<RaceColumn, Double>> b,
             final boolean nullScoresAreBetter) {
+        final int result = compareIterables(a, b, nullScoresAreBetter);
+        assertEquals(result, compareIterables(a::iterator, b::iterator, nullScoresAreBetter),
+                "Non-list evidence must retain the last scored Medal result");
+        return result;
+    }
+
+    private int compareIterables(final Iterable<Pair<RaceColumn, Double>> a, final Iterable<Pair<RaceColumn, Double>> b,
+            final boolean nullScoresAreBetter) {
         return Integer.signum(new LowPointFirstToWinTwoRaces().compareByLastMedalRacesCriteria(
                 /* o1 */ null, a, /* o2 */ null, b, nullScoresAreBetter, /* leaderboard */ null,
                 Collections.emptyList(), /* totalPointsSupplier */ null, /* cache */ null, /* timePoint */ null,

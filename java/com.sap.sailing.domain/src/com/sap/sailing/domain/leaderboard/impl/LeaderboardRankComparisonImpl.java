@@ -1,8 +1,5 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
-import java.util.Collections;
-import java.util.List;
-
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankComparison;
@@ -13,20 +10,19 @@ import com.sap.sse.common.Util.Pair;
  * The public interface documents the exact preparation, validity, reset and fleet-short-circuit contracts for rules
  * implemented in any bundle. Argument positions imply no better/worse rank.
  * <p>
- * Both calculation paths consume this object through the public interface. The {@code readOnlyScoreLists} constructor
- * argument selects the list-access contract: composed rules receive unmodifiable views, whereas the legacy callback
- * adapter receives the supplied mutable lists so that mutations by one callback remain visible to later callbacks.
- * For example, the legacy score-sum and last-Medal callbacks receive the same net-score lists. List access does not
- * copy their contents; the object belongs to one comparison and is never a leaderboard-wide cache.
+ * Both calculation paths consume this object through the public interface. Score getters expose the supplied
+ * sequences as {@link Iterable} without allocating wrappers or copying entries. Composed rules must honor the
+ * interface's no-mutation contract. {@link LegacyLeaderboardTotalRankCalculation} adapts these sequences at the
+ * historical list-based callback boundaries, preserving backing-list identity and mutation visibility between
+ * callbacks. The object belongs to one comparison and is never a leaderboard-wide cache.
  * <p>
  * When {@link #getPreemptiveFleetComparisonResult()} is non-zero, only that result and the two competitor identities
  * may be read. All other getters assert that preparation completed without a preemptive fleet decision. This catches
- * accidental use of partial score evidence when assertions are enabled, independently of the list-access mode.
+ * accidental use of partial score evidence when assertions are enabled.
  * The same access restriction applies when the deciding column happens to be the last selected column, even though
  * the evidence is complete in that case: the preemptive result alone must decide the comparison.
  */
 class LeaderboardRankComparisonImpl implements LeaderboardRankComparison {
-    private final boolean readOnlyScoreLists;
     /** First comparison argument; this position does not imply a better rank. */
     private final Competitor o1;
     /** Second comparison argument; this position does not imply a worse rank. */
@@ -44,25 +40,25 @@ class LeaderboardRankComparisonImpl implements LeaderboardRankComparison {
     /** Retained provisional fleet result; used only after authoritative fleets and Medal stage do not decide. */
     private final int defaultFleetBasedComparisonResult;
     /** Competitor 1's valid non-null cached net entries, including zeros and entries preceding resets. */
-    private final List<Pair<RaceColumn, Double>> o1Scores;
+    private final Iterable<Pair<RaceColumn, Double>> o1Scores;
     /** Competitor 1's valid non-null cached total entries; discards and zero-factor columns are retained. */
-    private final List<Pair<RaceColumn, Double>> o1TotalPoints;
+    private final Iterable<Pair<RaceColumn, Double>> o1TotalPoints;
     /** Competitor 1's overall net sum with live carried points and deferred resets, as defined above. */
     private final double o1ScoreSum;
     /** Competitor 1's non-null net entries from jointly valid non-carry Medal columns. */
-    private final List<Pair<RaceColumn, Double>> o1ScoringMedalRaces;
+    private final Iterable<Pair<RaceColumn, Double>> o1ScoringMedalRaces;
     /** Competitor 1's scoring-Medal net sum; starts at +0.0, excludes carries and never resets. */
     private final Double o1MedalRaceScoreSum;
     /** Competitor 1's last jointly valid Medal carry-forward net value, possibly null; initially null. */
     private final Double o1CarryForwardScoreInMedals;
     /** Competitor 2 counterpart of {@link #o1Scores}, selected using competitor 2's own validity and net values. */
-    private final List<Pair<RaceColumn, Double>> o2Scores;
+    private final Iterable<Pair<RaceColumn, Double>> o2Scores;
     /** Competitor 2 counterpart of {@link #o1TotalPoints}, with its own independently retained columns. */
-    private final List<Pair<RaceColumn, Double>> o2TotalPoints;
+    private final Iterable<Pair<RaceColumn, Double>> o2TotalPoints;
     /** Competitor 2 counterpart of {@link #o1ScoreSum}, with its own carried points and reset state. */
     private final double o2ScoreSum;
     /** Competitor 2 counterpart of {@link #o1ScoringMedalRaces}; the two lists need not have equal lengths. */
-    private final List<Pair<RaceColumn, Double>> o2ScoringMedalRaces;
+    private final Iterable<Pair<RaceColumn, Double>> o2ScoringMedalRaces;
     /** Competitor 2 counterpart of {@link #o1MedalRaceScoreSum}. */
     private final Double o2MedalRaceScoreSum;
     /** Competitor 2 counterpart of {@link #o1CarryForwardScoreInMedals}. */
@@ -80,24 +76,22 @@ class LeaderboardRankComparisonImpl implements LeaderboardRankComparison {
             final Competitor o2,
             final int preemptiveFleetComparisonResult,
             final int defaultFleetBasedComparisonResult,
-            final List<Pair<RaceColumn, Double>> o1Scores,
-            final List<Pair<RaceColumn, Double>> o1TotalPoints,
+            final Iterable<Pair<RaceColumn, Double>> o1Scores,
+            final Iterable<Pair<RaceColumn, Double>> o1TotalPoints,
             final double o1ScoreSum,
-            final List<Pair<RaceColumn, Double>> o1ScoringMedalRaces,
+            final Iterable<Pair<RaceColumn, Double>> o1ScoringMedalRaces,
             final Double o1MedalRaceScoreSum,
             final Double o1CarryForwardScoreInMedals,
-            final List<Pair<RaceColumn, Double>> o2Scores,
-            final List<Pair<RaceColumn, Double>> o2TotalPoints,
+            final Iterable<Pair<RaceColumn, Double>> o2Scores,
+            final Iterable<Pair<RaceColumn, Double>> o2TotalPoints,
             final double o2ScoreSum,
-            final List<Pair<RaceColumn, Double>> o2ScoringMedalRaces,
+            final Iterable<Pair<RaceColumn, Double>> o2ScoringMedalRaces,
             final Double o2MedalRaceScoreSum,
             final Double o2CarryForwardScoreInMedals,
             final int numberOfMedalRacesWonO1,
             final int numberOfMedalRacesWonO2,
             final int zeroBasedIndexOfLastMedalSeriesInWhichO1Scored,
-            final int zeroBasedIndexOfLastMedalSeriesInWhichO2Scored,
-            final boolean readOnlyScoreLists) {
-        this.readOnlyScoreLists = readOnlyScoreLists;
+            final int zeroBasedIndexOfLastMedalSeriesInWhichO2Scored) {
         this.o1 = o1;
         this.o2 = o2;
         this.preemptiveFleetComparisonResult = preemptiveFleetComparisonResult;
@@ -142,15 +136,15 @@ class LeaderboardRankComparisonImpl implements LeaderboardRankComparison {
     }
 
     @Override
-    public List<Pair<RaceColumn, Double>> getO1Scores() {
+    public Iterable<Pair<RaceColumn, Double>> getO1Scores() {
         assert preemptiveFleetComparisonResult == 0 : "Preemptive fleet result must decide without other evidence";
-        return getScoreList(o1Scores);
+        return o1Scores;
     }
 
     @Override
-    public List<Pair<RaceColumn, Double>> getO1TotalPoints() {
+    public Iterable<Pair<RaceColumn, Double>> getO1TotalPoints() {
         assert preemptiveFleetComparisonResult == 0 : "Preemptive fleet result must decide without other evidence";
-        return getScoreList(o1TotalPoints);
+        return o1TotalPoints;
     }
 
     @Override
@@ -160,9 +154,9 @@ class LeaderboardRankComparisonImpl implements LeaderboardRankComparison {
     }
 
     @Override
-    public List<Pair<RaceColumn, Double>> getO1ScoringMedalRaces() {
+    public Iterable<Pair<RaceColumn, Double>> getO1ScoringMedalRaces() {
         assert preemptiveFleetComparisonResult == 0 : "Preemptive fleet result must decide without other evidence";
-        return getScoreList(o1ScoringMedalRaces);
+        return o1ScoringMedalRaces;
     }
 
     @Override
@@ -178,15 +172,15 @@ class LeaderboardRankComparisonImpl implements LeaderboardRankComparison {
     }
 
     @Override
-    public List<Pair<RaceColumn, Double>> getO2Scores() {
+    public Iterable<Pair<RaceColumn, Double>> getO2Scores() {
         assert preemptiveFleetComparisonResult == 0 : "Preemptive fleet result must decide without other evidence";
-        return getScoreList(o2Scores);
+        return o2Scores;
     }
 
     @Override
-    public List<Pair<RaceColumn, Double>> getO2TotalPoints() {
+    public Iterable<Pair<RaceColumn, Double>> getO2TotalPoints() {
         assert preemptiveFleetComparisonResult == 0 : "Preemptive fleet result must decide without other evidence";
-        return getScoreList(o2TotalPoints);
+        return o2TotalPoints;
     }
 
     @Override
@@ -196,9 +190,9 @@ class LeaderboardRankComparisonImpl implements LeaderboardRankComparison {
     }
 
     @Override
-    public List<Pair<RaceColumn, Double>> getO2ScoringMedalRaces() {
+    public Iterable<Pair<RaceColumn, Double>> getO2ScoringMedalRaces() {
         assert preemptiveFleetComparisonResult == 0 : "Preemptive fleet result must decide without other evidence";
-        return getScoreList(o2ScoringMedalRaces);
+        return o2ScoringMedalRaces;
     }
 
     @Override
@@ -235,9 +229,5 @@ class LeaderboardRankComparisonImpl implements LeaderboardRankComparison {
     public int getZeroBasedIndexOfLastMedalSeriesInWhichO2Scored() {
         assert preemptiveFleetComparisonResult == 0 : "Preemptive fleet result must decide without other evidence";
         return zeroBasedIndexOfLastMedalSeriesInWhichO2Scored;
-    }
-
-    private List<Pair<RaceColumn, Double>> getScoreList(final List<Pair<RaceColumn, Double>> scores) {
-        return readOnlyScoreLists ? Collections.unmodifiableList(scores) : scores;
     }
 }

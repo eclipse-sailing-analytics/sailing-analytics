@@ -13,9 +13,9 @@ package com.sap.sailing.domain.leaderboard;
  * propagates exceptions, and returns zero if all rules leave the comparison undecided.
  * <p>
  * The context and evidence belong to the same invocation. Do not retain the evidence, mutate its
- * domain objects, or modify the context's collections. A policy may be shared across comparators
- * and threads, so its rules must be immutable or otherwise safe for concurrent reuse; calculation
- * data belongs in the supplied context. Resolving a policy must not evaluate dependent results.
+ * {@link LeaderboardRankComparison score sequences}, entries or domain objects, or modify the context's collections.
+ * A policy may be shared across comparators and threads, so its rules must be immutable or otherwise safe for concurrent
+ * reuse; calculation data belongs in the supplied context. Resolving a policy must not evaluate dependent results.
  * Such results can be requested lazily while comparing, using the context's documented services.
  * <p>
  * With the existing preparation contract, an authoritative fleet decision can stop preparation

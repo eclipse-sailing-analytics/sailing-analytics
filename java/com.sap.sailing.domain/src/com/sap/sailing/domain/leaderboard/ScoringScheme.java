@@ -2,7 +2,6 @@ package com.sap.sailing.domain.leaderboard;
 
 import java.io.Serializable;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -18,7 +17,6 @@ import com.sap.sailing.domain.base.RaceColumnInSeries;
 import com.sap.sailing.domain.base.Regatta;
 import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.common.MaxPointsReason;
-import com.sap.sailing.domain.common.NoWindException;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sailing.domain.leaderboard.impl.AbstractSimpleLeaderboardImpl;
 import com.sap.sailing.domain.leaderboard.impl.LeaderboardTotalRankComparator;
@@ -33,6 +31,12 @@ import com.sap.sse.common.Util.Pair;
  * and how scores are to be compared (are lower or higher scores better?). The scoring scheme can either be
  * provided by the {@link Regatta} or by a {@link FlexibleLeaderboard}. In any case, it is reachable through
  * the {@link Leaderboard} interface.
+ * <p>
+ * Ranking callbacks receive finite, repeatable {@link Iterable score sequences} in the selected race-column
+ * order, as described by {@link LeaderboardRankComparison}. Implementations must not modify these sequences,
+ * their entries or their domain objects, or retain them beyond the comparison. No particular collection type
+ * or runtime mutation restriction is promised. Use {@link Util#size(Iterable)} for counts and
+ * {@link Util#listIteratorAtEnd(Iterable)} for backward traversal; prepared lists then need no conversion or copy.
  * 
  * @author Axel Uhl (d043530)
  *
@@ -41,7 +45,7 @@ public interface ScoringScheme extends Serializable {
     /**
      * The factor by which a medal race score is multiplied by default in the overall point scheme.
      * 
-     * @see #getFactor()
+     * @see #getScoreFactor(RaceColumn)
      */
     static final double DEFAULT_MEDAL_RACE_FACTOR = 2.0;
     
@@ -111,8 +115,8 @@ public interface ScoringScheme extends Serializable {
      *            getDiscardedRaceColumns(...)}. This accelerates things considerable because we do not have to make this expensive calculation
      *            for each competitor again.
      */
-    int compareByBetterScore(Competitor o1, List<Util.Pair<RaceColumn, Double>> competitor1Scores, Competitor o2,
-            List<Util.Pair<RaceColumn, Double>> competitor2Scores, Iterable<RaceColumn> raceColumnsToConsider,
+    int compareByBetterScore(Competitor o1, Iterable<Util.Pair<RaceColumn, Double>> competitor1Scores, Competitor o2,
+            Iterable<Util.Pair<RaceColumn, Double>> competitor2Scores, Iterable<RaceColumn> raceColumnsToConsider,
             boolean nullScoresAreBetter, TimePoint timePoint, Leaderboard leaderboard,
             Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
             BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
@@ -173,7 +177,7 @@ public interface ScoringScheme extends Serializable {
      * race. Any remaining ties shall be broken by using the tied boats' scores in the next-to-last race and so on until
      * all ties are broken. These scores shall be used even if some of them are excluded scores."</em>
      */
-    int compareByLastRace(List<Util.Pair<RaceColumn, Double>> o1Scores, List<Util.Pair<RaceColumn, Double>> o2Scores, boolean nullScoresAreBetter, Competitor o1, Competitor o2, TimePoint timePoint, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache);
+    int compareByLastRace(Iterable<Util.Pair<RaceColumn, Double>> o1Scores, Iterable<Util.Pair<RaceColumn, Double>> o2Scores, boolean nullScoresAreBetter, Competitor o1, Competitor o2, TimePoint timePoint, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache);
 
     /**
      * Under certain circumstances, a scoring scheme may decide that the scores of a column are not (yet) to be used
@@ -190,7 +194,6 @@ public interface ScoringScheme extends Serializable {
      * leaderboard are based on other leaderboards grouped in a {@link LeaderboardGroup}. It can happen that the
      * {@link ScoringScheme} needs to have a look at the total points of the other leaderboards in that group. The
      * ordering of the list containing the total points matches the order in the group.
-     * @throws NoWindException 
      */
     int compareByLatestRegattaInMetaLeaderboard(Leaderboard leaderboard, Competitor o1, Competitor o2, TimePoint timePoint);
     
@@ -198,7 +201,8 @@ public interface ScoringScheme extends Serializable {
 
     /**
      * Returning {@code true} makes the number of wins in a medal series the primary ranking criteria.
-     * The number of wins that makes a competitor the overall winner must be returned by {@link #getTargetAmountOfMedalRaceWins()}.
+     * {@link #compareByMedalRacesWon(int, int)} decides how win counts are compared, including any target required
+     * to win the medal series.
      */
     default boolean isMedalWinAmountCriteria() {
         return false;
@@ -431,24 +435,24 @@ public interface ScoringScheme extends Serializable {
         return Integer.compare(numberOfMedalRacesWonO2, numberOfMedalRacesWonO1);
     }
 
-    default int compareByScoreSum(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, double o1ScoreSum, Competitor o2,
-            List<Pair<RaceColumn, Double>> o2Scores, double o2ScoreSum, boolean nullScoresAreBetter, boolean haveValidMedalRaceScores, Supplier<Map<Competitor, Integer>> competitorsRankedByOpeningSeries) {
+    default int compareByScoreSum(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores, final double o1ScoreSum, final Competitor o2,
+            final Iterable<Pair<RaceColumn, Double>> o2Scores, final double o2ScoreSum, final boolean nullScoresAreBetter, final boolean haveValidMedalRaceScores, final Supplier<Map<Competitor, Integer>> competitorsRankedByOpeningSeries) {
         return getScoreComparator(nullScoresAreBetter).compare(o1ScoreSum, o2ScoreSum);
     }
 
     /**
      * Precondition: either both scored in medal race or both didn't. If both scored, the better score sum wins. If both
      * scored the same sum in the medal races, apply
-     * {@link #compareByBetterScore(Competitor, List, Competitor, List, Iterable, boolean, TimePoint, Leaderboard, Map, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache)} to
+     * {@link #compareByBetterScore(Competitor, Iterable, Competitor, Iterable, Iterable, boolean, TimePoint, Leaderboard, Map, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache)} to
      * apply the same tie breaking to the medal races as for other series.
      * <p>
      * 
      * This is to be applied only if the net score of both competitors are equal to each other.
-     * The Medal score lists and sums are weighted net points; {@code totalPointsSupplier} supplies unweighted
+     * The Medal score sequences and sums are weighted net points; {@code totalPointsSupplier} supplies unweighted
      * total points for the subsequent {@link #compareByBetterScore} comparison.
      */
     default int compareByMedalRaceScore(final Competitor o1, final Competitor o2, final Double o1MedalRaceScore, final Double o2MedalRaceScore,
-            final List<Pair<RaceColumn, Double>> o1ScoringMedalRaces, final List<Pair<RaceColumn, Double>> o2ScoringMedalRaces,
+            final Iterable<Pair<RaceColumn, Double>> o1ScoringMedalRaces, final Iterable<Pair<RaceColumn, Double>> o2ScoringMedalRaces,
             final TimePoint timePoint, final Leaderboard leaderboard,
             final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
             final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, final boolean nullScoresAreBetter,
@@ -457,11 +461,12 @@ public interface ScoringScheme extends Serializable {
         int result;
         if (o1MedalRaceScore != null) {
             result = getScoreComparator(nullScoresAreBetter).compare(o1MedalRaceScore, o2MedalRaceScore);
-            if (result == 0 && o1ScoringMedalRaces.size() > 1) { // only work calling if more than one scoring medal race
-                final List<Pair<RaceColumn, Double>> o1UnweightedMedalScores = Util.asList(Util.map(o1ScoringMedalRaces,
-                        (final Pair<RaceColumn, Double> score) -> new Pair<>(score.getA(), totalPointsSupplier.apply(o1, score.getA()))));
-                final List<Pair<RaceColumn, Double>> o2UnweightedMedalScores = Util.asList(Util.map(o2ScoringMedalRaces,
-                        (final Pair<RaceColumn, Double> score) -> new Pair<>(score.getA(), totalPointsSupplier.apply(o2, score.getA()))));
+            if (result == 0 && Util.size(o1ScoringMedalRaces) > 1) { // only worth calling if more than one scoring medal race
+                // Resolve each total once before the callback, so repeated traversal observes the same scores.
+                final Iterable<Pair<RaceColumn, Double>> o1UnweightedMedalScores = Util.mapToArrayList(o1ScoringMedalRaces,
+                        (final Pair<RaceColumn, Double> score) -> new Pair<>(score.getA(), totalPointsSupplier.apply(o1, score.getA())));
+                final Iterable<Pair<RaceColumn, Double>> o2UnweightedMedalScores = Util.mapToArrayList(o2ScoringMedalRaces,
+                        (final Pair<RaceColumn, Double> score) -> new Pair<>(score.getA(), totalPointsSupplier.apply(o2, score.getA())));
                 result = compareByBetterScore(o1, o1UnweightedMedalScores, o2, o2UnweightedMedalScores,
                         Util.map(o1ScoringMedalRaces, Pair::getA), nullScoresAreBetter, timePoint, leaderboard,
                         discardedRaceColumnsPerCompetitor, totalPointsSupplier, cache);
@@ -482,11 +487,11 @@ public interface ScoringScheme extends Serializable {
                 .compare(o1Score, o2Score);
     }
 
-    default int compareByLastMedalRacesCriteria(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, Competitor o2,
-            List<Pair<RaceColumn, Double>> o2Scores, boolean nullScoresAreBetter, Leaderboard leaderboard,
-            Iterable<RaceColumn> raceColumnsToConsider, BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
-            WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache, TimePoint timePoint, int zeroBasedIndexOfLastMedalSeriesInWhichBothScored,
-            int numberOfMedalRacesWonO1, int numberOfMedalRacesWonO2) {
+    default int compareByLastMedalRacesCriteria(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores, final Competitor o2,
+            final Iterable<Pair<RaceColumn, Double>> o2Scores, final boolean nullScoresAreBetter, final Leaderboard leaderboard,
+            final Iterable<RaceColumn> raceColumnsToConsider, final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache, final TimePoint timePoint, final int zeroBasedIndexOfLastMedalSeriesInWhichBothScored,
+            final int numberOfMedalRacesWonO1, final int numberOfMedalRacesWonO2) {
         return 0;
     }
 

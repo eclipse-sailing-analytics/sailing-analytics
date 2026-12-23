@@ -1,7 +1,7 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
 import java.util.Comparator;
-import java.util.List;
+import java.util.ListIterator;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -17,6 +17,7 @@ import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.TrackedRace;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
+import com.sap.sse.common.Util;
 import com.sap.sse.common.Util.Pair;
 
 /**
@@ -52,9 +53,10 @@ public class HighPointByWinsTiesLastlyBrokenByOtherLeaderboard extends HighPoint
      * No A8.1 comparison based on sorted scores happens for this scoring scheme
      */
     @Override
-    public int compareByBetterScore(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, Competitor o2,
-            List<Pair<RaceColumn, Double>> o2Scores, Iterable<RaceColumn> raceColumnsToConsider, boolean nullScoresAreBetter,
-            TimePoint timePoint, Leaderboard leaderboard, Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor, BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+    public int compareByBetterScore(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores, final Competitor o2,
+            final Iterable<Pair<RaceColumn, Double>> o2Scores, final Iterable<RaceColumn> raceColumnsToConsider, final boolean nullScoresAreBetter,
+            final TimePoint timePoint, final Leaderboard leaderboard, final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         return 0;
     }
 
@@ -76,21 +78,25 @@ public class HighPointByWinsTiesLastlyBrokenByOtherLeaderboard extends HighPoint
      * must be overridden accordingly here to provide those 1/1000th of a point automatically.
      */
     @Override
-    public int compareByLastRace(List<Pair<RaceColumn, Double>> o1ScoresIncludingDiscarded,
-            List<Pair<RaceColumn, Double>> o2ScoresIncludingDiscarded, boolean nullScoresAreBetter, Competitor o1,
-            Competitor o2, TimePoint timePoint, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+    public int compareByLastRace(final Iterable<Pair<RaceColumn, Double>> o1ScoresIncludingDiscarded,
+            final Iterable<Pair<RaceColumn, Double>> o2ScoresIncludingDiscarded, final boolean nullScoresAreBetter, final Competitor o1,
+            final Competitor o2, final TimePoint timePoint, final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         int result = 0;
-        if (!o1ScoresIncludingDiscarded.isEmpty() && !o2ScoresIncludingDiscarded.isEmpty()) {
+        final ListIterator<Pair<RaceColumn, Double>> o1Iterator = Util.listIteratorAtEnd(o1ScoresIncludingDiscarded);
+        final ListIterator<Pair<RaceColumn, Double>> o2Iterator = Util.listIteratorAtEnd(o2ScoresIncludingDiscarded);
+        if (o1Iterator.hasPrevious() && o2Iterator.hasPrevious()) {
+            final Pair<RaceColumn, Double> o1LastRace = o1Iterator.previous();
+            final Pair<RaceColumn, Double> o2LastRace = o2Iterator.previous();
             final Comparator<Double> doubleComparatorNullsLast = Comparator.nullsLast(Comparator.naturalOrder());
-            final Double o1LastRaceScore = o1ScoresIncludingDiscarded.get(o1ScoresIncludingDiscarded.size() - 1).getB();
-            final Double o2LastRaceScore = o2ScoresIncludingDiscarded.get(o2ScoresIncludingDiscarded.size() - 1).getB();
+            final Double o1LastRaceScore = o1LastRace.getB();
+            final Double o2LastRaceScore = o2LastRace.getB();
             result = doubleComparatorNullsLast.compare(o1LastRaceScore, o2LastRaceScore);
             // the scores would differ only if one competitor won its last race and the other didn't
             if (result == 0 && o1LastRaceScore != null && o1LastRaceScore != 1.0) { // FIXME use isWin which has to move from Leaderboard to ScoringScheme
-                final TrackedRace tr1 = o1ScoresIncludingDiscarded.get(o1ScoresIncludingDiscarded.size()-1).getA().getTrackedRace(o1);
+                final TrackedRace tr1 = o1LastRace.getA().getTrackedRace(o1);
                 final int rank1;
                 final Integer finishingRank1 = tr1 == null ? null : (rank1=tr1.getRank(o1, timePoint, cache))==0?null:rank1;
-                final TrackedRace tr2 = o2ScoresIncludingDiscarded.get(o2ScoresIncludingDiscarded.size()-1).getA().getTrackedRace(o2);
+                final TrackedRace tr2 = o2LastRace.getA().getTrackedRace(o2);
                 final int rank2;
                 final Integer finishingRank2 = tr2 == null ? null : (rank2=tr2.getRank(o2, timePoint, cache))==0?null:rank2;
                 final Comparator<Integer> intComparatorNullsLast = Comparator.nullsLast(Comparator.naturalOrder());

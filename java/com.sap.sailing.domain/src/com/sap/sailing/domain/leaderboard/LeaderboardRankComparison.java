@@ -1,7 +1,5 @@
 package com.sap.sailing.domain.leaderboard;
 
-import java.util.List;
-
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.impl.DefaultLeaderboardRankingRules;
@@ -96,14 +94,15 @@ import com.sap.sse.common.Util.Pair;
  * selected column, preparation is complete, but its evidence must still remain unused after the
  * preemptive result has decided the comparison.
  * <p>
- * This view belongs to one comparison and must not be retained by a rule. Lists supplied to
- * {@link LeaderboardRankingRule} implementations are unmodifiable; referenced competitors and columns
- * remain live domain objects and must not be mutated by rules. Read-only views prevent a rule from
- * changing evidence used by later rules, for example by sorting or clearing a score list in place
- * while its already computed sum remains unchanged. The internal legacy callback adapter
- * also consumes this interface, but receives mutable comparison-local lists to preserve the historical
- * {@link ScoringScheme} callback contract. Mutations by one legacy callback remain visible to later
- * callbacks in that comparison; they do not affect another comparison's prepared lists.
+ * This view belongs to one comparison and must not be retained by a rule. Its score sequences support repeatable
+ * iteration in selected race-column order. {@link LeaderboardRankingRule} implementations must not mutate the
+ * sequences, their entries or the referenced live competitors and columns: later rules use the same evidence,
+ * and changing a sequence would make it disagree with its already computed sum. This is a caller obligation,
+ * not an enforced unmodifiable view; iterator mutation and downcasts must not be used to bypass it.
+ * For reverse traversal, {@link com.sap.sse.common.Util#listIteratorAtEnd(Iterable)} obtains a cursor without
+ * copying the prepared backing lists. The internal legacy adapter also consumes this interface, adapting only
+ * at the historical {@link ScoringScheme} list-based callback boundaries. Mutations permitted by those callbacks
+ * remain visible to later callbacks in that comparison; they do not affect another comparison's prepared sequences.
  */
 public interface LeaderboardRankComparison {
     /** First comparison argument; this position does not imply a better rank. */
@@ -127,16 +126,16 @@ public interface LeaderboardRankComparison {
     int getProvisionalFleetResult();
 
     /** Competitor 1's valid non-null cached net entries, including zeros and entries preceding resets. */
-    List<Pair<RaceColumn, Double>> getO1Scores();
+    Iterable<Pair<RaceColumn, Double>> getO1Scores();
 
     /** Competitor 1's valid non-null cached total entries; discards and zero-factor columns are retained. */
-    List<Pair<RaceColumn, Double>> getO1TotalPoints();
+    Iterable<Pair<RaceColumn, Double>> getO1TotalPoints();
 
     /** Competitor 1's overall net sum with live carried points and deferred resets, as defined above. */
     double getO1ScoreSum();
 
     /** Competitor 1's non-null net entries from jointly valid non-carry Medal columns. */
-    List<Pair<RaceColumn, Double>> getO1ScoringMedalRaces();
+    Iterable<Pair<RaceColumn, Double>> getO1ScoringMedalRaces();
 
     /** Competitor 1's scoring-Medal net sum; starts at +0.0, excludes carries and never resets. */
     Double getO1MedalRaceScoreSum();
@@ -145,16 +144,16 @@ public interface LeaderboardRankComparison {
     Double getO1CarryForwardScoreInMedals();
 
     /** Competitor 2 counterpart of {@link #getO1Scores()}, selected using competitor 2's own validity and net values. */
-    List<Pair<RaceColumn, Double>> getO2Scores();
+    Iterable<Pair<RaceColumn, Double>> getO2Scores();
 
     /** Competitor 2 counterpart of {@link #getO1TotalPoints()}, with its own independently retained columns. */
-    List<Pair<RaceColumn, Double>> getO2TotalPoints();
+    Iterable<Pair<RaceColumn, Double>> getO2TotalPoints();
 
     /** Competitor 2 counterpart of {@link #getO1ScoreSum()}, with its own carried points and reset state. */
     double getO2ScoreSum();
 
     /** Competitor 2 counterpart of {@link #getO1ScoringMedalRaces()}; the two lists need not have equal lengths. */
-    List<Pair<RaceColumn, Double>> getO2ScoringMedalRaces();
+    Iterable<Pair<RaceColumn, Double>> getO2ScoringMedalRaces();
 
     /** Competitor 2 counterpart of {@link #getO1MedalRaceScoreSum()}. */
     Double getO2MedalRaceScoreSum();

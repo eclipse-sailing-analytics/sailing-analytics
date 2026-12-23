@@ -155,7 +155,7 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
     }
 
     @Test
-    void ruleViewsAreReadOnlyAndOpeningResultIsLazyPerCalculation() throws Exception {
+    void contextViewsAreReadOnlyAndOpeningResultIsLazyPerCalculation() throws Exception {
         final List<Competitor> competitors = createCompetitors(/* numberOfCompetitors */ 2);
         final ExternalScheme scheme = new ExternalScheme((final LeaderboardRankingPolicyContext context) -> new LeaderboardRankingPolicy(Arrays.asList(AUTHORITATIVE_FLEETS,
                 (final LeaderboardRankingRuleContext runtime, final LeaderboardRankComparison comparison) -> {
@@ -166,12 +166,6 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
                             runtime.getNetPoints(comparison.getO1(), runtime.getRaceColumns().get(/* index */ 0)));
                     assertThrows(UnsupportedOperationException.class, () -> runtime.getRaceColumns().clear());
                     assertThrows(UnsupportedOperationException.class, () -> runtime.getDiscardedRaceColumns(comparison.getO1()).clear());
-                    assertThrows(UnsupportedOperationException.class, () -> comparison.getO1Scores().clear());
-                    assertThrows(UnsupportedOperationException.class, () -> comparison.getO2Scores().clear());
-                    assertThrows(UnsupportedOperationException.class, () -> comparison.getO1TotalPoints().clear());
-                    assertThrows(UnsupportedOperationException.class, () -> comparison.getO2TotalPoints().clear());
-                    assertThrows(UnsupportedOperationException.class, () -> comparison.getO1ScoringMedalRaces().clear());
-                    assertThrows(UnsupportedOperationException.class, () -> comparison.getO2ScoringMedalRaces().clear());
                     final Map<Competitor, Integer> opening = runtime.getOpeningSeriesRanks();
                     assertThrows(UnsupportedOperationException.class, opening::clear);
                     return Integer.compare(opening.get(comparison.getO1()), opening.get(comparison.getO2()));

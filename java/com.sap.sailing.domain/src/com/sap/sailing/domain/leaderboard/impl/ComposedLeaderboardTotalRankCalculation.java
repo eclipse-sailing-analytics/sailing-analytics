@@ -52,7 +52,7 @@ class ComposedLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRa
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache,
             final LeaderboardRankingPolicy policy, final LeaderboardRankingPolicyContext policyContext) {
         super(leaderboard, leaderboardAccessor, timePoint, scoringScheme, nullScoresAreBetter,
-                raceColumnsToConsider, totalPointsSupplier, cache, /* readOnlyScoreLists */ true);
+                raceColumnsToConsider, totalPointsSupplier, cache);
         this.policy = policy;
         this.selectedColumns = policyContext.getRaceColumns();
         final Map<RaceColumn, RankingResultDefinition<Optional<Map<Competitor, Integer>>>> definitions = new HashMap<>();

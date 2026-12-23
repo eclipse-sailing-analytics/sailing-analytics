@@ -89,14 +89,25 @@ Start with main's `LeaderboardTotalRankComparator`, then these branch files:
 | [LeaderboardTotalRankComparator][comparator] | Public constructors and protected hooks remain; `compare` delegates to one owned calculation. |
 | [LeaderboardTotalRankCalculation][factory] | Selects the scheme's optional policy once. Present policy chooses composition; absent policy chooses the legacy adapter. It does not select implementations from a central scheme-class catalogue. |
 | [AbstractLeaderboardTotalRankCalculation][preparation] | Holds the extracted constructor-time score/discard caches and pair-specific preparation, including fleets, sums, resets and Medal evidence. Both paths use this code. |
-| [LeaderboardRankComparisonImpl][comparison] and [LeaderboardRankComparison][comparison-api] | Carry the prepared pair evidence through the interface to decisions, with read-only views for composed rules, mutable lists for legacy callbacks, and explicit meanings for total versus net scores. |
+| [LeaderboardRankComparisonImpl][comparison] and [LeaderboardRankComparison][comparison-api] | Carry the prepared pair evidence as ordered, repeatable `Iterable` sequences without getter wrappers. Rules and legacy callbacks must not mutate evidence. Total versus net scores have explicit meanings. |
 | [LegacyLeaderboardTotalRankCalculation][legacy] | Retains the old nested scoring-scheme callback sequence, including optional wins/carry, latest-regatta and other-leaderboard fallbacks. Compare this directly with main's decision tail. |
 | [ComposedLeaderboardTotalRankCalculation][composed] | Executes the scheme-supplied rules in order and returns the first non-zero result unchanged. Exceptions propagate. |
 
 **Review checkpoint, 23 December:** Axel has reviewed the legacy calculation and
 considers it equivalent to the old `LeaderboardTotalRankComparator` implementation.
-The differing list-mutability treatment between legacy and composed calculations
-remains under discussion; this checkpoint covers the legacy equivalence assessment.
+The subsequent agreed API simplification exposes score sequences as `Iterable` and
+removes getter-level unmodifiable wrappers and `readOnlyScoreLists`. The no-mutation
+contract for rules is documented rather than enforced by a view. `Util.listIterator`
+(with and without an index) and `Util.listIteratorAtEnd` keep backward traversal
+behind the iterable API: lists supply their own cursors directly; other finite
+iterables are copied once. The follow-up also generalizes legacy `ScoringScheme`
+callbacks and their overrides to `Iterable`, removing callback-boundary list
+conversions and the legacy best-score wrappers. Callback ordering and sporting
+decisions are preserved; collection-specific signatures and mutation restrictions
+are deliberately replaced by the shared iterable contract. Medal total values are
+still resolved once before the best-score callback to preserve repeated reads and
+supplier timing. This checkpoint covers the legacy equivalence assessment, not
+completion of the whole branch review.
 
 ```text
 constructor

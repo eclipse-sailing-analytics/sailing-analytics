@@ -1,6 +1,5 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -33,11 +32,11 @@ public class LowPointFirstToWinThreeRacesA82Only extends LowPointFirstToWinThree
     }
 
     @Override
-    protected int compareByA81TieBreak(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, Competitor o2,
-            List<Pair<RaceColumn, Double>> o2Scores, Iterable<RaceColumn> raceColumnsToConsider, boolean nullScoresAreBetter,
-            TimePoint timePoint, Leaderboard leaderboard,
-            Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
-            BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+    protected int compareByA81TieBreak(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores, final Competitor o2,
+            final Iterable<Pair<RaceColumn, Double>> o2Scores, final Iterable<RaceColumn> raceColumnsToConsider, final boolean nullScoresAreBetter,
+            final TimePoint timePoint, final Leaderboard leaderboard,
+            final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         return 0;
     }
 

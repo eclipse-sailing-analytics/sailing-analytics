@@ -1,6 +1,5 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -17,6 +16,7 @@ import com.sap.sailing.domain.leaderboard.Leaderboard;
 import com.sap.sailing.domain.leaderboard.meta.MetaLeaderboardColumn;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
+import com.sap.sse.common.Util;
 import com.sap.sse.common.Util.Pair;
 
 
@@ -44,15 +44,19 @@ public class LowPointForLeagueOverallLeaderboard extends LowPoint {
      * 
      */
     @Override
-    public int compareByBetterScore(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores,
-            Competitor o2, List<Pair<RaceColumn, Double>> o2Scores, Iterable<RaceColumn> raceColumnsToConsider, boolean nullScoresAreBetter, TimePoint timePoint, Leaderboard leaderboard, Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor, BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
-        final Double o1ScoreSum = o1Scores.stream().collect(Collectors.summingDouble(rcAndScore->rcAndScore.getB()));
-        final Double o2ScoreSum = o2Scores.stream().collect(Collectors.summingDouble(rcAndScore->rcAndScore.getB()));
+    public int compareByBetterScore(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores,
+            final Competitor o2, final Iterable<Pair<RaceColumn, Double>> o2Scores, final Iterable<RaceColumn> raceColumnsToConsider,
+            final boolean nullScoresAreBetter, final TimePoint timePoint, final Leaderboard leaderboard,
+            final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        final Double o1ScoreSum = Util.stream(o1Scores).collect(Collectors.summingDouble(rcAndScore->rcAndScore.getB()));
+        final Double o2ScoreSum = Util.stream(o2Scores).collect(Collectors.summingDouble(rcAndScore->rcAndScore.getB()));
         assert Math.abs(o1ScoreSum - o2ScoreSum) < 0.00001;
-        assert o1Scores.stream().allMatch(rcAndScore->rcAndScore.getA() instanceof MetaLeaderboardColumn);
-        assert o2Scores.stream().allMatch(rcAndScore->rcAndScore.getA() instanceof MetaLeaderboardColumn);
-        double netPointsSumO1 = getNetPoints(o1, o1Scores.stream().map(rcAndScore->rcAndScore.getA()), timePoint);
-        double netPointsSumO2 = getNetPoints(o2, o1Scores.stream().map(rcAndScore->rcAndScore.getA()), timePoint);
+        assert Util.stream(o1Scores).allMatch(rcAndScore->rcAndScore.getA() instanceof MetaLeaderboardColumn);
+        assert Util.stream(o2Scores).allMatch(rcAndScore->rcAndScore.getA() instanceof MetaLeaderboardColumn);
+        final double netPointsSumO1 = getNetPoints(o1, Util.stream(o1Scores).map(rcAndScore->rcAndScore.getA()), timePoint);
+        final double netPointsSumO2 = getNetPoints(o2, Util.stream(o1Scores).map(rcAndScore->rcAndScore.getA()), timePoint);
         return getScoreComparator(nullScoresAreBetter).compare(netPointsSumO1, netPointsSumO2);
     }
 

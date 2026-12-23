@@ -8,6 +8,7 @@ import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankComparison;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
+import com.sap.sse.common.Util;
 import com.sap.sse.common.Util.Pair;
 
 /**
@@ -158,7 +159,7 @@ public class DefaultLeaderboardRankingRules {
     
     /**
      * Prefers having at least one valid, non-null net score to having none. For
-     * {@code n1 = scores.getO1Scores().size()} and {@code n2 = scores.getO2Scores().size()}, returns
+     * {@code n1 = Util.size(scores.getO1Scores())} and {@code n2 = Util.size(scores.getO2Scores())}, returns
      * {@code Integer.signum(n2) - Integer.signum(n1)}: -1 for {@code n1 > 0, n2 == 0}, +1 for the reverse, and zero
      * when both are positive or both zero.
      * <p>
@@ -171,7 +172,7 @@ public class DefaultLeaderboardRankingRules {
     public static final LeaderboardRankingRule PARTICIPATION = new LeaderboardRankingRule() {
         @Override
         public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
-            return compareParticipation(scores.getO1Scores().size(), scores.getO2Scores().size());
+            return compareParticipation(Util.size(scores.getO1Scores()), Util.size(scores.getO2Scores()));
         }
     };
     
@@ -229,7 +230,7 @@ public class DefaultLeaderboardRankingRules {
      * scoring-Medal scope, with discards excluded. Present only in the ordinary {@link LowPoint} composition, after
      * {@link #MEDAL_POINTS} returns zero.
      * <p>
-     * Applicability is exactly {@code scores.getO1ScoringMedalRaces().size() > 1}. If false, return zero without
+     * Applicability is exactly {@code Util.size(scores.getO1ScoringMedalRaces()) > 1}. If false, return zero without
      * constructing tie vectors. This counts retained non-null net scores before filtering discards or factor-zero
      * columns, tests only competitor 1, and imposes no count condition on competitor 2. Reversing arguments can
      * therefore change applicability. This is a retained historical asymmetry, not a symmetric "both sailed multiple
@@ -354,13 +355,16 @@ public class DefaultLeaderboardRankingRules {
             final LeaderboardRankComparison comparison, final boolean scoringMedalRaces) {
         final int result;
         // Preserve the legacy Medal applicability test on the first comparison argument only.
-        if (!scoringMedalRaces || comparison.getO1ScoringMedalRaces().size() > 1) {
-            final List<Pair<RaceColumn, Double>> scores1 = scoringMedalRaces
-                    ? getUnweightedScores(calculation, comparison.getO1(), comparison.getO1ScoringMedalRaces())
-                    : comparison.getO1TotalPoints();
-            final List<Pair<RaceColumn, Double>> scores2 = scoringMedalRaces
-                    ? getUnweightedScores(calculation, comparison.getO2(), comparison.getO2ScoringMedalRaces())
-                    : comparison.getO2TotalPoints();
+        if (!scoringMedalRaces || Util.size(comparison.getO1ScoringMedalRaces()) > 1) {
+            final Iterable<Pair<RaceColumn, Double>> scores1;
+            final Iterable<Pair<RaceColumn, Double>> scores2;
+            if (scoringMedalRaces) {
+                scores1 = getUnweightedScores(calculation, comparison.getO1(), comparison.getO1ScoringMedalRaces());
+                scores2 = getUnweightedScores(calculation, comparison.getO2(), comparison.getO2ScoringMedalRaces());
+            } else {
+                scores1 = comparison.getO1TotalPoints();
+                scores2 = comparison.getO2TotalPoints();
+            }
             result = RaceScoreTieBreaking.compareByBestScores(scores1,
                     calculation.getDiscardedRaceColumns(comparison.getO1()), scores2,
                     calculation.getDiscardedRaceColumns(comparison.getO2()), /* includeDiscardedResults */ false,
@@ -378,8 +382,8 @@ public class DefaultLeaderboardRankingRules {
      * Retains a prepared net list's columns/order and retrieves each cached unweighted total, including null values. It
      * never attempts to reverse scaling arithmetically.
      */
-    private static List<Pair<RaceColumn, Double>> getUnweightedScores(final LeaderboardRankingRuleContext calculation,
-            final Competitor competitor, final List<Pair<RaceColumn, Double>> weightedScores) {
+    private static Iterable<Pair<RaceColumn, Double>> getUnweightedScores(final LeaderboardRankingRuleContext calculation,
+            final Competitor competitor, final Iterable<Pair<RaceColumn, Double>> weightedScores) {
         final List<Pair<RaceColumn, Double>> result = new ArrayList<>();
         for (final Pair<RaceColumn, Double> score : weightedScores) {
             result.add(new Pair<>(score.getA(), calculation.getTotalPoints(competitor, score.getA())));

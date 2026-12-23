@@ -58,12 +58,21 @@ public abstract class AbstractHighPointExtremeSailingSeriesOverall extends HighP
      * Implements rule 13.5 of the Extreme Sailing Series notice of race as of August 2012.
      */
     @Override
-    public int compareByBetterScore(Competitor o1, List<com.sap.sse.common.Util.Pair<RaceColumn, Double>> o1Scores, Competitor o2, List<com.sap.sse.common.Util.Pair<RaceColumn, Double>> o2Scores, Iterable<RaceColumn> raceColumnsToConsider, boolean nullScoresAreBetter, TimePoint timePoint, Leaderboard leaderboard, Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor, BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
-        int o1Wins = getWins(o1Scores);
-        int o2Wins = getWins(o2Scores);
+    public int compareByBetterScore(final Competitor o1, final Iterable<Util.Pair<RaceColumn, Double>> o1Scores,
+            final Competitor o2, final Iterable<Util.Pair<RaceColumn, Double>> o2Scores,
+            final Iterable<RaceColumn> raceColumnsToConsider, final boolean nullScoresAreBetter, final TimePoint timePoint,
+            final Leaderboard leaderboard, final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        final int o1Wins = getWins(o1Scores);
+        final int o2Wins = getWins(o2Scores);
         int result = o2Wins - o1Wins;
-        if (result == 0 && o1Scores.size() >= 1 && o2Scores.size() >= 1) {
-            result = -o1Scores.get(o1Scores.size()-1).getB().compareTo(o2Scores.get(o2Scores.size()-1).getB());
+        if (result == 0) {
+            final ListIterator<Util.Pair<RaceColumn, Double>> o1Iterator = Util.listIteratorAtEnd(o1Scores);
+            final ListIterator<Util.Pair<RaceColumn, Double>> o2Iterator = Util.listIteratorAtEnd(o2Scores);
+            if (o1Iterator.hasPrevious() && o2Iterator.hasPrevious()) {
+                result = -o1Iterator.previous().getB().compareTo(o2Iterator.previous().getB());
+            }
         }
         return result;
     }
@@ -72,9 +81,9 @@ public abstract class AbstractHighPointExtremeSailingSeriesOverall extends HighP
      * Counts a competitor's wins by comparing the scores to {@link #maxPoints} which is the score attributed to a race
      * won
      */
-    private int getWins(List<com.sap.sse.common.Util.Pair<RaceColumn, Double>> scores) {
+    private int getWins(final Iterable<Util.Pair<RaceColumn, Double>> scores) {
         int wins = 0;
-        for (com.sap.sse.common.Util.Pair<RaceColumn, Double> score : scores) {
+        for (final Util.Pair<RaceColumn, Double> score : scores) {
             if (Math.abs(score.getB() - getScoreScaledByFactor(score.getA(), maxPoints)) < 0.0000001) {
                 wins++;
             }

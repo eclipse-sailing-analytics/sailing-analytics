@@ -47,8 +47,6 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
     final Iterable<RaceColumn> raceColumnsToConsider;
     final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache;
     private final NaturalComparator lastResortNaturalComparator;
-    /** Composed rules receive read-only lists; legacy callbacks retain their historical mutable lists. */
-    private final boolean readOnlyScoreLists;
 
     /**
      * An on-demand map of competitors with their opening series rank, 1-based.<p>
@@ -87,8 +85,7 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
             final TimePoint timePoint, final ScoringScheme scoringScheme, final boolean nullScoresAreBetter,
             final Iterable<RaceColumn> raceColumnsToConsider,
             final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
-            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache, final boolean readOnlyScoreLists) {
-        this.readOnlyScoreLists = readOnlyScoreLists;
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         this.leaderboardAccessor = leaderboardAccessor;
         this.leaderboard = leaderboard;
         this.timePoint = timePoint;
@@ -283,8 +280,7 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
                 numberOfMedalRacesWonO1,
                 numberOfMedalRacesWonO2,
                 zeroBasedIndexOfLastMedalSeriesInWhichO1Scored,
-                zeroBasedIndexOfLastMedalSeriesInWhichO2Scored,
-                readOnlyScoreLists));
+                zeroBasedIndexOfLastMedalSeriesInWhichO2Scored));
     }
 
     /**

@@ -12,6 +12,7 @@ import com.sap.sailing.domain.leaderboard.RegattaLeaderboardWithOtherTieBreaking
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
+import com.sap.sse.common.Util;
 import com.sap.sse.common.Util.Pair;
 
 /**
@@ -19,6 +20,8 @@ import com.sap.sse.common.Util.Pair;
  * Preparation is shared with {@link ComposedLeaderboardTotalRankCalculation}, but each legacy callback
  * is still invoked in its historical order, including optional wins, carry and other-leaderboard rules.
  * Keeping this adapter separate lets specialized schemes retain their overrides during migration.
+ * The {@link LeaderboardRankComparison} score sequences are passed directly as {@link Iterable}s to the
+ * {@link ScoringScheme} callbacks, which share the same no-mutation contract as composed ranking rules.
  */
 class LegacyLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRankCalculation {
     LegacyLeaderboardTotalRankCalculation(final Leaderboard leaderboard, final Supplier<Leaderboard> leaderboardAccessor,
@@ -27,7 +30,7 @@ class LegacyLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRank
             final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         super(leaderboard, leaderboardAccessor, timePoint, scoringScheme, nullScoresAreBetter,
-                raceColumnsToConsider, totalPointsSupplier, cache, /* readOnlyScoreLists */ false);
+                raceColumnsToConsider, totalPointsSupplier, cache);
     }
 
     @Override
@@ -44,7 +47,7 @@ class LegacyLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRank
                 // now count the races in which they scored; if they scored in a different number of races, prefer the
                 // competitor who scored more often; otherwise, prefer the competitor who has a better score sum; if score sums are equal,
                 // break tie by sorting scores and looking for the first score difference.
-                result = scoringScheme.compareByNumberOfRacesScored(comparison.getO1Scores().size(), comparison.getO2Scores().size());
+                result = scoringScheme.compareByNumberOfRacesScored(Util.size(comparison.getO1Scores()), Util.size(comparison.getO2Scores()));
                 if (result == 0) {
                     if (scoringScheme.isMedalWinAmountCriteria()) {
                         // if one reaches the target amount of races won then this has priority, else proceed with normal
@@ -73,8 +76,8 @@ class LegacyLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRank
                                                     .get(new Pair<>(competitor1, raceColumn1)),
                                             nullScoresAreBetter, cache);
                                     if (result == 0) {
-                                        result = scoringScheme.compareByBetterScore(comparison.getO1(), Collections.unmodifiableList(comparison.getO1TotalPoints()),
-                                                                                    comparison.getO2(), Collections.unmodifiableList(comparison.getO2TotalPoints()),
+                                        result = scoringScheme.compareByBetterScore(comparison.getO1(), comparison.getO1TotalPoints(),
+                                                                                    comparison.getO2(), comparison.getO2TotalPoints(),
                                                                                     raceColumnsToConsider, nullScoresAreBetter, timePoint,
                                                                                     leaderboard,
                                                                                     Collections.unmodifiableMap(discardedRaceColumnsPerCompetitor),

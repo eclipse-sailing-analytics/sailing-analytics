@@ -173,10 +173,10 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
      * based on wins, then based on last race, second-to-last, ..., and then lastly by the opening series rank, and only
      * then are the two semi-final fleets merged one by one, with two equal ranks in fleets A/B decided based on the
      * opening series rank again. This all happens in
-     * {@link #compareByLastMedalRacesCriteria(Competitor, List, Competitor, List, boolean, Leaderboard, Iterable, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache, TimePoint, int, int, int)}.
+     * {@link #compareByLastMedalRacesCriteria(Competitor, Iterable, Competitor, Iterable, boolean, Leaderboard, Iterable, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache, TimePoint, int, int, int)}.
      * Yet, we have to respond with {@code true} here in order to <em>count</em> the medal races won. We will then
      * ignore that result in {@link #compareByMedalRacesWon(int, int)} and instead do it all in
-     * {@link #compareByLastMedalRacesCriteria(Competitor, List, Competitor, List, boolean, Leaderboard, Iterable, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache, TimePoint, int, int, int)}.
+     * {@link #compareByLastMedalRacesCriteria(Competitor, Iterable, Competitor, Iterable, boolean, Leaderboard, Iterable, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache, TimePoint, int, int, int)}.
      */
     @Override
     public boolean isMedalWinAmountCriteria() {
@@ -256,7 +256,7 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
 
     /**
      * Always returns {@code 0}; the heavy lifting is done by
-     * {@link #compareByLastMedalRacesCriteria(Competitor, List, Competitor, List, boolean, Leaderboard, Iterable, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache, TimePoint, int, int, int)}.
+     * {@link #compareByLastMedalRacesCriteria(Competitor, Iterable, Competitor, Iterable, boolean, Leaderboard, Iterable, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache, TimePoint, int, int, int)}.
      */
     @Override
     public int compareByMedalRacesWon(int numberOfMedalRacesWonO1, int numberOfMedalRacesWonO2) {
@@ -274,11 +274,11 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
      * above, and if they both ranked equally well in their respective fleet, compare by their opening series rank.
      */
     @Override
-    public int compareByLastMedalRacesCriteria(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, Competitor o2,
-            List<Pair<RaceColumn, Double>> o2Scores, boolean nullScoresAreBetter, Leaderboard leaderboard,
-            Iterable<RaceColumn> raceColumnsToConsider,
-            BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache,
-            TimePoint timePoint, int zeroBasedIndexOfLastMedalSeriesInWhichBothScored, int numberOfMedalRacesWonO1, int numberOfMedalRacesWonO2) {
+    public int compareByLastMedalRacesCriteria(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores, final Competitor o2,
+            final Iterable<Pair<RaceColumn, Double>> o2Scores, final boolean nullScoresAreBetter, final Leaderboard leaderboard,
+            final Iterable<RaceColumn> raceColumnsToConsider,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache,
+            final TimePoint timePoint, final int zeroBasedIndexOfLastMedalSeriesInWhichBothScored, final int numberOfMedalRacesWonO1, final int numberOfMedalRacesWonO2) {
         final int result;
         if (zeroBasedIndexOfLastMedalSeriesInWhichBothScored < 0) {
             result = 0; // neither scored in a medal series, so nothing to compare
@@ -360,7 +360,7 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
 
     /**
      * In equal-weighted semifinal fleets A/B a different number of races may be sailed until any one competitor
-     * in that fleet has reached {@link #getTargetAmountOfMedalRaceWins()} wins. Therefore, the number of races
+     * in that fleet has reached the required number of wins. Therefore, the number of races
      * scored is not a criterion for this scoring scheme.
      */
     @Override
@@ -380,7 +380,7 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
     /**
      * A carry-forward column in a medal series for this scoring scheme means that the points in the column represent a
      * number of wins carried forward into this series. Other than that, the regular logic applies: one point for a
-     * {@link #isWin(Leaderboard, Competitor, RaceColumn, TimePoint, WindLegTypeAndLegBearingAndORCPerformanceCurveCache, Function<Competitor, Double>)
+     * {@link #isWin(Leaderboard, Competitor, RaceColumn, TimePoint, Function, WindLegTypeAndLegBearingAndORCPerformanceCurveCache)
      * win}, zero for non-win, adding to {@code numberOfMedalRacesWonSoFar} or starting with zero if
      * {@link RaceColumn#isStartsWithZeroScore()}.
      */
@@ -437,12 +437,13 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
     /**
      * When the competitors have valid medal race scores, this scoring scheme ignores the score sums altogether and
      * assumes that
-     * {@link #compareByLastMedalRacesCriteria(Competitor, List, Competitor, List, boolean, Leaderboard, Iterable, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache, TimePoint, int, int, int)} 
+     * {@link #compareByLastMedalRacesCriteria(Competitor, Iterable, Competitor, Iterable, boolean, Leaderboard, Iterable, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache, TimePoint, int, int, int)}
      * handles the medal series ranking altogether.
      */
     @Override
-    public int compareByScoreSum(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, double o1ScoreSum,
-            Competitor o2, List<Pair<RaceColumn, Double>> o2Scores, double o2ScoreSum, boolean nullScoresAreBetter, boolean haveValidMedalRaceScores, Supplier<Map<Competitor, Integer>> competitorsRankedByOpeningSeries) {
+    public int compareByScoreSum(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores, final double o1ScoreSum,
+            final Competitor o2, final Iterable<Pair<RaceColumn, Double>> o2Scores, final double o2ScoreSum, final boolean nullScoresAreBetter,
+            final boolean haveValidMedalRaceScores, final Supplier<Map<Competitor, Integer>> competitorsRankedByOpeningSeries) {
         return haveValidMedalRaceScores ? 0 : super.compareByScoreSum(o1, o1Scores, o1ScoreSum, o2, o2Scores, o2ScoreSum, nullScoresAreBetter, haveValidMedalRaceScores, competitorsRankedByOpeningSeries);
     }
 
@@ -451,7 +452,11 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
      * {@link #compareByMedalRacesWon(int, int)} instead.
      */
     @Override
-    public int compareByMedalRaceScore(Competitor o1, Competitor o2, Double o1MedalRaceScore, Double o2MedalRaceScore, List<Pair<RaceColumn, Double>> o1ScoringMedalRaces, List<Pair<RaceColumn, Double>> o2ScoringMedalRaces, TimePoint timePoint, Leaderboard leaderboard, Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor, BiFunction<Competitor, RaceColumn, Double> totalPointSupplier, boolean nullScoresAreBetter, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+    public int compareByMedalRaceScore(final Competitor o1, final Competitor o2, final Double o1MedalRaceScore, final Double o2MedalRaceScore,
+            final Iterable<Pair<RaceColumn, Double>> o1ScoringMedalRaces, final Iterable<Pair<RaceColumn, Double>> o2ScoringMedalRaces,
+            final TimePoint timePoint, final Leaderboard leaderboard, final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointSupplier, final boolean nullScoresAreBetter,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         return 0;
     }
 
@@ -473,16 +478,16 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
      * series, scored the same number of wins (including wins carried forward) and were also tied on the scores in their
      * respective last medal race. Then, the decision is to be made based on the opening series rank, which in itself
      * includes the entire tie-breaking rule set with
-     * {@link #compareByBetterScore(Competitor, List, Competitor, List, Iterable, boolean, TimePoint, Leaderboard, Map, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache)}
+     * {@link #compareByBetterScore(Competitor, Iterable, Competitor, Iterable, Iterable, boolean, TimePoint, Leaderboard, Map, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache)}
      * etc., only up to the end of the opening series.
      */
     @Override
-    public int compareByBetterScore(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, Competitor o2,
-            List<Pair<RaceColumn, Double>> o2Scores, Iterable<RaceColumn> raceColumnsToConsider,
-            boolean nullScoresAreBetter, TimePoint timePoint, Leaderboard leaderboard,
-            Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
-            BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
-            WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+    public int compareByBetterScore(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores, final Competitor o2,
+            final Iterable<Pair<RaceColumn, Double>> o2Scores, final Iterable<RaceColumn> raceColumnsToConsider,
+            final boolean nullScoresAreBetter, final TimePoint timePoint, final Leaderboard leaderboard,
+            final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         final int result;
         if (!hasMedalScores(o1Scores)) {
             result = compareByA81TieBreak(o1, o1Scores, o2, o2Scores, raceColumnsToConsider, nullScoresAreBetter, timePoint,
@@ -503,17 +508,17 @@ public class LowPointFirstToWinThreeRaces extends LowPoint {
      * Subclasses may change this behavior, e.g., so that 0 is returned and hence A8.1 is ignored; this will
      * usually then default to a comparison based on A8.2 (last race).
      */
-    protected int compareByA81TieBreak(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, Competitor o2,
-            List<Pair<RaceColumn, Double>> o2Scores, Iterable<RaceColumn> raceColumnsToConsider, boolean nullScoresAreBetter,
-            TimePoint timePoint, Leaderboard leaderboard,
-            Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
-            BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+    protected int compareByA81TieBreak(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores, final Competitor o2,
+            final Iterable<Pair<RaceColumn, Double>> o2Scores, final Iterable<RaceColumn> raceColumnsToConsider, final boolean nullScoresAreBetter,
+            final TimePoint timePoint, final Leaderboard leaderboard,
+            final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         return super.compareByBetterScore(o1, o1Scores, o2, o2Scores, raceColumnsToConsider, nullScoresAreBetter, timePoint,
                 leaderboard, discardedRaceColumnsPerCompetitor, totalPointsSupplier, cache);
     }
 
-    private boolean hasMedalScores(List<Pair<RaceColumn, Double>> o1Scores) {
-        return o1Scores.stream().anyMatch(p->p.getA().isMedalRace() && p.getB() != null);
+    private boolean hasMedalScores(final Iterable<Pair<RaceColumn, Double>> o1Scores) {
+        return Util.stream(o1Scores).anyMatch(p->p.getA().isMedalRace() && p.getB() != null);
     }
 
     @Override

@@ -1,7 +1,6 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
 import java.util.Arrays;
-import java.util.List;
 import java.util.ListIterator;
 import java.util.Optional;
 import java.util.function.BiFunction;
@@ -15,6 +14,7 @@ import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
+import com.sap.sse.common.Util;
 import com.sap.sse.common.Util.Pair;
 
 /**
@@ -73,9 +73,11 @@ public class LowPointFirstToWinTwoRaces extends LowPoint {
     }
     
     @Override
-    public int compareByLastMedalRacesCriteria(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, Competitor o2,
-            List<Pair<RaceColumn, Double>> o2Scores, boolean nullScoresAreBetter, Leaderboard leaderboard,
-            Iterable<RaceColumn> raceColumnsToConsider, BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache, TimePoint timePoint, int zeroBasedIndexOfLastMedalSeriesInWhichBothScored, int numberOfMedalRacesWonO1, int numberOfMedalRacesWonO2) {
+    public int compareByLastMedalRacesCriteria(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores, final Competitor o2,
+            final Iterable<Pair<RaceColumn, Double>> o2Scores, final boolean nullScoresAreBetter, final Leaderboard leaderboard,
+            final Iterable<RaceColumn> raceColumnsToConsider, final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache, final TimePoint timePoint,
+            final int zeroBasedIndexOfLastMedalSeriesInWhichBothScored, final int numberOfMedalRacesWonO1, final int numberOfMedalRacesWonO2) {
         final Pair<RaceColumn, Double> o1LastNonNullMedalRaceScore = getLastNonNullMedalRaceScore(o1Scores);
         final Pair<RaceColumn, Double> o2LastNonNullMedalRaceScore = getLastNonNullMedalRaceScore(o2Scores);
         final int result;
@@ -93,10 +95,10 @@ public class LowPointFirstToWinTwoRaces extends LowPoint {
         return result;
     }
 
-    private Pair<RaceColumn, Double> getLastNonNullMedalRaceScore(final List<Pair<RaceColumn, Double>> scores) {
+    private Pair<RaceColumn, Double> getLastNonNullMedalRaceScore(final Iterable<Pair<RaceColumn, Double>> scores) {
         Pair<RaceColumn, Double> result = null;
         // Scores follow leaderboard column order; skip unscored and non-Medal columns when walking backward.
-        for (final ListIterator<Pair<RaceColumn, Double>> iterator = scores.listIterator(scores.size());
+        for (final ListIterator<Pair<RaceColumn, Double>> iterator = Util.listIteratorAtEnd(scores);
                 iterator.hasPrevious() && result == null;) {
             final Pair<RaceColumn, Double> score = iterator.previous();
             if (score.getA().isMedalRace() && score.getB() != null) {
@@ -125,7 +127,7 @@ public class LowPointFirstToWinTwoRaces extends LowPoint {
 
     /**
      * If one of the competitors reached the target of races
-     * won (defined by {@link ScoringScheme#getTargetAmountOfMedalRaceWins()} it is ranked better than the other. If
+     * won (defined by {@link #getTargetAmountOfMedalRaceWins()}) it is ranked better than the other. If
      * none of the competitors reached the target, they are ranked equally even if one has more wins. This is because
      * only reaching the exact number of wins counts for this criteria but not the general comparison by the number of
      * wins. If both competitors exactly reached the target, they are also ranked equally (this can e.g. occur while

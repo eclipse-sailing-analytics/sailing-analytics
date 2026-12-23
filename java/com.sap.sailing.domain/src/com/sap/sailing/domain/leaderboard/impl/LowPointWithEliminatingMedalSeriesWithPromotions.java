@@ -100,7 +100,7 @@ public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends L
      * In addition to the default implementation (assumed to check for a non-{@code null} medal race score}, this
      * specialized implementation is aware of the promotion scheme and defines competitors as "participants" of the
      * medal race represented by {@code medalRaceColumn} if their opening series rank was
-     * {@link #getNumberOfCompetitorsBetterThanThoseSailingInSeries(RaceColumnInSeries) good enough} to have been promoted
+     * {@link #getNumberOfCompetitorsBetterThanThoseSailingInSeries(Series) good enough} to have been promoted
      * to {@code medalRaceColumn}'s or a later medal series already. In this case it is not necessary for the competitor
      * to have <em>scored</em> in {@code medalRaceColumn} yet.<p>
      * 
@@ -122,7 +122,11 @@ public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends L
      * medal series, or if already at the first medal series, the opening series will be used for tie-breaking.
      */
     @Override
-    public int compareByMedalRaceScore(Competitor o1, Competitor o2, Double o1MedalRaceScore, Double o2MedalRaceScore, List<Pair<RaceColumn, Double>> o1ScoringMedalRaces, List<Pair<RaceColumn, Double>> o2ScoringMedalRaces, TimePoint timePoint, Leaderboard leaderboard, Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor, BiFunction<Competitor, RaceColumn, Double> totalPointSupplier, boolean nullScoresAreBetter, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+    public int compareByMedalRaceScore(final Competitor o1, final Competitor o2, final Double o1MedalRaceScore, final Double o2MedalRaceScore,
+            final Iterable<Pair<RaceColumn, Double>> o1ScoringMedalRaces, final Iterable<Pair<RaceColumn, Double>> o2ScoringMedalRaces,
+            final TimePoint timePoint, final Leaderboard leaderboard, final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointSupplier, final boolean nullScoresAreBetter,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         return 0;
     }
 
@@ -137,9 +141,9 @@ public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends L
      *            if {@code true} then this means that both raced in or were advanced to a medal series
      */
     @Override
-    public int compareByScoreSum(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, double o1ScoreSum,
-            Competitor o2, List<Pair<RaceColumn, Double>> o2Scores, double o2ScoreSum, boolean nullScoresAreBetter,
-            boolean haveValidMedalRaceScores, Supplier<Map<Competitor, Integer>> competitorsRankedByOpeningSeries) {
+    public int compareByScoreSum(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores, final double o1ScoreSum,
+            final Competitor o2, final Iterable<Pair<RaceColumn, Double>> o2Scores, final double o2ScoreSum, final boolean nullScoresAreBetter,
+            final boolean haveValidMedalRaceScores, final Supplier<Map<Competitor, Integer>> competitorsRankedByOpeningSeries) {
         final int result;
         final Series lastSeriesO1ScoredIn = getLastSeriesCompetitorScoredIn(o1Scores);
         final Series lastSeriesO2ScoredIn = getLastSeriesCompetitorScoredIn(o2Scores);
@@ -165,9 +169,9 @@ public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends L
         return result;
     }
 
-    private Series getLastSeriesCompetitorScoredIn(List<Pair<RaceColumn, Double>> competitorScores) {
+    private Series getLastSeriesCompetitorScoredIn(final Iterable<Pair<RaceColumn, Double>> competitorScores) {
         Series result = null;
-        for (final ListIterator<Pair<RaceColumn, Double>> i=competitorScores.listIterator(competitorScores.size()); i.hasPrevious(); ) {
+        for (final ListIterator<Pair<RaceColumn, Double>> i = Util.listIteratorAtEnd(competitorScores); i.hasPrevious(); ) {
             final Pair<RaceColumn, Double> score = i.previous();
             if (score.getB() != null && score.getA() instanceof RaceColumnInSeries) {
                 result = ((RaceColumnInSeries) score.getA()).getSeries();
@@ -184,12 +188,12 @@ public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends L
      * rank. If the tie was not in a medal series, use the default implementation from the superclass.
      */
     @Override
-    public int compareByBetterScore(Competitor o1, List<Pair<RaceColumn, Double>> o1Scores, Competitor o2,
-            List<Pair<RaceColumn, Double>> o2Scores, Iterable<RaceColumn> raceColumnsToConsider,
-            boolean nullScoresAreBetter, TimePoint timePoint, Leaderboard leaderboard,
-            Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
-            BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
-            WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+    public int compareByBetterScore(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores, final Competitor o2,
+            final Iterable<Pair<RaceColumn, Double>> o2Scores, final Iterable<RaceColumn> raceColumnsToConsider,
+            final boolean nullScoresAreBetter, final TimePoint timePoint, final Leaderboard leaderboard,
+            final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         final int result;
         final Pair<RaceColumn, Double> lastColumnO1ScoredIn = Util.last(Util.filter(o1Scores, o1s->o1s.getB() != null));
         final Pair<RaceColumn, Double> lastColumnO2ScoredIn = Util.last(Util.filter(o2Scores, o2s->o2s.getB() != null));

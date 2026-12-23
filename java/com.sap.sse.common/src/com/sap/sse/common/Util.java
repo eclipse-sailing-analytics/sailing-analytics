@@ -13,6 +13,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.ListIterator;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.NoSuchElementException;
@@ -876,6 +877,75 @@ public class Util {
             addAll(iterable, list);
         }
         return list;
+    }
+
+    /**
+     * Opens a bidirectional cursor before the first element of an {@link Iterable}, so callers need not expose
+     * {@link List} in their own APIs merely to support reverse traversal. For any {@link List}, including a
+     * non-serializable one, this delegates directly to {@link List#listIterator()} without copying or wrapping
+     * the sequence. For another finite iterable, {@link #asList(Iterable)} materializes its iteration order once
+     * and the cursor traverses that copy.
+     * <p>
+     * Each call creates an independent cursor. Optional {@link ListIterator#remove()}, {@link ListIterator#set(Object)}
+     * and {@link ListIterator#add(Object)} operations follow the underlying list's contract: they affect the supplied
+     * list on the direct path, but only the materialized copy otherwise. No read-only guarantee is added.
+     * Use {@link #listIteratorAtEnd(Iterable)} to begin with the last element through {@link ListIterator#previous()}.
+     *
+     * @param iterable non-null, finite sequence to traverse
+     * @return a cursor before the first element, with no previous element
+     */
+    public static <T> ListIterator<T> listIterator(final Iterable<T> iterable) {
+        final ListIterator<T> result;
+        if (iterable instanceof List<?>) {
+            result = ((List<T>) iterable).listIterator();
+        } else {
+            result = asList(iterable).listIterator();
+        }
+        return result;
+    }
+
+    /**
+     * Opens a bidirectional cursor at {@code index}, with the same position and bounds as
+     * {@link List#listIterator(int)}. A subsequent {@link ListIterator#next()} returns the element at that index,
+     * if present; {@link ListIterator#previous()} returns the element immediately before it, if present.
+     * As with {@link #listIterator(Iterable)}, lists are used directly and other finite iterables are copied once
+     * in iteration order. The same optional-mutation behavior applies. To start at the end without counting and
+     * then traversing a non-list iterable twice, use {@link #listIteratorAtEnd(Iterable)} instead.
+     *
+     * @param iterable non-null, finite sequence to traverse
+     * @param index cursor position, from zero through the sequence's size inclusive
+     * @return a cursor at the requested position
+     * @throws IndexOutOfBoundsException if {@code index} is negative or greater than the sequence's size
+     */
+    public static <T> ListIterator<T> listIterator(final Iterable<T> iterable, final int index) {
+        final ListIterator<T> result;
+        if (iterable instanceof List<?>) {
+            result = ((List<T>) iterable).listIterator(index);
+        } else {
+            result = asList(iterable).listIterator(index);
+        }
+        return result;
+    }
+
+    /**
+     * Opens a bidirectional cursor after the last element, ready for reverse traversal with
+     * {@link ListIterator#hasPrevious()} and {@link ListIterator#previous()}. Lists are used directly, passing
+     * their {@link List#size()} to {@link List#listIterator(int)}. Other finite iterables are materialized once
+     * through {@link #asList(Iterable)}, then the copy's size positions the cursor; no separate counting traversal
+     * is performed. For an empty sequence the cursor has neither a next nor a previous element.
+     * The optional-mutation behavior is the same as for {@link #listIterator(Iterable)}.
+     *
+     * @param iterable non-null, finite sequence to traverse
+     * @return a cursor after the last element, with no next element
+     */
+    public static <T> ListIterator<T> listIteratorAtEnd(final Iterable<T> iterable) {
+        final List<T> list;
+        if (iterable instanceof List<?>) {
+            list = (List<T>) iterable;
+        } else {
+            list = asList(iterable);
+        }
+        return list.listIterator(list.size());
     }
 
     /**

@@ -95,8 +95,10 @@ class EliminatingMedalSeriesFallbackTest extends LeaderboardScoringAndRankingTes
 
     private int compareFallback(final Leaderboard leaderboard, final Competitor a, final Competitor b,
             final Map<Competitor, Set<RaceColumn>> discards, final boolean nullScoresAreBetter) {
-        return Integer.signum(leaderboard.getScoringScheme().compareByBetterScore(a, scores(leaderboard, a),
-                b, scores(leaderboard, b), leaderboard.getRaceColumns(), nullScoresAreBetter, AFTER, leaderboard,
+        final Iterable<Pair<RaceColumn, Double>> firstScores = scores(leaderboard, a);
+        final Iterable<Pair<RaceColumn, Double>> secondScores = scores(leaderboard, b);
+        return Integer.signum(leaderboard.getScoringScheme().compareByBetterScore(a, firstScores::iterator,
+                b, secondScores::iterator, leaderboard.getRaceColumns(), nullScoresAreBetter, AFTER, leaderboard,
                 discards, (final Competitor competitor, final RaceColumn column) ->
                         leaderboard.getTotalPoints(competitor, column, AFTER), /* cache */ null));
     }

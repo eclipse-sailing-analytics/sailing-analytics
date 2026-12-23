@@ -2,7 +2,6 @@ package com.sap.sailing.domain.leaderboard.impl;
 
 import java.io.Serializable;
 import java.util.Comparator;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.BiFunction;
@@ -105,8 +104,8 @@ public abstract class AbstractScoringSchemeImpl implements ScoringScheme {
      * Scores are weighted once before sorting; zero-factor columns do not participate in this tie break.
      */
     @Override
-    public int compareByBetterScore(final Competitor o1, final List<Pair<RaceColumn, Double>> o1Scores,
-            final Competitor o2, final List<Pair<RaceColumn, Double>> o2Scores, final Iterable<RaceColumn> raceColumnsToConsider,
+    public int compareByBetterScore(final Competitor o1, final Iterable<Pair<RaceColumn, Double>> o1Scores,
+            final Competitor o2, final Iterable<Pair<RaceColumn, Double>> o2Scores, final Iterable<RaceColumn> raceColumnsToConsider,
             final boolean nullScoresAreBetter, final TimePoint timePoint, final Leaderboard leaderboard,
             final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
             final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
@@ -122,7 +121,7 @@ public abstract class AbstractScoringSchemeImpl implements ScoringScheme {
      * Usually, RRS A8.1-based rules will eliminate discarded results before starting to compare the remaining scores.
      * Some specializations then consider final series scores before they consider qualification series scores (see
      * {@link #getRuleA8_1ScoreComparator(boolean)} for details). This method tells whether or not to consider
-     * discarded results in {@link #compareByBetterScore(Competitor, List, Competitor, List, Iterable, boolean, TimePoint, Leaderboard, Map, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache)}.
+     * discarded results in {@link #compareByBetterScore(Competitor, Iterable, Competitor, Iterable, Iterable, boolean, TimePoint, Leaderboard, Map, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache)}.
      * This implementation returns {@code false}, thus implementing the default RRS A8.1 rule.
      */
     protected boolean isConsiderDiscardedScoresDuringBetterScoreTieBreak() {
@@ -176,8 +175,8 @@ public abstract class AbstractScoringSchemeImpl implements ScoringScheme {
      *            scores that include the points for those races that have been discarded (total points)
      */
     @Override
-    public int compareByLastRace(final List<com.sap.sse.common.Util.Pair<RaceColumn, Double>> o1ScoresIncludingDiscarded,
-            final List<com.sap.sse.common.Util.Pair<RaceColumn, Double>> o2ScoresIncludingDiscarded,
+    public int compareByLastRace(final Iterable<com.sap.sse.common.Util.Pair<RaceColumn, Double>> o1ScoresIncludingDiscarded,
+            final Iterable<com.sap.sse.common.Util.Pair<RaceColumn, Double>> o2ScoresIncludingDiscarded,
             final boolean nullScoresAreBetter, final Competitor o1, final Competitor o2, final TimePoint timePoint,
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         return RaceScoreTieBreaking.compareByLastRace(o1ScoresIncludingDiscarded, o2ScoresIncludingDiscarded,

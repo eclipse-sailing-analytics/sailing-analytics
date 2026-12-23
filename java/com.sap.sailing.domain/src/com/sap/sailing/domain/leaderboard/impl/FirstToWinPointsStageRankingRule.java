@@ -126,7 +126,7 @@ public class FirstToWinPointsStageRankingRule implements LeaderboardRankingRule 
         return result;
     }
 
-    private List<Pair<RaceColumn, Double>> finalScores(final List<Pair<RaceColumn, Double>> scores) {
+    private List<Pair<RaceColumn, Double>> finalScores(final Iterable<Pair<RaceColumn, Double>> scores) {
         final List<Pair<RaceColumn, Double>> result = new ArrayList<>();
         for (final Pair<RaceColumn, Double> score : scores) {
             if (finalColumns.contains(score.getA())) {

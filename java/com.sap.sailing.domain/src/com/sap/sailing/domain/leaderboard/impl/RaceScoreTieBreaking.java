@@ -10,6 +10,7 @@ import java.util.Set;
 
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
+import com.sap.sse.common.Util;
 import com.sap.sse.common.Util.Pair;
 
 /**
@@ -17,8 +18,8 @@ import com.sap.sse.common.Util.Pair;
  * callbacks. These methods return negative for competitor 1, positive for competitor 2, and zero
  * when they do not decide. They do not check an overall-score tie, choose a race scope, calculate
  * discards, or establish shared sporting ranks; the caller owns those preconditions and decisions.
- * All list objects and entries, their columns, the scheme and required comparators must be non-null.
- * Entry values may be null. Input lists and discard sets are not modified.
+ * All input sequences and entries, their columns, the scheme and required comparators must be non-null.
+ * Entry values may be null. Input sequences and discard sets are not modified.
  * <p>
  * Both operations compare entries by sequence position, not by matching column identities. They
  * also preserve an historical <em>remaining-entry override</em>: after paired traversal stops,
@@ -89,8 +90,8 @@ class RaceScoreTieBreaking {
      * @param nullScoresAreBetter passed unchanged to the scheme's paired score comparator
      * @return the signed decision from the procedure above, including the remaining-entry override
      */
-    static int compareByBestScores(final List<Pair<RaceColumn, Double>> o1Scores,
-            final Set<RaceColumn> o1Discards, final List<Pair<RaceColumn, Double>> o2Scores,
+    static int compareByBestScores(final Iterable<Pair<RaceColumn, Double>> o1Scores,
+            final Set<RaceColumn> o1Discards, final Iterable<Pair<RaceColumn, Double>> o2Scores,
             final Set<RaceColumn> o2Discards, final boolean includeDiscardedResults,
             final Comparator<Pair<RaceColumn, Double>> ruleA8_1ScoreComparator,
             final ScoringScheme scoringScheme, final boolean nullScoresAreBetter) {
@@ -115,7 +116,7 @@ class RaceScoreTieBreaking {
     }
 
     private static List<Pair<RaceColumn, Double>> getWeightedScoresForBetterScoreTieBreak(
-            final List<Pair<RaceColumn, Double>> scores, final Set<RaceColumn> discards,
+            final Iterable<Pair<RaceColumn, Double>> scores, final Set<RaceColumn> discards,
             final boolean includeDiscardedResults, final ScoringScheme scoringScheme) {
         final List<Pair<RaceColumn, Double>> result = new ArrayList<>();
         for (final Pair<RaceColumn, Double> columnAndScore : scores) {
@@ -134,6 +135,8 @@ class RaceScoreTieBreaking {
      * factors, discards, carries, invalid scores or null values. Callers supply the exact sequences
      * to be considered. In composed ordinary ranking, preparation has already omitted each
      * competitor's invalid and null totals, while retaining discarded and factor-zero totals.
+     * {@link Util#listIteratorAtEnd(Iterable)} traverses prepared backing lists directly; another finite
+     * iterable is copied once in iteration order to support backward traversal.
      * <p>
      * Let {@code A} and {@code B} be the supplied sequences, with lengths {@code m} and {@code n},
      * and obtain {@code C = scoringScheme.getScoreComparator(nullScoresAreBetter)} once. Execute:
@@ -164,13 +167,13 @@ class RaceScoreTieBreaking {
      * @param nullScoresAreBetter passed unchanged to the scheme's score comparator
      * @return the signed decision from the reverse traversal and remaining-entry override above
      */
-    static int compareByLastRace(final List<Pair<RaceColumn, Double>> o1ScoresIncludingDiscarded,
-            final List<Pair<RaceColumn, Double>> o2ScoresIncludingDiscarded,
+    static int compareByLastRace(final Iterable<Pair<RaceColumn, Double>> o1ScoresIncludingDiscarded,
+            final Iterable<Pair<RaceColumn, Double>> o2ScoresIncludingDiscarded,
             final ScoringScheme scoringScheme, final boolean nullScoresAreBetter) {
         int result = 0;
         final Comparator<Double> pureScoreComparator = scoringScheme.getScoreComparator(nullScoresAreBetter);
-        final ListIterator<Pair<RaceColumn, Double>> o1Iter = o1ScoresIncludingDiscarded.listIterator(o1ScoresIncludingDiscarded.size());
-        final ListIterator<Pair<RaceColumn, Double>> o2Iter = o2ScoresIncludingDiscarded.listIterator(o2ScoresIncludingDiscarded.size());
+        final ListIterator<Pair<RaceColumn, Double>> o1Iter = Util.listIteratorAtEnd(o1ScoresIncludingDiscarded);
+        final ListIterator<Pair<RaceColumn, Double>> o2Iter = Util.listIteratorAtEnd(o2ScoresIncludingDiscarded);
         while (result == 0 && o1Iter.hasPrevious() && o2Iter.hasPrevious()) {
             result = pureScoreComparator.compare(o1Iter.previous().getB(), o2Iter.previous().getB());
         }

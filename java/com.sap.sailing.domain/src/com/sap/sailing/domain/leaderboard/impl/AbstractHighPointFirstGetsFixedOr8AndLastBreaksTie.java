@@ -1,6 +1,5 @@
 package com.sap.sailing.domain.leaderboard.impl;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Callable;
@@ -41,15 +40,20 @@ public abstract class AbstractHighPointFirstGetsFixedOr8AndLastBreaksTie extends
     }
 
     @Override
-    public int compareByBetterScore(Competitor o1, List<Util.Pair<RaceColumn, Double>> o1Scores, Competitor o2, List<Util.Pair<RaceColumn, Double>> o2Scores, Iterable<RaceColumn> raceColumnsToConsider, boolean nullScoresAreBetter, TimePoint timePoint, Leaderboard leaderboard, Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor, BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
-        Double o1Highest = getHighestScore(o1Scores);
-        Double o2Highest = getHighestScore(o2Scores);
+    public int compareByBetterScore(final Competitor o1, final Iterable<Util.Pair<RaceColumn, Double>> o1Scores,
+            final Competitor o2, final Iterable<Util.Pair<RaceColumn, Double>> o2Scores,
+            final Iterable<RaceColumn> raceColumnsToConsider, final boolean nullScoresAreBetter, final TimePoint timePoint,
+            final Leaderboard leaderboard, final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        final Double o1Highest = getHighestScore(o1Scores);
+        final Double o2Highest = getHighestScore(o2Scores);
         return o2Highest.compareTo(o1Highest);
     }
 
-    private double getHighestScore(List<com.sap.sse.common.Util.Pair<RaceColumn, Double>> scores) {
+    private double getHighestScore(final Iterable<Util.Pair<RaceColumn, Double>> scores) {
         double highestScore = 0;
-        for (com.sap.sse.common.Util.Pair<RaceColumn, Double> score : scores) {
+        for (final Util.Pair<RaceColumn, Double> score : scores) {
             final double scoreScaledByFactor = getScoreScaledByFactor(score.getA(), score.getB());
             if (scoreScaledByFactor > highestScore) {
                 highestScore = scoreScaledByFactor;

@@ -58,8 +58,12 @@ public class HighPointFirstGets1LastBreaksTie extends HighPointFirstGetsFixedSco
     }
 
     @Override
-    public int compareByBetterScore(Competitor o1, List<Util.Pair<RaceColumn, Double>> o1Scores, Competitor o2,
-            List<Util.Pair<RaceColumn, Double>> o2Scores, Iterable<RaceColumn> raceColumnsToConsider, boolean nullScoresAreBetter, TimePoint timePoint, Leaderboard leaderboard, Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor, BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+    public int compareByBetterScore(final Competitor o1, final Iterable<Util.Pair<RaceColumn, Double>> o1Scores, final Competitor o2,
+            final Iterable<Util.Pair<RaceColumn, Double>> o2Scores, final Iterable<RaceColumn> raceColumnsToConsider,
+            final boolean nullScoresAreBetter, final TimePoint timePoint, final Leaderboard leaderboard,
+            final Map<Competitor, Set<RaceColumn>> discardedRaceColumnsPerCompetitor,
+            final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         // Construct a graph in which all competitors with equal points are represented as nodes;
         // edges represent a RaceColumn/Fleet where the "from" node in the edge has won over the "to"
         // node in the edge. This graph will be sorted such that competitors precede those over which
@@ -92,16 +96,16 @@ public class HighPointFirstGets1LastBreaksTie extends HighPointFirstGetsFixedSco
         return result;
     }
 
-    private int compareByDirectComparison(List<Pair<RaceColumn, Double>> o1Scores, Competitor o1,
-            List<Pair<RaceColumn, Double>> o2Scores, Competitor o2, boolean nullScoresAreBetter, TimePoint timePoint) {
+    private int compareByDirectComparison(final Iterable<Pair<RaceColumn, Double>> o1Scores, final Competitor o1,
+            final Iterable<Pair<RaceColumn, Double>> o2Scores, final Competitor o2, final boolean nullScoresAreBetter, final TimePoint timePoint) {
         int lastDirectComparison = 0;
         final Comparator<Double> pureScoreComparator = getScoreComparator(nullScoresAreBetter);
-        Iterator<Pair<RaceColumn, Double>> o1Iter = o1Scores.iterator();
+        final Iterator<Pair<RaceColumn, Double>> o1Iter = o1Scores.iterator();
         double o1DirectComparisonScore = 0.0;
         double o2DirectComparisonScore = 0.0;
         while (o1Iter.hasNext()) {
             final Pair<RaceColumn, Double> o1Result = o1Iter.next();
-            Iterator<Pair<RaceColumn, Double>> o2Iter = o2Scores.iterator();
+            final Iterator<Pair<RaceColumn, Double>> o2Iter = o2Scores.iterator();
             while (o2Iter.hasNext()) {
                 final Pair<RaceColumn, Double> o2Result = o2Iter.next();
                 if (o2Result.getA() == o1Result.getA() &&
@@ -151,9 +155,9 @@ public class HighPointFirstGets1LastBreaksTie extends HighPointFirstGetsFixedSco
     }
 
     @Override
-    public int compareByLastRace(List<Pair<RaceColumn, Double>> o1ScoresIncludingDiscarded,
-            List<Pair<RaceColumn, Double>> o2ScoresIncludingDiscarded, boolean nullScoresAreBetter, Competitor o1,
-            Competitor o2, TimePoint timePoint, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+    public int compareByLastRace(final Iterable<Pair<RaceColumn, Double>> o1ScoresIncludingDiscarded,
+            final Iterable<Pair<RaceColumn, Double>> o2ScoresIncludingDiscarded, final boolean nullScoresAreBetter, final Competitor o1,
+            final Competitor o2, final TimePoint timePoint, final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         return 0;
     }
 }
