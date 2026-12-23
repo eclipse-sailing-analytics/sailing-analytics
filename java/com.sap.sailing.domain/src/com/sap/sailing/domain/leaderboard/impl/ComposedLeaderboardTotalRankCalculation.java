@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankComparison;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
@@ -23,15 +24,15 @@ import com.sap.sse.common.TimePoint;
 import com.sap.sse.common.Util.Pair;
 
 /**
- * Prepares comparison evidence and executes the immutable policy supplied by a scoring scheme.
- * Rule implementation classes and their order are not selected here: independent bundles can
- * contribute rules through the exported {@link LeaderboardRankingRule} and {@link LeaderboardRankingRuleContext}
- * interfaces. {@link LeaderboardRankingPolicy} validates the fleet-preparation prerequisite before execution.
+ * Prepares comparison evidence and executes the immutable {@link LeaderboardRankingPolicy policy} supplied by a scoring
+ * scheme. Rule implementation classes and their order are not selected here: independent bundles can contribute rules
+ * through the exported {@link LeaderboardRankingRule} and {@link LeaderboardRankingRuleContext} interfaces.
+ * {@link LeaderboardRankingPolicy} validates the fleet-preparation prerequisite before execution.
  * <p>
- * The same eager preparation and lazy Opening service are used by the legacy callback adapter.
- * The methods implementing the public context expose read-only views while preserving the distinction
- * between the captured leaderboard and comparison-time virtual access. They never reselect discards,
- * recalculate cached points, or introduce a comparator-independent cache.
+ * The same eager preparation and lazy Opening service are used by the legacy callback adapter. The methods implementing
+ * the public context expose read-only views while preserving the distinction between the captured leaderboard and
+ * comparison-time virtual access. They never reselect discards, recalculate cached points, or introduce a
+ * comparator-independent cache.
  */
 class ComposedLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRankCalculation implements LeaderboardRankingRuleContext {
     private final LeaderboardRankingPolicy policy;
@@ -51,7 +52,7 @@ class ComposedLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRa
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache,
             final LeaderboardRankingPolicy policy, final LeaderboardRankingPolicyContext policyContext) {
         super(leaderboard, leaderboardAccessor, timePoint, scoringScheme, nullScoresAreBetter,
-                raceColumnsToConsider, totalPointsSupplier, cache);
+                raceColumnsToConsider, totalPointsSupplier, cache, /* readOnlyScoreLists */ true);
         this.policy = policy;
         this.selectedColumns = policyContext.getRaceColumns();
         final Map<RaceColumn, RankingResultDefinition<Optional<Map<Competitor, Integer>>>> definitions = new HashMap<>();
@@ -91,7 +92,7 @@ class ComposedLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRa
      * other rule can consume evidence from an early-stopped preparation.
      */
     @Override
-    int comparePreparedScores(final RankComparison comparison) {
+    int comparePreparedScores(final LeaderboardRankComparison comparison) {
         int result = 0;
         for (final LeaderboardRankingRule rule : policy.getRules()) {
             result = rule.compare(this, comparison);

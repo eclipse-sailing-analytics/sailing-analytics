@@ -38,7 +38,7 @@ import com.sap.sse.common.TimePoint;
  * Both paths use {@link AbstractLeaderboardTotalRankCalculation} to prepare total points, net points and
  * the leaderboard's discard decisions eagerly. These caches belong to one comparator, its time point and
  * its selected race columns; construct a new comparator when those inputs need to be refreshed. Preparation
- * is shared, but policy decisions are separate: each comparison builds {@link RankComparison pair-specific
+ * is shared, but policy decisions are separate: each comparison builds {@link LeaderboardRankComparisonImpl pair-specific
  * evidence}, including fleet precedence and score resets, for the selected implementation to consume.
  * Opening Series ranks remain lazy and are cached only if a scheme requests them, for example to determine
  * promotion to a later Medal stage.

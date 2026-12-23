@@ -167,8 +167,11 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
                     assertThrows(UnsupportedOperationException.class, () -> runtime.getRaceColumns().clear());
                     assertThrows(UnsupportedOperationException.class, () -> runtime.getDiscardedRaceColumns(comparison.getO1()).clear());
                     assertThrows(UnsupportedOperationException.class, () -> comparison.getO1Scores().clear());
+                    assertThrows(UnsupportedOperationException.class, () -> comparison.getO2Scores().clear());
+                    assertThrows(UnsupportedOperationException.class, () -> comparison.getO1TotalPoints().clear());
                     assertThrows(UnsupportedOperationException.class, () -> comparison.getO2TotalPoints().clear());
                     assertThrows(UnsupportedOperationException.class, () -> comparison.getO1ScoringMedalRaces().clear());
+                    assertThrows(UnsupportedOperationException.class, () -> comparison.getO2ScoringMedalRaces().clear());
                     final Map<Competitor, Integer> opening = runtime.getOpeningSeriesRanks();
                     assertThrows(UnsupportedOperationException.class, opening::clear);
                     return Integer.compare(opening.get(comparison.getO1()), opening.get(comparison.getO2()));

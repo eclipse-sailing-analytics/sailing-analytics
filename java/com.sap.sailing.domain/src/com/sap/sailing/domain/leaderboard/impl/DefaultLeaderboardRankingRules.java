@@ -22,7 +22,7 @@ import com.sap.sse.common.Util.Pair;
  * value means competitor 1 ranks worse than competitor 2, and zero means this rule does not decide. Only the sign is
  * significant. Zero does not by itself establish a shared sporting rank or equality of competitors.
  * <p>
- * {@link ComposedLeaderboardTotalRankCalculation#comparePreparedScores(RankComparison)} evaluates the configured rules
+ * {@link ComposedLeaderboardTotalRankCalculation#comparePreparedScores(LeaderboardRankComparison)} evaluates the configured rules
  * in order, returning the first non-zero result without invoking later rules. The exact sequences are specified by
  * {@link LowPoint#getLeaderboardRankingPolicy} and {@link LowPointA82Only#getLeaderboardRankingPolicy}. In particular,
  * {@link #AUTHORITATIVE_FLEETS} must precede all other rules: a non-zero prepared fleet result can accompany incomplete
@@ -78,7 +78,7 @@ import com.sap.sse.common.Util.Pair;
  */
 public class DefaultLeaderboardRankingRules {
     /**
-     * Returns {@link LeaderboardRankComparison#getAuthoritativeFleetResult()}, the first non-zero authoritative fleet
+     * Returns {@link LeaderboardRankComparison#getPreemptiveFleetComparisonResult()}, the first non-zero authoritative fleet
      * comparison encountered during preparation, or zero when no such comparison was found.
      * <p>
      * A column is examined for fleet precedence only if it defines total order by fleet and is valid for both
@@ -99,7 +99,7 @@ public class DefaultLeaderboardRankingRules {
     public static final LeaderboardRankingRule AUTHORITATIVE_FLEETS = new LeaderboardRankingRule() {
         @Override
         public int compare(final LeaderboardRankingRuleContext calculation, final LeaderboardRankComparison scores) {
-            return scores.getAuthoritativeFleetResult();
+            return scores.getPreemptiveFleetComparisonResult();
         }
     };
     

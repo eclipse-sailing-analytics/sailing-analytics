@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankComparison;
 import com.sap.sailing.domain.leaderboard.RegattaLeaderboardWithOtherTieBreakingLeaderboard;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
@@ -26,52 +27,54 @@ class LegacyLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRank
             final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
         super(leaderboard, leaderboardAccessor, timePoint, scoringScheme, nullScoresAreBetter,
-                raceColumnsToConsider, totalPointsSupplier, cache);
+                raceColumnsToConsider, totalPointsSupplier, cache, /* readOnlyScoreLists */ false);
     }
 
     @Override
-    int comparePreparedScores(final RankComparison comparison) {
-        int result = comparison.result;
+    int comparePreparedScores(final LeaderboardRankComparison comparison) {
+        // A non-zero fleet result ends the comparison: preparation may have stopped before later columns.
+        // Only competitor identities and this result are then readable; all other evidence must remain unused.
+        int result = comparison.getPreemptiveFleetComparisonResult();
         if (result == 0) {
-            result = scoringScheme.compareByMedalRaceParticipation(comparison.zeroBasedIndexOfLastMedalSeriesInWhichO1Scored, comparison.zeroBasedIndexOfLastMedalSeriesInWhichO2Scored);
+            result = scoringScheme.compareByMedalRaceParticipation(comparison.getZeroBasedIndexOfLastMedalSeriesInWhichO1Scored(), comparison.getZeroBasedIndexOfLastMedalSeriesInWhichO2Scored());
         }
         if (result == 0) {
-            result = comparison.defaultFleetBasedComparisonResult;
+            result = comparison.getProvisionalFleetResult();
             if (result == 0) {
                 // now count the races in which they scored; if they scored in a different number of races, prefer the
                 // competitor who scored more often; otherwise, prefer the competitor who has a better score sum; if score sums are equal,
                 // break tie by sorting scores and looking for the first score difference.
-                result = scoringScheme.compareByNumberOfRacesScored(comparison.o1Scores.size(), comparison.o2Scores.size());
+                result = scoringScheme.compareByNumberOfRacesScored(comparison.getO1Scores().size(), comparison.getO2Scores().size());
                 if (result == 0) {
                     if (scoringScheme.isMedalWinAmountCriteria()) {
                         // if one reaches the target amount of races won then this has priority, else proceed with normal
                         // points-based scoring (e.g., not enough races yet)
-                        result = scoringScheme.compareByMedalRacesWon(comparison.numberOfMedalRacesWonO1, comparison.numberOfMedalRacesWonO2);
+                        result = scoringScheme.compareByMedalRacesWon(comparison.getNumberOfMedalRacesWonO1(), comparison.getNumberOfMedalRacesWonO2());
                     }
                     if (result == 0) {
-                        result = scoringScheme.compareByScoreSum(comparison.o1, comparison.o1Scores, comparison.o1ScoreSum, comparison.o2, comparison.o2Scores, comparison.o2ScoreSum, nullScoresAreBetter,
-                                comparison.zeroBasedIndexOfLastMedalSeriesInWhichO1Scored >= 0 || comparison.zeroBasedIndexOfLastMedalSeriesInWhichO2Scored >= 0,
+                        result = scoringScheme.compareByScoreSum(comparison.getO1(), comparison.getO1Scores(), comparison.getO1ScoreSum(), comparison.getO2(), comparison.getO2Scores(), comparison.getO2ScoreSum(), nullScoresAreBetter,
+                                comparison.getZeroBasedIndexOfLastMedalSeriesInWhichO1Scored() >= 0 || comparison.getZeroBasedIndexOfLastMedalSeriesInWhichO2Scored() >= 0,
                                 competitorsRankedByOpeningSeries);
                         if (result == 0) {
                             if (scoringScheme.isCarryForwardInMedalsCriteria()) {
-                                result = scoringScheme.compareBySingleRaceColumnScore(comparison.o1CarryForwardScoreInMedals,
-                                        comparison.o2CarryForwardScoreInMedals, nullScoresAreBetter);
+                                result = scoringScheme.compareBySingleRaceColumnScore(comparison.getO1CarryForwardScoreInMedals(),
+                                        comparison.getO2CarryForwardScoreInMedals(), nullScoresAreBetter);
                             }
                             if (result == 0) {
-                                result = scoringScheme.compareByLastMedalRacesCriteria(comparison.o1, comparison.o1Scores, comparison.o2, comparison.o2Scores, nullScoresAreBetter, leaderboard,
+                                result = scoringScheme.compareByLastMedalRacesCriteria(comparison.getO1(), comparison.getO1Scores(), comparison.getO2(), comparison.getO2Scores(), nullScoresAreBetter, leaderboard,
                                         raceColumnsToConsider,
                                         (final Competitor competitor, final RaceColumn raceColumn)->totalPointsCache.get(new Pair<>(competitor, raceColumn)), cache, timePoint,
-                                        comparison.zeroBasedIndexOfLastMedalSeriesInWhichO1Scored, comparison.numberOfMedalRacesWonO1, comparison.numberOfMedalRacesWonO2);
+                                        comparison.getZeroBasedIndexOfLastMedalSeriesInWhichO1Scored(), comparison.getNumberOfMedalRacesWonO1(), comparison.getNumberOfMedalRacesWonO2());
                                 if (result == 0) {
-                                    result = scoringScheme.compareByMedalRaceScore(comparison.o1, comparison.o2, comparison.o1MedalRaceScoreSum,
-                                            comparison.o2MedalRaceScoreSum, comparison.o1ScoringMedalRaces, comparison.o2ScoringMedalRaces, timePoint,
+                                    result = scoringScheme.compareByMedalRaceScore(comparison.getO1(), comparison.getO2(), comparison.getO1MedalRaceScoreSum(),
+                                            comparison.getO2MedalRaceScoreSum(), comparison.getO1ScoringMedalRaces(), comparison.getO2ScoringMedalRaces(), timePoint,
                                             leaderboard, Collections.unmodifiableMap(discardedRaceColumnsPerCompetitor),
                                             (final Competitor competitor1, final RaceColumn raceColumn1) -> totalPointsCache
                                                     .get(new Pair<>(competitor1, raceColumn1)),
                                             nullScoresAreBetter, cache);
                                     if (result == 0) {
-                                        result = scoringScheme.compareByBetterScore(comparison.o1, Collections.unmodifiableList(comparison.o1TotalPoints),
-                                                                                    comparison.o2, Collections.unmodifiableList(comparison.o2TotalPoints),
+                                        result = scoringScheme.compareByBetterScore(comparison.getO1(), Collections.unmodifiableList(comparison.getO1TotalPoints()),
+                                                                                    comparison.getO2(), Collections.unmodifiableList(comparison.getO2TotalPoints()),
                                                                                     raceColumnsToConsider, nullScoresAreBetter, timePoint,
                                                                                     leaderboard,
                                                                                     Collections.unmodifiableMap(discardedRaceColumnsPerCompetitor),
@@ -79,16 +82,16 @@ class LegacyLeaderboardTotalRankCalculation extends AbstractLeaderboardTotalRank
                                                                                     cache);
                                         if (result == 0) {
                                             // compare by last race:
-                                            result = scoringScheme.compareByLastRace(comparison.o1TotalPoints, comparison.o2TotalPoints, nullScoresAreBetter, comparison.o1, comparison.o2, timePoint, cache);
+                                            result = scoringScheme.compareByLastRace(comparison.getO1TotalPoints(), comparison.getO2TotalPoints(), nullScoresAreBetter, comparison.getO1(), comparison.getO2(), timePoint, cache);
                                             if (result == 0) {
-                                                result = scoringScheme.compareByLatestRegattaInMetaLeaderboard(getLeaderboard(), comparison.o1, comparison.o2, timePoint);
+                                                result = scoringScheme.compareByLatestRegattaInMetaLeaderboard(getLeaderboard(), comparison.getO1(), comparison.getO2(), timePoint);
                                                 if (result == 0) {
                                                     if (getLeaderboard() instanceof RegattaLeaderboardWithOtherTieBreakingLeaderboard) {
                                                         result = scoringScheme.compareByOtherTieBreakingLeaderboard(
-                                                                (RegattaLeaderboardWithOtherTieBreakingLeaderboard) getLeaderboard(), comparison.o1, comparison.o2, timePoint);
+                                                                (RegattaLeaderboardWithOtherTieBreakingLeaderboard) getLeaderboard(), comparison.getO1(), comparison.getO2(), timePoint);
                                                     }
                                                     if (result == 0) {
-                                                        result = compareByArbitraryButStableCriteria(comparison.o1, comparison.o2);
+                                                        result = compareByArbitraryButStableCriteria(comparison.getO1(), comparison.getO2());
                                                     }
                                                 }
                                             }

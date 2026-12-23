@@ -2,6 +2,7 @@ package com.sap.sailing.domain.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -35,6 +36,7 @@ import com.sap.sailing.domain.leaderboard.impl.ThresholdBasedResultDiscardingRul
 import com.sap.sailing.domain.test.mock.MockedTrackedRaceWithStartTimeAndRanks;
 import com.sap.sse.common.TimePoint;
 import com.sap.sse.common.Util;
+import com.sap.sse.common.Util.Pair;
 import com.sap.sse.common.impl.MillisecondsTimePoint;
 
 /** Observable extension, cache-lifetime and short-circuit contracts of the public comparator. */
@@ -210,6 +212,94 @@ class LeaderboardTotalRankComparatorContractTest extends LeaderboardScoringAndRa
         when(leaderboard.getAllCompetitors(column, gold)).thenReturn(Collections.singletonList(second));
         when(leaderboard.getAllCompetitors(column, silver)).thenReturn(Collections.singletonList(first));
         assertEquals(/* expected */ 1, comparator.compare(first, second));
+    }
+
+    /**
+     * Legacy callbacks historically receive mutable net, Medal and last-race lists, while the best-score callback
+     * receives read-only total-score views. Access through the comparison interface must preserve these distinctions,
+     * including list identity between callbacks and fresh preparation on the next comparison.
+     */
+    @Test
+    void legacyCallbacksRetainMutableListsAcrossCallbacksButNotAcrossComparisons() throws Exception {
+        final List<Competitor> competitors = createCompetitors(/* numberOfCompetitors */ 2);
+        final FlexibleLeaderboard leaderboard = new FlexibleLeaderboardImpl("Mutable legacy evidence",
+                new ThresholdBasedResultDiscardingRuleImpl(new int[0]), new LowPoint(), /* courseArea */ null);
+        leaderboard.addRace(new MockedTrackedRaceWithStartTimeAndRanks(START, competitors), "M1", /* medalRace */ true);
+        final AtomicReference<List<Pair<RaceColumn, Double>>> firstNet = new AtomicReference<>();
+        final AtomicReference<List<Pair<RaceColumn, Double>>> secondNet = new AtomicReference<>();
+        final AtomicReference<List<Pair<RaceColumn, Double>>> firstTotalView = new AtomicReference<>();
+        final AtomicReference<List<Pair<RaceColumn, Double>>> secondTotalView = new AtomicReference<>();
+        final List<String> calls = new ArrayList<>();
+        final ScoringScheme delegate = leaderboard.getScoringScheme();
+        final ScoringScheme callbacks = mock(ScoringScheme.class, (final InvocationOnMock invocation) -> {
+            final String method = invocation.getMethod().getName();
+            final Object result;
+            switch (method) {
+            case "getLeaderboardRankingPolicy":
+                result = Optional.empty();
+                break;
+            case "compareByScoreSum":
+                calls.add(method);
+                firstNet.set(invocation.getArgument(/* index */ 1));
+                secondNet.set(invocation.getArgument(/* index */ 4));
+                assertEquals(/* expected */ 1, firstNet.get().size());
+                assertEquals(/* expected */ 1, secondNet.get().size());
+                firstNet.get().clear();
+                secondNet.get().clear();
+                result = 0;
+                break;
+            case "compareByLastMedalRacesCriteria":
+                calls.add(method);
+                assertSame(firstNet.get(), invocation.getArgument(/* index */ 1));
+                assertSame(secondNet.get(), invocation.getArgument(/* index */ 3));
+                assertTrue(firstNet.get().isEmpty());
+                assertTrue(secondNet.get().isEmpty());
+                result = 0;
+                break;
+            case "compareByMedalRaceScore":
+                calls.add(method);
+                final List<Pair<RaceColumn, Double>> firstMedal = invocation.getArgument(/* index */ 4);
+                final List<Pair<RaceColumn, Double>> secondMedal = invocation.getArgument(/* index */ 5);
+                assertEquals(/* expected */ 1, firstMedal.size());
+                assertEquals(/* expected */ 1, secondMedal.size());
+                firstMedal.clear();
+                secondMedal.clear();
+                result = 0;
+                break;
+            case "compareByBetterScore":
+                calls.add(method);
+                firstTotalView.set(invocation.getArgument(/* index */ 1));
+                secondTotalView.set(invocation.getArgument(/* index */ 3));
+                assertThrows(UnsupportedOperationException.class, firstTotalView.get()::clear);
+                assertThrows(UnsupportedOperationException.class, secondTotalView.get()::clear);
+                result = 0;
+                break;
+            case "compareByLastRace":
+                calls.add(method);
+                final List<Pair<RaceColumn, Double>> firstTotal = invocation.getArgument(/* index */ 0);
+                final List<Pair<RaceColumn, Double>> secondTotal = invocation.getArgument(/* index */ 1);
+                assertEquals(/* expected */ 1, firstTotal.size());
+                assertEquals(/* expected */ 1, secondTotal.size());
+                firstTotal.clear();
+                secondTotal.clear();
+                assertTrue(firstTotalView.get().isEmpty());
+                assertTrue(secondTotalView.get().isEmpty());
+                result = -1;
+                break;
+            default:
+                result = invocation.getMethod().invoke(delegate, invocation.getArguments());
+                break;
+            }
+            return result;
+        });
+        final LeaderboardTotalRankComparator comparator = new LeaderboardTotalRankComparator(leaderboard, AFTER,
+                callbacks, /* nullScoresAreBetter */ false, leaderboard.getRaceColumns(), /* cache */ null);
+        for (int repetition = 0; repetition < 2; repetition++) {
+            calls.clear();
+            assertEquals(/* expected */ -1, comparator.compare(competitors.get(/* index */ 0), competitors.get(/* index */ 1)));
+            assertEquals(Arrays.asList("compareByScoreSum", "compareByLastMedalRacesCriteria", "compareByMedalRaceScore",
+                    "compareByBetterScore", "compareByLastRace"), calls);
+        }
     }
 
     private FlexibleLeaderboard flexible(final List<Competitor> competitors) throws Exception {

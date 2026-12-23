@@ -16,6 +16,7 @@ import com.sap.sailing.domain.base.RaceColumnInSeries;
 import com.sap.sailing.domain.base.Regatta;
 import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.leaderboard.Leaderboard;
+import com.sap.sailing.domain.leaderboard.LeaderboardRankComparison;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.tracking.WindLegTypeAndLegBearingAndORCPerformanceCurveCache;
 import com.sap.sse.common.TimePoint;
@@ -28,8 +29,8 @@ import com.sap.sse.common.util.NaturalComparator;
  * One instance belongs to one {@link LeaderboardTotalRankComparator}; eager total points and the
  * authoritative leaderboard discard decisions therefore have the same lifetime as that comparator.
  * Pair-dependent validity, deferred score resets and fleet precedence are evaluated afresh for every
- * comparison. A {@link RankComparison} holds that evidence without choosing a tie-breaking policy.
- * Subclasses consume it through {@link #comparePreparedScores(RankComparison)}.
+ * comparison. A {@link LeaderboardRankComparison} holds that evidence without choosing a tie-breaking policy.
+ * Subclasses consume it through {@link #comparePreparedScores(LeaderboardRankComparison)}.
  * <p>
  * The captured leaderboard is deliberately distinct from the virtual accessor: eager score preparation
  * and Opening Series ranking use the former, while the existing comparison hooks use the latter.
@@ -46,6 +47,8 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
     final Iterable<RaceColumn> raceColumnsToConsider;
     final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache;
     private final NaturalComparator lastResortNaturalComparator;
+    /** Composed rules receive read-only lists; legacy callbacks retain their historical mutable lists. */
+    private final boolean readOnlyScoreLists;
 
     /**
      * An on-demand map of competitors with their opening series rank, 1-based.<p>
@@ -53,6 +56,17 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
      * Some scoring schemes that support medal series may need to break ties or determine promotions to
      * later rounds/stages based on the "opening series" results. The opening series then is considered
      * to contain all races excluding {@link RaceColumn#isMedalRace() medal races}.<p>
+     *
+     * On first request, the supplier sorts all competitors from the captured {@link #leaderboard} with the
+     * comparator returned by {@link #scoringScheme}'s
+     * {@link ScoringScheme#getOpeningSeriesRankComparator(Iterable, boolean, TimePoint, Leaderboard, BiFunction, WindLegTypeAndLegBearingAndORCPerformanceCurveCache)
+     * getOpeningSeriesRankComparator(...)} method, passing this calculation's selected columns, null-score
+     * preference, time point, captured leaderboard, total-points supplier and cache. The implementation in
+     * {@link AbstractScoringSchemeImpl} selects the non-Medal columns and uses the same scoring scheme.
+     * An override may instead return a comparator based on a different {@link ScoringScheme}, for example
+     * to use ordinary {@link LowPoint} ranking for the Opening Series of a specialized Medal format.
+     * This map records the resulting order as consecutive ranks starting at one; its ranking rules are
+     * therefore those of the returned comparator, not necessarily those of the enclosing calculation.<p>
      *
      * When using this comparator in multiple comparisons, the opening series ranking may then be required
      * in many of these comparisons. It would be unnecessarily expensive to compute that ranking upon each
@@ -73,7 +87,8 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
             final TimePoint timePoint, final ScoringScheme scoringScheme, final boolean nullScoresAreBetter,
             final Iterable<RaceColumn> raceColumnsToConsider,
             final BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier,
-            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache, final boolean readOnlyScoreLists) {
+        this.readOnlyScoreLists = readOnlyScoreLists;
         this.leaderboardAccessor = leaderboardAccessor;
         this.leaderboard = leaderboard;
         this.timePoint = timePoint;
@@ -151,7 +166,7 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
         int numberOfMedalRacesWonO2 = 0;
         int zeroBasedIndexOfLastMedalSeriesInWhichO1Scored = -1;
         int zeroBasedIndexOfLastMedalSeriesInWhichO2Scored = -1;
-        int result = 0;
+        int preemptiveFleetComparisonResult = 0;
         columns: for (final RaceColumn raceColumn : raceColumnsToConsider) {
             needToResetO1ScoreUponNextValidResult = needToResetO1ScoreUponNextValidResult || raceColumn.isStartsWithZeroScore();
             needToResetO2ScoreUponNextValidResult = needToResetO2ScoreUponNextValidResult || raceColumn.isStartsWithZeroScore();
@@ -243,15 +258,15 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
                         preemptiveColumnResult = 0;
                     }
                     if (preemptiveColumnResult != 0) {
-                        result = preemptiveColumnResult;
+                        preemptiveFleetComparisonResult = preemptiveColumnResult;
                         break columns;
                     }
                 }
             }
         }
-        return comparePreparedScores(new RankComparison(o1,
+        return comparePreparedScores(new LeaderboardRankComparisonImpl(o1,
                 o2,
-                result,
+                preemptiveFleetComparisonResult,
                 defaultFleetBasedComparisonResult,
                 o1Scores,
                 o1TotalPoints,
@@ -268,10 +283,17 @@ abstract class AbstractLeaderboardTotalRankCalculation implements LeaderboardTot
                 numberOfMedalRacesWonO1,
                 numberOfMedalRacesWonO2,
                 zeroBasedIndexOfLastMedalSeriesInWhichO1Scored,
-                zeroBasedIndexOfLastMedalSeriesInWhichO2Scored));
+                zeroBasedIndexOfLastMedalSeriesInWhichO2Scored,
+                readOnlyScoreLists));
     }
 
-    abstract int comparePreparedScores(RankComparison comparison);
+    /**
+     * Applies the ranking decisions to one pair's prepared evidence. A non-zero
+     * {@link LeaderboardRankComparison#getPreemptiveFleetComparisonResult()} must decide immediately:
+     * only that result and the competitor identities are then readable because column preparation may
+     * have stopped early. All other evidence getters require a zero preemptive result.
+     */
+    abstract int comparePreparedScores(final LeaderboardRankComparison comparison);
 
     Pair<Integer, Boolean> getNewNumberOfMedalRacesWon(final int previousWins, final boolean pendingReset,
             final Competitor competitor, final RaceColumn column) {

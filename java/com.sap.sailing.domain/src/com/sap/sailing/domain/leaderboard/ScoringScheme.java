@@ -490,6 +490,11 @@ public interface ScoringScheme extends Serializable {
         return 0;
     }
 
+    /**
+     * As "opening series" this method defines all races from {@code raceColumnsToConsider} that are not part of a
+     * {@link Series#isMedal() medal series}. The comparator returned would typically use {@code this} as its scoring
+     * scheme, but may also use a different one.
+     */
     LeaderboardTotalRankComparator getOpeningSeriesRankComparator(Iterable<RaceColumn> raceColumnsToConsider, boolean nullScoresAreBetter,
             TimePoint timePoint, Leaderboard leaderboard,
             BiFunction<Competitor, RaceColumn, Double> totalPointsSupplier, WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache);

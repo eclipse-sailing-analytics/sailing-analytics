@@ -89,9 +89,14 @@ Start with main's `LeaderboardTotalRankComparator`, then these branch files:
 | [LeaderboardTotalRankComparator][comparator] | Public constructors and protected hooks remain; `compare` delegates to one owned calculation. |
 | [LeaderboardTotalRankCalculation][factory] | Selects the scheme's optional policy once. Present policy chooses composition; absent policy chooses the legacy adapter. It does not select implementations from a central scheme-class catalogue. |
 | [AbstractLeaderboardTotalRankCalculation][preparation] | Holds the extracted constructor-time score/discard caches and pair-specific preparation, including fleets, sums, resets and Medal evidence. Both paths use this code. |
-| [RankComparison][comparison] and [LeaderboardRankComparison][comparison-api] | Carry the prepared pair evidence to decisions, with read-only views and explicit meanings for total versus net scores. |
+| [LeaderboardRankComparisonImpl][comparison] and [LeaderboardRankComparison][comparison-api] | Carry the prepared pair evidence through the interface to decisions, with read-only views for composed rules, mutable lists for legacy callbacks, and explicit meanings for total versus net scores. |
 | [LegacyLeaderboardTotalRankCalculation][legacy] | Retains the old nested scoring-scheme callback sequence, including optional wins/carry, latest-regatta and other-leaderboard fallbacks. Compare this directly with main's decision tail. |
 | [ComposedLeaderboardTotalRankCalculation][composed] | Executes the scheme-supplied rules in order and returns the first non-zero result unchanged. Exceptions propagate. |
+
+**Review checkpoint, 23 December:** Axel has reviewed the legacy calculation and
+considers it equivalent to the old `LeaderboardTotalRankComparator` implementation.
+The differing list-mutability treatment between legacy and composed calculations
+remains under discussion; this checkpoint covers the legacy equivalence assessment.
 
 ```text
 constructor
@@ -218,7 +223,17 @@ Read `ScoringScheme`, `LeaderboardRankingPolicy`, `LeaderboardRankingPolicyConte
 - The policy defensively copies its sequence. Rules may come from independent
   Open Services Gateway initiative (OSGi) bundles; there is no closed rule enum.
 - The standard authoritative-fleet instance must be first because pair preparation
-  may stop there. If the standard display fallback is included, it must be last.
+  may stop there. Its prepared value is named `preemptiveFleetComparisonResult`,
+  exposed through `getPreemptiveFleetComparisonResult()`. This is a remaining
+  ownership limitation: preparation decides that fleet ordering preempts other
+  criteria, and policy validation enforces that decision rather than letting the
+  scoring scheme choose its priority. Resolving this requires policy-directed
+  preparation/short-circuiting; merely removing the validation would allow rules
+  to consume incomplete scores. This concern remains open in the source review.
+  With assertions enabled, a non-zero preemptive result now permits only its own
+  getter and the two competitor-identity getters; all 17 remaining evidence getters
+  reject access. The legacy decision entry point explicitly documents this check.
+  If the standard display fallback is included, it must be last.
 - Rule zero means “undecided”; it does not itself assign a shared sporting rank.
 - Rule instances must support concurrent reuse. Calculation state belongs to the
   calculation context, not mutable fields in reusable rules or scoring schemes.
@@ -311,7 +326,7 @@ is already applied. The accepted equal-score per-race ordering variation is not 
 [comparator]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/LeaderboardTotalRankComparator.java
 [factory]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/LeaderboardTotalRankCalculation.java
 [preparation]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/AbstractLeaderboardTotalRankCalculation.java
-[comparison]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/RankComparison.java
+[comparison]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/LeaderboardRankComparisonImpl.java
 [comparison-api]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/LeaderboardRankComparison.java
 [legacy]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/LegacyLeaderboardTotalRankCalculation.java
 [composed]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/ComposedLeaderboardTotalRankCalculation.java
