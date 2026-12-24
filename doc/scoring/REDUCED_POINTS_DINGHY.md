@@ -51,8 +51,8 @@ The existing two-argument `qualification` method continues to select full A8.
 
 `LowPointReducedPointsDinghy.createLeaderboardRankingPolicy(context, qualificationPolicy)`
 is the runtime extension point for independently selecting Qualification.
-Subclasses must explicitly opt in via `getLeaderboardRankingPolicy`; inherited selection
-does not silently opt unreviewed subclasses into composition. All six
+Subclasses inherit the preset's composition normally and override
+`getLeaderboardRankingPolicy` to select a different Qualification policy. All six
 Qualification/Finals combinations use the same implementation. Today's enum
 selector would need three additional identities to persist the A8.2-only
 Qualification combinations; it would not need three additional scoring classes.

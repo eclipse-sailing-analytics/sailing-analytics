@@ -153,9 +153,10 @@ public interface ScoringScheme extends Serializable {
      * once, without evaluating scores or dependent results. A flexible leaderboard has no Series.
      * Existing event settings remain authoritative; a policy does not store another copy of them.
      * <p>
-     * Implementations must preserve explicit subclass opt-in. For example, a LowPoint subclass may
-     * override a legacy callback while inheriting its preset identity. The ordinary implementations
-     * decline composition for such subclasses unless the subclass overrides this method itself.
+     * Reusable bases such as {@link com.sap.sailing.domain.leaderboard.impl.AbstractLowPoint} retain
+     * this empty default. Concrete presets override it, and their subclasses inherit the policy normally.
+     * A format changing legacy ranking callbacks should extend a base with the empty default, or override
+     * this method to supply a matching policy or explicitly retain the legacy callback sequence.
      * A preset enum value is not evidence that the scheme uses the ordinary ranking algorithms.
      * Independent implementations may supply any {@link LeaderboardRankingRule} implementation
      * through the public policy API; the calculation factory has no scheme-class catalogue.
@@ -333,8 +334,10 @@ public interface ScoringScheme extends Serializable {
      * Optionally prepares a whole-population display calculation for one request and column prefix.
      * The returned function must agree with {@link #getNetPoints}; it must not outlive that request or
      * be retained by the persisted scheme. The default keeps each existing leaderboard callback.
-     * Implementations must explicitly opt in reviewed concrete classes so subclasses' overrides remain
-     * effective. This service is independent of ranking: a displayed win total is not a race score.
+     * Concrete presets opt in by overriding this method. Their subclasses inherit the preparation;
+     * changes to the single-competitor calculation require a matching preparation override or an empty
+     * result to retain callback dispatch. Reusable abstract scoring bases keep the empty default.
+     * This service is independent of ranking: a displayed win total is not a race score.
      */
     default Optional<Function<Competitor, Double>> prepareNetPoints(final AbstractSimpleLeaderboardImpl leaderboard,
             final Iterable<RaceColumn> columns, final TimePoint timePoint) {
@@ -400,8 +403,9 @@ public interface ScoringScheme extends Serializable {
      * Optional bulk win recognition for one calculation's captured scores and original population.
      * An opting-in scheme supplies every competitor's count, including zero and manually entered carries,
      * using the same rules as {@link #getWinCount}. The ordinary deferred-reset arithmetic must also agree
-     * with its {@link #getNewNumberOfMedalRacesWon} implementation. Unreviewed subclasses must opt out if
-     * they override either callback. The default preserves all existing per-comparison callbacks.
+     * with its {@link #getNewNumberOfMedalRacesWon} implementation. Subclasses inherit preparation normally;
+     * when changing either callback, they must also adapt preparation or override it to return an empty
+     * result. The default preserves all existing per-comparison callbacks.
      * <p>
      * Evaluation is lazy and may be duplicated by concurrent first requests. It must be read-only and
      * must not wait for another request for the same calculation. Callbacks run outside resolver locks;

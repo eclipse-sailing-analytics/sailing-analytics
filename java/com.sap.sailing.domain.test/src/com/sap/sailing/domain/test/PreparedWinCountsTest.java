@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.withSettings;
 
@@ -45,11 +46,13 @@ class PreparedWinCountsTest {
     @TestFactory
     Stream<DynamicTest> bulkRecognitionMatchesCallbacksWithoutRepeatedPopulationScans() {
         return Stream.of(new LowPointFirstToWinThreeRaces(), new LowPointFirstToWinThreeRacesA82Only(),
-                new LowPoint2026OlympicKiteAndIQFoil()).flatMap(scheme -> Stream.of(/* values */ 200, 400, 800).map(size ->
-                        DynamicTest.dynamicTest(scheme.getType() + " / " + size, () -> verify(scheme, size))));
+                new LowPoint2026OlympicKiteAndIQFoil()).flatMap((final ScoringScheme preset) ->
+                        Stream.of(preset, spy(preset)).flatMap((final ScoringScheme scheme) -> Stream.of(/* values */ 200, 400, 800)
+                                .map((final Integer size) -> DynamicTest.dynamicTest(scheme.getType() + " / "
+                                        + (scheme == preset ? "preset" : "subclass") + " / " + size, () -> verify(scheme, preset, size)))));
     }
 
-    private void verify(final ScoringScheme scheme, final int size) {
+    private void verify(final ScoringScheme scheme, final ScoringScheme reference, final int size) {
         final List<Competitor> sailors = LeaderboardScoringAndRankingTestBase.createCompetitors(size);
         final Leaderboard leaderboard = mock(Leaderboard.class, withSettings().stubOnly());
         final RaceColumn column = mock(RaceColumn.class, withSettings().stubOnly());
@@ -74,13 +77,13 @@ class PreparedWinCountsTest {
         final Map<Competitor, Integer> prepared = scheme.prepareWinCounts(leaderboard, column, TIME, counted, /* cache */ null).get();
         assertTrue(reads.get() <= 2 * size, "Bulk score reads: " + reads.get());
         for (final Competitor competitor : sailors) {
-            assertEquals(scheme.getWinCount(leaderboard, competitor, column, points.get(competitor), TIME,
+            assertEquals(reference.getWinCount(leaderboard, competitor, column, points.get(competitor), TIME,
                     points::get, /* cache */ null), prepared.get(competitor).intValue());
         }
         final AtomicInteger comparisons = new AtomicInteger();
         final FleetRaceRanking ranks = new FleetRaceRanking(sailors, column, points::get, (first, second) -> {
             comparisons.incrementAndGet();
-            return scheme.getScoreComparator(/* nullScoresAreBetter */ false).compare(first, second);
+            return reference.getScoreComparator(/* nullScoresAreBetter */ false).compare(first, second);
         }, (first, second) -> 0);
         final int ceilingLog2 = 32 - Integer.numberOfLeadingZeros(size - 1);
         assertTrue(comparisons.get() <= 2 * size * (ceilingLog2 + 1), "Fleet rank comparisons: " + comparisons.get());
@@ -90,7 +93,7 @@ class PreparedWinCountsTest {
                 int tied = 0;
                 for (final Competitor other : sailors) {
                     if (fleets.get(other) == fleets.get(competitor)) {
-                        final int comparison = scheme.getScoreComparator(/* nullScoresAreBetter */ false)
+                        final int comparison = reference.getScoreComparator(/* nullScoresAreBetter */ false)
                                 .compare(points.get(other), points.get(competitor));
                         if (comparison < 0) {
                             better++;
@@ -106,7 +109,7 @@ class PreparedWinCountsTest {
         when(column.isCarryForward()).thenReturn(/* value */ true);
         final Map<Competitor, Integer> carries = scheme.prepareWinCounts(leaderboard, column, TIME, points::get, /* cache */ null).get();
         for (final Competitor competitor : sailors) {
-            assertEquals(scheme.getWinCount(leaderboard, competitor, column, points.get(competitor), TIME,
+            assertEquals(reference.getWinCount(leaderboard, competitor, column, points.get(competitor), TIME,
                     points::get, /* cache */ null), carries.get(competitor).intValue());
         }
     }

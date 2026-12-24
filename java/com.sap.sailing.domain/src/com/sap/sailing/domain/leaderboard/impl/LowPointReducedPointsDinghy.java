@@ -45,7 +45,7 @@ import com.sap.sse.common.Util;
  * cell values and points totals are retained; these Finals are not win-count races. Contradictory
  * Finals settings are rejected rather than silently replacing the stored event configuration.
  */
-public class LowPointReducedPointsDinghy extends LowPoint {
+public class LowPointReducedPointsDinghy extends AbstractLowPoint {
     private static final long serialVersionUID = -3567859404597860406L;
     private final ScoringSchemeType type;
     private final TiePolicy tiePolicy;
@@ -74,13 +74,7 @@ public class LowPointReducedPointsDinghy extends LowPoint {
 
     @Override
     public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
-        final Optional<LeaderboardRankingPolicy> result;
-        if (getClass() == LowPointReducedPointsDinghy.class) {
-            result = Optional.of(createLeaderboardRankingPolicy(context, QualificationTiePolicy.A8.getLeaderboardRankingPolicy()));
-        } else {
-            result = Optional.empty();
-        }
-        return result;
+        return Optional.of(createLeaderboardRankingPolicy(context, QualificationTiePolicy.A8.getLeaderboardRankingPolicy()));
     }
 
     /**
@@ -88,7 +82,7 @@ public class LowPointReducedPointsDinghy extends LowPoint {
      * This is an explicit runtime extension point for formats owning their source policy, not a
      * persisted override of this preset's identity. The three factory presets always select full
      * A8. A future configured format, or a separate preset identity, can select A8.2-only here
-     * without copying the Finals implementation. Subclasses must explicitly opt in through
+     * without copying the Finals implementation. Subclasses selecting another Qualification policy override
      * {@link #getLeaderboardRankingPolicy(LeaderboardRankingPolicyContext)} and preserve their own persistence semantics.
      * The supplied Qualification policy must exclude terminal display-name ordering.
      */

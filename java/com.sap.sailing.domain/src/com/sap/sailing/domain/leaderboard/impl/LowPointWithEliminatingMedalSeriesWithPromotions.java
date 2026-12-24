@@ -36,7 +36,7 @@ import com.sap.sse.common.Util.Pair;
  * @author Axel Uhl (d043530)
  *
  */
-public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends LowPoint {
+public abstract class LowPointWithEliminatingMedalSeriesWithPromotions extends AbstractLowPoint {
     private static final long serialVersionUID = 7759999270911627798L;
     protected static final Optional<LeaderboardRankingPolicy> PROMOTION_RANKING_POLICY = Optional.of(new LeaderboardRankingPolicy(Arrays.asList(
             DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,

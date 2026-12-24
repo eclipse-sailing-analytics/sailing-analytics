@@ -9,7 +9,7 @@ import com.sap.sailing.domain.base.Series;
 import com.sap.sailing.domain.common.ScoringSchemeType;
 import com.sap.sse.common.Util.Pair;
 
-public class LowPointTieBreakBasedOnLastSeriesOnly extends LowPoint {
+public class LowPointTieBreakBasedOnLastSeriesOnly extends AbstractLowPoint {
     private static final long serialVersionUID = -2837189757937229157L;
 
     @Override

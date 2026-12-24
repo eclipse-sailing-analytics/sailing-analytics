@@ -34,7 +34,7 @@ import com.sap.sse.common.Util.Pair;
  * {@link ScoringScheme#DEFAULT_MEDAL_RACE_FACTOR})</li>
  * <ol>
  */
-public class LowPointFirstToWinTwoRaces extends LowPoint {
+public class LowPointFirstToWinTwoRaces extends AbstractLowPoint {
     private static final long serialVersionUID = 7072175334160798617L;
     private static final Optional<LeaderboardRankingPolicy> RANKING_POLICY = Optional.of(new LeaderboardRankingPolicy(Arrays.asList(
             DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
@@ -54,7 +54,7 @@ public class LowPointFirstToWinTwoRaces extends LowPoint {
     /** Retains the target gate before points and the carry tie breaker before the last Medal score. */
     @Override
     public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
-        return getClass() == LowPointFirstToWinTwoRaces.class ? RANKING_POLICY : Optional.empty();
+        return RANKING_POLICY;
     }
 
     @Override

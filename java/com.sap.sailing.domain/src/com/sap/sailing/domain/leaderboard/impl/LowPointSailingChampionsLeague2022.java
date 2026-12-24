@@ -45,7 +45,7 @@ import com.sap.sse.common.Util;
  * results or termination without a winner) does Q break tied totals before A8. This decision is event-wide,
  * not restricted to the compared pair. See {@link FirstToWinPointsStageRankingRule} for the reusable rule.
  */
-public class LowPointSailingChampionsLeague2022 extends LowPoint {
+public class LowPointSailingChampionsLeague2022 extends AbstractLowPoint {
     private static final long serialVersionUID = 7297243132586396619L;
 
     @Override
@@ -55,26 +55,20 @@ public class LowPointSailingChampionsLeague2022 extends LowPoint {
 
     @Override
     public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
-        final Optional<LeaderboardRankingPolicy> result;
-        if (getClass() == LowPointSailingChampionsLeague2022.class) {
-            final List<RaceColumn> opening = new ArrayList<>();
-            final List<RaceColumn> finals = new ArrayList<>();
-            for (final RaceColumn column : context.getRaceColumns()) {
-                if (column.isMedalRace()) {
-                    validateFinalColumn(context.getLeaderboard(), column);
-                    finals.add(column);
-                } else {
-                    opening.add(column);
-                }
+        final List<RaceColumn> opening = new ArrayList<>();
+        final List<RaceColumn> finals = new ArrayList<>();
+        for (final RaceColumn column : context.getRaceColumns()) {
+            if (column.isMedalRace()) {
+                validateFinalColumn(context.getLeaderboard(), column);
+                finals.add(column);
+            } else {
+                opening.add(column);
             }
-            result = Optional.of(new LeaderboardRankingPolicy(Arrays.asList(DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
-                    DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
-                    new FirstToWinPointsStageRankingRule(finals, openingPlaceColumn(context.getLeaderboard()), /* target */ 2, opening),
-                    DefaultLeaderboardRankingRules.STABLE_DISPLAY_ORDER)));
-        } else {
-            result = Optional.empty();
         }
-        return result;
+        return Optional.of(new LeaderboardRankingPolicy(Arrays.asList(DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
+                DefaultLeaderboardRankingRules.PROVISIONAL_FLEETS,
+                new FirstToWinPointsStageRankingRule(finals, openingPlaceColumn(context.getLeaderboard()), /* target */ 2, opening),
+                DefaultLeaderboardRankingRules.STABLE_DISPLAY_ORDER)));
     }
 
     /** Invalid settings are rejected rather than silently changing the event's authoritative discard rules. */
@@ -125,34 +119,28 @@ public class LowPointSailingChampionsLeague2022 extends LowPoint {
     public Optional<Map<Competitor, Integer>> prepareWinCounts(final Leaderboard leaderboard,
             final RaceColumn column, final TimePoint timePoint, final Function<Competitor, Double> points,
             final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
-        final Optional<Map<Competitor, Integer>> result;
-        if (getClass() == LowPointSailingChampionsLeague2022.class) {
-            final Map<Competitor, Integer> counts = new HashMap<>();
-            final boolean carry = column == openingPlaceColumn(leaderboard);
-            for (final Competitor competitor : leaderboard.getCompetitors()) {
-                final Double score = points.apply(competitor);
-                counts.put(competitor, carry && score != null && score == 1.0 ? 1 : 0);
-            }
-            if (!carry) {
-                // The ordinary isWin callback uses this same order, but formerly sorted it once per sailor.
-                final Set<Fleet> seen = Collections.newSetFromMap(new IdentityHashMap<>());
-                final Set<Competitor> winners = new HashSet<>();
-                for (final Competitor competitor : leaderboard.getCompetitorsFromBestToWorst(column, timePoint, points, cache)) {
-                    if (seen.add(column.getFleetOfCompetitor(competitor)) && points.apply(competitor) != null) {
-                        winners.add(competitor);
-                    }
-                }
-                for (final Competitor competitor : winners) {
-                    if (counts.containsKey(competitor)) {
-                        counts.put(competitor, /* value */ 1);
-                    }
-                }
-            }
-            result = Optional.of(counts);
-        } else {
-            result = Optional.empty();
+        final Map<Competitor, Integer> counts = new HashMap<>();
+        final boolean carry = column == openingPlaceColumn(leaderboard);
+        for (final Competitor competitor : leaderboard.getCompetitors()) {
+            final Double score = points.apply(competitor);
+            counts.put(competitor, carry && score != null && score == 1.0 ? 1 : 0);
         }
-        return result;
+        if (!carry) {
+            // The ordinary isWin callback uses this same order, but formerly sorted it once per sailor.
+            final Set<Fleet> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+            final Set<Competitor> winners = new HashSet<>();
+            for (final Competitor competitor : leaderboard.getCompetitorsFromBestToWorst(column, timePoint, points, cache)) {
+                if (seen.add(column.getFleetOfCompetitor(competitor)) && points.apply(competitor) != null) {
+                    winners.add(competitor);
+                }
+            }
+            for (final Competitor competitor : winners) {
+                if (counts.containsKey(competitor)) {
+                    counts.put(competitor, /* value */ 1);
+                }
+            }
+        }
+        return Optional.of(counts);
     }
 
     /** Final participants display the same Q-inclusive points total used for ranking, never a win-count total. */

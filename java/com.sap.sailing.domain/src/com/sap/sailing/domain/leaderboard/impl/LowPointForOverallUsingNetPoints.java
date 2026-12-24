@@ -20,7 +20,7 @@ import com.sap.sse.common.TimePoint;
  * @author Axel Uhl (D043530)
  * 
  */
-public class LowPointForOverallUsingNetPoints extends LowPoint {
+public class LowPointForOverallUsingNetPoints extends AbstractLowPoint {
     private static final long serialVersionUID = -2767385186133743330L;
 
     public LowPointForOverallUsingNetPoints() {

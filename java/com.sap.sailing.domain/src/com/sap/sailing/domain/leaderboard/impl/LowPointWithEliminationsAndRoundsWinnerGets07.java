@@ -76,7 +76,7 @@ import com.sap.sse.common.Util;
  * @author Axel Uhl (d043530)
  *
  */
-public class LowPointWithEliminationsAndRoundsWinnerGets07 extends LowPoint {
+public class LowPointWithEliminationsAndRoundsWinnerGets07 extends AbstractLowPoint {
     private static final long serialVersionUID = -2318652113347853873L;
     
     private static int LOSERS_FINAL_FLEET_ORDERING = 2;

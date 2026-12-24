@@ -24,7 +24,7 @@ import com.sap.sse.common.Util.Pair;
  * @author Axel Uhl (d043530)
  *
  */
-public class LowPointA82Only extends LowPoint {
+public class LowPointA82Only extends AbstractLowPoint {
     private static final long serialVersionUID = 4715596377202890920L;
     private static final Optional<LeaderboardRankingPolicy> RANKING_POLICY = Optional.of(new LeaderboardRankingPolicy(Arrays.asList(
             DefaultLeaderboardRankingRules.AUTHORITATIVE_FLEETS,
@@ -66,12 +66,11 @@ public class LowPointA82Only extends LowPoint {
      * The last-race comparison still uses the overall total-points scope; this is not a Medal-only
      * last-race policy.
      * <p>
-     * Only an exact {@link LowPointA82Only} instance opts in here. An unreviewed subclass retains legacy
-     * callbacks, even if it inherits this preset's name; it may explicitly override this method to
-     * provide its own composition. The shared policy contains stateless reusable rule instances.
+     * Subclasses inherit this policy unless they override it. Formats retaining legacy callbacks
+     * should extend {@link AbstractLowPoint}. The shared policy contains stateless reusable rule instances.
      */
     @Override
     public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
-        return getClass() == LowPointA82Only.class ? RANKING_POLICY : Optional.empty();
+        return RANKING_POLICY;
     }
 }

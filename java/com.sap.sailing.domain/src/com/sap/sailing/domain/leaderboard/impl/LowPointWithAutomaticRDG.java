@@ -10,7 +10,7 @@ import com.sap.sailing.domain.leaderboard.Leaderboard;
 import com.sap.sailing.domain.leaderboard.NumberOfCompetitorsInLeaderboardFetcher;
 import com.sap.sse.common.TimePoint;
 
-public class LowPointWithAutomaticRDG extends LowPoint {
+public class LowPointWithAutomaticRDG extends AbstractLowPoint {
     private static final long serialVersionUID = -6609749761795712461L;
 
     /**

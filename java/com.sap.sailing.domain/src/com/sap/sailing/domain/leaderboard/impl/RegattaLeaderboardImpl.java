@@ -2,6 +2,8 @@ package com.sap.sailing.domain.leaderboard.impl;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
+import java.util.Optional;
+import java.util.function.Function;
 
 import com.sap.sailing.domain.abstractlog.regatta.RegattaLog;
 import com.sap.sailing.domain.base.BoatClass;
@@ -23,6 +25,7 @@ import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.leaderboard.ThresholdBasedResultDiscardingRule;
 import com.sap.sailing.domain.regattalike.IsRegattaLike;
 import com.sap.sailing.domain.tracking.TrackedRace;
+import com.sap.sse.common.TimePoint;
 import com.sap.sse.common.Util.Pair;
 import com.sap.sse.metering.CPUMeter;
 
@@ -83,6 +86,12 @@ public class RegattaLeaderboardImpl extends AbstractLeaderboardImpl implements R
     @Override
     public ScoringScheme getScoringScheme() {
         return regatta.getScoringScheme();
+    }
+
+    @Override
+    protected Optional<Function<Competitor, Double>> prepareSimpleNetPoints(final Iterable<RaceColumn> columns,
+            final TimePoint timePoint) {
+        return getScoringScheme().prepareNetPoints(this, columns, timePoint);
     }
 
     @Override

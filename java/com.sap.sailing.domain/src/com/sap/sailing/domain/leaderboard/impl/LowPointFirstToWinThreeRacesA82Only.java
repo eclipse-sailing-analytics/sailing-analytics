@@ -4,6 +4,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.BiFunction;
+import java.util.function.Function;
 
 import com.sap.sailing.domain.base.Competitor;
 import com.sap.sailing.domain.base.RaceColumn;
@@ -22,13 +23,26 @@ import com.sap.sse.common.Util.Pair;
  * @author Axel Uhl (d043530)
  *
  */
-public class LowPointFirstToWinThreeRacesA82Only extends LowPointFirstToWinThreeRaces {
+public class LowPointFirstToWinThreeRacesA82Only extends AbstractLowPointFirstToWinThreeRaces {
     private static final long serialVersionUID = 8820858236331467431L;
 
     /** Explicit opt-in retains the overridden Opening tie policy in every dependent Opening calculation. */
     @Override
     public Optional<LeaderboardRankingPolicy> getLeaderboardRankingPolicy(final LeaderboardRankingPolicyContext context) {
-        return getClass() == LowPointFirstToWinThreeRacesA82Only.class ? createWinBasedLeaderboardRankingPolicy(context) : Optional.empty();
+        return createWinBasedLeaderboardRankingPolicy(context);
+    }
+
+    @Override
+    public Optional<Map<Competitor, Integer>> prepareWinCounts(final Leaderboard leaderboard,
+            final RaceColumn column, final TimePoint timePoint, final Function<Competitor, Double> points,
+            final WindLegTypeAndLegBearingAndORCPerformanceCurveCache cache) {
+        return Optional.of(prepareMedalWinCounts(leaderboard, column, timePoint, points, cache));
+    }
+
+    @Override
+    public Optional<Function<Competitor, Double>> prepareNetPoints(final AbstractSimpleLeaderboardImpl leaderboard,
+            final Iterable<RaceColumn> columns, final TimePoint timePoint) {
+        return Optional.of(prepareWinBasedNetPoints(leaderboard, columns, timePoint));
     }
 
     @Override

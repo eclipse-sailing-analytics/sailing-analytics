@@ -2,7 +2,6 @@ package com.sap.sailing.domain.leaderboard.impl;
 
 import java.io.IOException;
 import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
 import java.io.ObjectStreamException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -13,6 +12,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 import java.util.logging.Logger;
 
 import com.sap.sailing.domain.abstractlog.regatta.RegattaLog;
@@ -44,6 +44,7 @@ import com.sap.sailing.domain.regattalog.impl.EmptyRegattaLogStore;
 import com.sap.sailing.domain.tracking.RaceExecutionOrderProvider;
 import com.sap.sailing.domain.tracking.TrackedRace;
 import com.sap.sse.common.Duration;
+import com.sap.sse.common.TimePoint;
 import com.sap.sse.common.Util;
 import com.sap.sse.metering.CPUMeter;
 import com.sap.sse.metering.CompositeCPUMetrics;
@@ -145,10 +146,9 @@ public class FlexibleLeaderboardImpl extends AbstractLeaderboardImpl implements 
     }
     
     /**
-     * Deserialization has to be maintained in lock-step with {@link #writeObject(ObjectOutputStream) serialization}.
-     * When de-serializing, a possibly remote {@link #raceLogStore} is ignored because it is transient. Instead, an
-     * {@link EmptyRaceLogStore} is used for the de-serialized instance. A new {@link RaceLogInformation} is
-     * assembled for this empty race log store and applied to all columns. 
+     * Restores transient state after default Java deserialization. A possibly remote {@link #raceLogStore}
+     * is not serialized; the restored instance uses {@link EmptyRaceLogStore}. Each column receives that
+     * store and this leaderboard's identifier through {@link RaceColumn#setRaceLogInformation}.
      */
     private void readObject(ObjectInputStream ois) throws ClassNotFoundException, IOException {
         ois.defaultReadObject();
@@ -333,6 +333,12 @@ public class FlexibleLeaderboardImpl extends AbstractLeaderboardImpl implements 
     @Override
     public ScoringScheme getScoringScheme() {
         return scoringScheme;
+    }
+
+    @Override
+    protected Optional<Function<Competitor, Double>> prepareSimpleNetPoints(final Iterable<RaceColumn> columns,
+            final TimePoint timePoint) {
+        return getScoringScheme().prepareNetPoints(this, columns, timePoint);
     }
 
     /**

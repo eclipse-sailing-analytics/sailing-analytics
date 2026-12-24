@@ -29,7 +29,7 @@ import com.sap.sse.common.TimePoint;
  * @author Axel Uhl (D043530)
  *
  */
-public class LowPointWinnerGetsZero extends LowPoint {
+public class LowPointWinnerGetsZero extends AbstractLowPoint {
     private static final long serialVersionUID = 3405249102284162690L;
 
     @Override

@@ -147,7 +147,7 @@ and authoritative fleets retain precedence and comparison-time reassignment.
 
 ## 3. Review ordinary LowPoint before any elimination preset
 
-Read [LowPoint][lowpoint], [LowPointA82Only][a82] and
+Read [AbstractLowPoint][abstract-lowpoint], [LowPoint][lowpoint], [LowPointA82Only][a82] and
 [DefaultLeaderboardRankingRules][rules] together. These existing selectable schemes
 now opt into composition; this affects ordinary events without selecting a new preset.
 The migration is intended to preserve their existing behavior and configuration.
@@ -223,9 +223,26 @@ helper correct; use main's source, literal examples and preserved production inp
 
 ## 4. Review callback compatibility and the extension API
 
-`LowPoint` and `LowPointA82Only` opt in only for their exact classes. An unreviewed
-subclass continues through the legacy callbacks unless it explicitly supplies a
-policy. Review `specializedLowPointCallbacksDoNotImplicitlyOptIn` before moving on.
+`AbstractLowPoint` shares scoring behavior and retains the inherited empty policy;
+the factory's concrete `LowPoint` preset opts in. Specialized formats extend the
+abstract base, so inheriting point assignment does not also inherit ordinary
+ranking. `AbstractLowPointFirstToWinThreeRaces` similarly shares the historical
+callbacks and protected helpers; the historical, A8.2-only and Olympic concrete
+presets select their own policies and preparation hooks.
+
+Concrete presets (including `LowPointA82Only`) pass their policies to subclasses
+through ordinary inheritance. A subclass changing legacy callback semantics must
+extend an abstract base or override the policy/preparation method appropriately.
+There are no concrete-runtime-class gates. Review
+`specializedLowPointCallbacksDoNotImplicitlyOptIn` and
+`concretePresetSubclassInheritsPolicyUnlessItExplicitlyOptsOut` before moving on.
+
+The same principle applies to displayed totals: `AbstractSimpleLeaderboardImpl`
+offers a protected `prepareSimpleNetPoints` hook with an empty default; standard
+flexible and regatta leaderboards delegate to their scheme. A specialized
+leaderboard may override that hook to preserve its own virtual total callbacks.
+`PreparedNetPointsTest` checks that override as well as inherited preparation;
+`PreparedWinCountsTest` checks both concrete presets and runtime subclasses.
 
 Read `ScoringScheme`, `LeaderboardRankingPolicy`, `LeaderboardRankingPolicyContext`,
 `LeaderboardRankingRule`, `LeaderboardRankingRuleContext` and `LeaderboardRankComparison`:
@@ -342,6 +359,7 @@ is already applied. The accepted equal-score per-race ordering variation is not 
 [legacy]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/LegacyLeaderboardTotalRankCalculation.java
 [composed]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/ComposedLeaderboardTotalRankCalculation.java
 [lowpoint]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/LowPoint.java
+[abstract-lowpoint]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/AbstractLowPoint.java
 [a82]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/LowPointA82Only.java
 [rules]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/DefaultLeaderboardRankingRules.java
 [ties]: ../../java/com.sap.sailing.domain/src/com/sap/sailing/domain/leaderboard/impl/RaceScoreTieBreaking.java

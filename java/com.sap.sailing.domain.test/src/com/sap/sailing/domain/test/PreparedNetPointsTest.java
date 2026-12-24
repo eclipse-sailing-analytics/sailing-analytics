@@ -2,9 +2,8 @@ package com.sap.sailing.domain.test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.mockito.ArgumentMatchers.anyIterable;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
 
 import java.util.ArrayList;
@@ -12,6 +11,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Stream;
 
@@ -32,6 +32,8 @@ import com.sap.sailing.domain.common.CompetitorRegistrationType;
 import com.sap.sailing.domain.common.dto.LeaderboardDTO;
 import com.sap.sailing.domain.common.dto.LeaderboardRowDTO;
 import com.sap.sailing.domain.leaderboard.ScoringScheme;
+import com.sap.sailing.domain.leaderboard.impl.AbstractLowPoint;
+import com.sap.sailing.domain.leaderboard.impl.AbstractLowPointFirstToWinThreeRaces;
 import com.sap.sailing.domain.leaderboard.impl.AbstractSimpleLeaderboardImpl;
 import com.sap.sailing.domain.leaderboard.impl.FlexibleLeaderboardImpl;
 import com.sap.sailing.domain.leaderboard.impl.LowPoint2026OlympicKiteAndIQFoil;
@@ -52,10 +54,38 @@ import com.sap.sse.common.impl.MillisecondsTimePoint;
 class PreparedNetPointsTest {
     private static final TimePoint TIME = new MillisecondsTimePoint(/* millis */ 2000);
 
+    /** A leaderboard with independent display totals explicitly retains both virtual total callbacks. */
+    private static class CallbackTotalsLeaderboard extends FlexibleLeaderboardImpl {
+        private static final long serialVersionUID = 2217372351158436112L;
+
+        CallbackTotalsLeaderboard() {
+            super("Overridden display", new ThresholdBasedResultDiscardingRuleImpl(new int[0]),
+                    new LowPointFirstToWinThreeRaces(), /* courseArea */ null);
+        }
+
+        @Override
+        protected Optional<Function<Competitor, Double>> prepareSimpleNetPoints(final Iterable<RaceColumn> columns,
+                final TimePoint timePoint) {
+            return Optional.empty();
+        }
+
+        @Override
+        public Double getNetPoints(final Competitor competitor, final TimePoint timePoint) {
+            return 123.5;
+        }
+
+        @Override
+        public Double getNetPoints(final Competitor competitor, final Iterable<RaceColumn> columns, final TimePoint timePoint) {
+            return 456.5;
+        }
+    }
+
     @TestFactory
     Stream<DynamicTest> regattaDisplayAndPrefixesRetainCarriesAndRefreshAfterCorrections() {
         return Stream.of(new LowPointFirstToWinThreeRaces(), new LowPointFirstToWinThreeRacesA82Only(),
-                new LowPoint2026OlympicKiteAndIQFoil()).map(scheme -> DynamicTest.dynamicTest(scheme.getType().name(), () -> {
+                new LowPoint2026OlympicKiteAndIQFoil()).flatMap((final ScoringScheme preset) -> Stream.of(preset, spy(preset))
+                        .map((final ScoringScheme scheme) -> DynamicTest.dynamicTest(scheme.getType().name()
+                                + (scheme == preset ? " preset" : " subclass"), () -> {
                     final Series qualification = series("Qualification", /* medal */ false, "Q1", "Q2");
                     qualification.setResultDiscardingRule(new ThresholdBasedResultDiscardingRuleImpl(new int[] { 2 }));
                     final Series finals = series("Final", /* medal */ true, "Carry", "F1", "F2");
@@ -71,7 +101,7 @@ class PreparedNetPointsTest {
                             OneDesignRankingMetric::new, /* registrationLinkSecret */ null);
                     verifyDisplay(new RegattaLeaderboardImpl(regatta,
                             new ThresholdBasedResultDiscardingRuleImpl(new int[0])), /* carryValue */ 0.5);
-                }));
+                })));
     }
 
     @Test
@@ -139,9 +169,10 @@ class PreparedNetPointsTest {
     }
 
     @Test
-    void unreviewedSchemeSubclassesKeepTheirVirtualCallbacks() {
-        for (final ScoringScheme scheme : Arrays.asList(spy(new LowPointFirstToWinThreeRaces()),
-                spy(new LowPointFirstToWinThreeRacesA82Only()), spy(new LowPoint2026OlympicKiteAndIQFoil()))) {
+    void abstractScoringBasesRetainPolicyAndPreparationDefaults() {
+        for (final ScoringScheme scheme : Arrays.asList(mock(AbstractLowPoint.class, CALLS_REAL_METHODS),
+                mock(AbstractLowPointFirstToWinThreeRaces.class, CALLS_REAL_METHODS))) {
+            assertFalse(scheme.getLeaderboardRankingPolicy(/* context */ null).isPresent());
             assertFalse(scheme.prepareWinCounts(/* leaderboard */ null, /* column */ null, TIME,
                     /* points */ null, /* cache */ null).isPresent());
             assertFalse(scheme.prepareNetPoints(/* leaderboard */ null, Collections.emptyList(), TIME).isPresent());
@@ -149,10 +180,8 @@ class PreparedNetPointsTest {
     }
 
     @Test
-    void unreviewedLeaderboardSubclassRetainsItsViewerAndPrefixTotalOverrides() throws Exception {
-        final FlexibleLeaderboardImpl leaderboard = spy(new FlexibleLeaderboardImpl("Overridden display",
-                new ThresholdBasedResultDiscardingRuleImpl(new int[0]), new LowPointFirstToWinThreeRaces(),
-                /* courseArea */ null));
+    void leaderboardSubclassExplicitlyRetainsItsViewerAndPrefixTotalOverrides() throws Exception {
+        final FlexibleLeaderboardImpl leaderboard = new CallbackTotalsLeaderboard();
         final RaceColumn column = leaderboard.addRaceColumn("Q1", /* medalRace */ false);
         final Competitor sailor = LeaderboardScoringAndRankingTestBase.createCompetitors(/* numberOfCompetitorsToCreate */ 1)
                 .get(/* index */ 0);
@@ -160,8 +189,6 @@ class PreparedNetPointsTest {
         column.enableCompetitorRegistrationOnRaceLog(fleet);
         column.registerCompetitor((CompetitorWithBoat) sailor, fleet);
         leaderboard.getScoreCorrection().correctScore(sailor, column, /* correctedScore */ 1.0);
-        doReturn(/* toBeReturned */ 123.5).when(leaderboard).getNetPoints(sailor, TIME);
-        doReturn(/* toBeReturned */ 456.5).when(leaderboard).getNetPoints(eq(sailor), anyIterable(), eq(TIME));
         final LeaderboardDTO dto = leaderboard.getLeaderboardDTO(TIME, Collections.emptySet(),
                 /* addOverallDetails */ false, /* trackedRegattaRegistry */ null, DomainFactory.INSTANCE,
                 /* fillTotalPointsUncorrected */ false);

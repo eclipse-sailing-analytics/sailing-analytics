@@ -27,7 +27,7 @@ import com.sap.sse.common.Util.Pair;
  * @author Axel Uhl (D043530)
  * 
  */
-public class LowPointForLeagueOverallLeaderboard extends LowPoint {
+public class LowPointForLeagueOverallLeaderboard extends AbstractLowPoint {
     private static final long serialVersionUID = -2767385186133743330L;
 
     public LowPointForLeagueOverallLeaderboard() {

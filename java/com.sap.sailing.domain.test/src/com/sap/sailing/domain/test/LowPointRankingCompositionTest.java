@@ -34,6 +34,7 @@ import com.sap.sailing.domain.leaderboard.ScoringScheme;
 import com.sap.sailing.domain.leaderboard.impl.FlexibleLeaderboardImpl;
 import com.sap.sailing.domain.leaderboard.impl.LeaderboardTotalRankComparator;
 import com.sap.sailing.domain.leaderboard.impl.LowPoint;
+import com.sap.sailing.domain.leaderboard.impl.AbstractLowPoint;
 import com.sap.sailing.domain.leaderboard.impl.LowPointA82Only;
 import com.sap.sailing.domain.leaderboard.impl.ThresholdBasedResultDiscardingRuleImpl;
 import com.sap.sailing.domain.test.mock.MockedTrackedRaceWithStartTimeAndRanks;
@@ -86,15 +87,15 @@ class LowPointRankingCompositionTest extends LeaderboardScoringAndRankingTestBas
         }));
     }
 
-    /** Subclasses must retain their callbacks even when they inherit one of the two ordinary preset names. */
+    /** The reusable base retains callbacks even when a subclass inherits the ordinary preset identity. */
     @Test
     void specializedLowPointCallbacksDoNotImplicitlyOptIn() throws Exception {
         final AtomicInteger calls = new AtomicInteger();
         final List<Competitor> competitors = createCompetitors(/* numberOfCompetitors */ 2);
         final FlexibleLeaderboard leaderboard = flexible(new LowPoint(), new int[0]);
         leaderboard.addRace(new MockedTrackedRaceWithStartTimeAndRanks(START, competitors), "R1", /* medalRace */ false);
-        // A real subclass, with a deliberately reversed participation decision, must stay on the callback path.
-        final LowPoint specialized = mock(LowPoint.class, (final InvocationOnMock invocation) -> {
+        // A base subclass, with a deliberately reversed participation decision, stays on the callback path.
+        final AbstractLowPoint specialized = mock(AbstractLowPoint.class, (final InvocationOnMock invocation) -> {
             final Object result;
             if (invocation.getMethod().getName().equals("compareByNumberOfRacesScored")) {
                 calls.incrementAndGet();

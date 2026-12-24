@@ -34,6 +34,8 @@ import com.sap.sailing.domain.leaderboard.LeaderboardRankingRule;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicy;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingPolicyContext;
 import com.sap.sailing.domain.leaderboard.LeaderboardRankingRuleContext;
+import com.sap.sailing.domain.leaderboard.ScoringScheme;
+import com.sap.sailing.domain.leaderboard.impl.AbstractLowPoint;
 import com.sap.sailing.domain.leaderboard.impl.FlexibleLeaderboardImpl;
 import com.sap.sailing.domain.leaderboard.impl.LeaderboardTotalRankComparator;
 import com.sap.sailing.domain.leaderboard.impl.LowPoint;
@@ -71,7 +73,7 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
     }
 
     /** Explicitly supplies a policy; inherited preset identity alone does not determine execution. */
-    private static class ExternalScheme extends LowPoint {
+    private static class ExternalScheme extends AbstractLowPoint {
         private static final long serialVersionUID = 2709501846552847818L;
         private final Function<LeaderboardRankingPolicyContext, LeaderboardRankingPolicy> factory;
         private final AtomicInteger resolutions = new AtomicInteger();
@@ -212,9 +214,9 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
     }
 
     @Test
-    void unreviewedA82SubclassRetainsItsLegacyCallback() throws Exception {
+    void abstractBaseSubclassRetainsItsLegacyCallback() throws Exception {
         final AtomicInteger calls = new AtomicInteger();
-        final LowPointA82Only specialized = mock(LowPointA82Only.class, (final InvocationOnMock invocation) -> {
+        final AbstractLowPoint specialized = mock(AbstractLowPoint.class, (final InvocationOnMock invocation) -> {
             final Object result;
             if (invocation.getMethod().getName().equals("compareByNumberOfRacesScored")) {
                 calls.incrementAndGet();
@@ -229,6 +231,32 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
         assertTrue(comparator(leaderboard, leaderboard.getRaceColumns())
                 .compare(competitors.get(/* index */ 0), competitors.get(/* index */ 1)) > 0);
         assertEquals(/* expected */ 1, calls.get());
+    }
+
+    /** Inheritance preserves a concrete preset's policy; an override can deliberately select legacy callbacks. */
+    @Test
+    void concretePresetSubclassInheritsPolicyUnlessItExplicitlyOptsOut() throws Exception {
+        for (final boolean optOut : new boolean[] { false, true }) {
+            final AtomicInteger calls = new AtomicInteger();
+            final LowPointA82Only specialized = mock(LowPointA82Only.class, (final InvocationOnMock invocation) -> {
+                final Object result;
+                if (optOut && invocation.getMethod().getName().equals("getLeaderboardRankingPolicy")) {
+                    result = Optional.empty();
+                } else if (invocation.getMethod().getName().equals("compareByNumberOfRacesScored")) {
+                    calls.incrementAndGet();
+                    result = 1;
+                } else {
+                    result = invocation.callRealMethod();
+                }
+                return result;
+            });
+            final List<Competitor> competitors = createCompetitors(/* numberOfCompetitors */ 2);
+            final FlexibleLeaderboard leaderboard = flexible(specialized, competitors, new double[][] { { 1 }, { 2 } });
+            final int comparison = comparator(leaderboard, leaderboard.getRaceColumns())
+                    .compare(competitors.get(/* index */ 0), competitors.get(/* index */ 1));
+            assertEquals(optOut ? 1 : -1, Integer.signum(comparison));
+            assertEquals(optOut ? 1 : 0, calls.get());
+        }
     }
 
     @Test
@@ -258,7 +286,7 @@ class ExtensibleRankingPolicyTest extends LeaderboardScoringAndRankingTestBase {
         assertEquals(/* expected */ 1, comparator.compare(competitors.get(/* index */ 1), competitors.get(/* index */ 0)));
     }
 
-    private FlexibleLeaderboard flexible(final LowPoint scheme, final List<Competitor> competitors,
+    private FlexibleLeaderboard flexible(final ScoringScheme scheme, final List<Competitor> competitors,
             final double[][] scores) throws Exception {
         final FlexibleLeaderboard leaderboard = new FlexibleLeaderboardImpl("Extensible ranking",
                 new ThresholdBasedResultDiscardingRuleImpl(new int[0]), scheme, /* courseArea */ null);

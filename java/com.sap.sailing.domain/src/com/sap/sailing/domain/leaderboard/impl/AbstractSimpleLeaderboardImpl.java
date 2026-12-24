@@ -528,11 +528,16 @@ public abstract class AbstractSimpleLeaderboardImpl extends AbstractLeaderboardW
                 .orElseGet(() -> super.prepareNetPoints(timePoint));
     }
 
-    /** Preserve virtual total callbacks in unreviewed leaderboard subclasses as well as scheme subclasses. */
-    private Optional<Function<Competitor, Double>> prepareSimpleNetPoints(final Iterable<RaceColumn> columns,
+    /**
+     * Allows a leaderboard implementation to select its scheme's bulk display calculation for a complete
+     * total or race-column prefix. The base keeps virtual {@link #getNetPoints(Competitor, TimePoint)} and
+     * {@link #getNetPoints(Competitor, Iterable, TimePoint)} calls. Standard concrete leaderboards delegate
+     * to {@link ScoringScheme#prepareNetPoints}; subclasses inherit that choice and must override this hook
+     * as well when changing total semantics. Returning an empty result restores both virtual total paths.
+     */
+    protected Optional<Function<Competitor, Double>> prepareSimpleNetPoints(final Iterable<RaceColumn> columns,
             final TimePoint timePoint) {
-        return getClass() == FlexibleLeaderboardImpl.class || getClass() == RegattaLeaderboardImpl.class
-                ? getScoringScheme().prepareNetPoints(this, columns, timePoint) : Optional.empty();
+        return Optional.empty();
     }
 
     /**
