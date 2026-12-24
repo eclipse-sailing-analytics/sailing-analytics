@@ -23,3 +23,12 @@ The syntax of the markup is relatively easy and is documented here http://daring
 * Password can be found in the encrypted page [[Passwords|wiki/passwords]]. You can decrypt it by using `gpg -d < passwords.md` after having entered the password. If you want to edit, first decrypt and then encrypt again using `gpg -a --symmetric passwords.md`. Make sure to never save the unencrypted version! The encryption is a symmetric one (not key based) based on a password that is known to the admins.
 
 If you have any questions then either contact Axel Uhl, Jens Rommel, Frank Mittag or Simon Pamiés.
+
+## Legacy Git Server Access
+
+The legacy git server is at `ssh://trac@sapsailing.com/home/trac/git`. As an alternative to editing wiki pages through the browser mentioned above, you can push wiki changes directly via git using SSH. To request access, send your SSH public key to one of the project maintainers.
+
+- Use `ssh-keygen` to generate your key — do **not** use PuTTY (PuTTY keys don't work reliably on Linux and in Windows/Cygwin environments)
+- RSA or ED25519 format both work. Example: `ssh-keygen -t ed25519 -b 512 -C "your@email.com"`
+- Use a non-empty passphrase
+- To avoid re-entering the passphrase every time, set up an SSH agent — see the [GitHub guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent)

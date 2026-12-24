@@ -1,6 +1,6 @@
 # Mobile Development
 
-See [Onboarding](/wiki/howto/onboarding#Additional-steps-required-for-Android-projects) how to set up your build environment for mobile development.
+See [Onboarding](/wiki/howto/onboarding#android-app-development) how to set up your build environment for mobile development.
 
 ## Emulation
 
