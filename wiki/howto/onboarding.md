@@ -8,33 +8,50 @@ This document describes the development setup for a new team member.
 
 ---
 
-## Accounts
+## Cloning the Repository
 
-*Get access to the repositories and issue tracker — required for all.*
-
-### Git / GitHub
+> **Git prerequisite:** If you don't have Git installed yet, see [Git](#4-git) under Installations.
 
 The primary (upstream) repository is at [eclipse-sailing-analytics/sailing-analytics](https://github.com/eclipse-sailing-analytics/sailing-analytics). This is where day-to-day development happens — clone from here and work here by default.
 
-- Clone using: `git@github.com:eclipse-sailing-analytics/sailing-analytics.git`
-- To gain write access, become a committer on the [Eclipse Azimuth Sailing Analytics project](https://projects.eclipse.org/projects/technology.sailing-analytics)
+> **SSH key setup:** cloning uses SSH. If you haven't set one up yet, use `ssh-keygen -t ed25519` — do **not** use PuTTY (PuTTY keys don't work reliably on Linux and Windows/Cygwin). Set a non-empty passphrase, add the public key to your GitHub account, and set up an SSH agent to avoid re-entering the passphrase every time. See [GitHub's guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent).
+
+> **Windows — path length:** the filesystem enforces a 260-character limit on paths by default. The longest path in this project is 263 characters. To avoid problems:
+> - Run `git config --system core.longpaths true` — helps Git handle long paths but does not fix Eclipse or Java.
+> - For a full fix: enable long paths system-wide: **Settings ⇒ System ⇒ For developers ⇒ Enable Win32 long paths** (Windows 10/11) — fixes Git, Eclipse, and Java.
+> - Or clone into a short folder at the drive root (e.g. `C:\sa`).
+
+Clone using:
+
+```bash
+git clone git@github.com:eclipse-sailing-analytics/sailing-analytics.git
+cd sailing-analytics
+```
+
+Then configure Git inside the cloned folder. The project uses `.gitattributes` to manage line endings — these settings are required:
+
+```bash
+git config core.autocrlf false        # required — prevents line ending conflicts
+git config user.name "Your Name"
+git config user.email your@email.com
+```
+
 - There is also a **downstream** repository at [SAP/sailing-analytics](https://github.com/SAP/sailing-analytics). It is not a GitHub fork in the technical sense, but it contains SAP-specific differences from upstream — mostly branding and naming. Use the downstream repo only when working on those SAP-specific changes; for everything else, use upstream.
 
-  > **Note:** If you work with both, add the remotes with clear names (e.g. `eclipse` for upstream, `sap` for downstream) and use matching local branch names (e.g. `eclipse-main`, `sap-main`) so you never accidentally merge downstream changes into upstream.
+- To gain write access, become a committer on the [Eclipse Azimuth Sailing Analytics project](https://projects.eclipse.org/projects/technology.sailing-analytics).
+
 - To receive developer announcements on the [Discussions](https://github.com/eclipse-sailing-analytics/sailing-analytics/discussions) page: click **Watch ⇒ Custom ⇒ Discussions ⇒ Apply** on the repository page.
 
   <img src="/wiki/images/github/GitHubWatch.jpg" style="width: 50%"/>
   <img src="/wiki/images/github/GitHubSubscribe.jpg" style="width: 45%"/>
 
-### Issues
-
-- Use the upstream issue tracker at [eclipse-sailing-analytics/sailing-analytics/issues](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues) for all issues by default
+- For all issues, use the upstream issue tracker at [eclipse-sailing-analytics/sailing-analytics/issues](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues).
 
 ---
 
 ## Installations
 
-*Install the required tools before cloning the repository — required for all.*
+*Install the required tools below for the project.*
 
 ### 1. Eclipse IDE
 
@@ -94,7 +111,7 @@ We use a **custom fork of GWT 2.12.4** — do not use the official GWT releases.
 - Extract to a location of your choice:
   - Mac/Linux: e.g. `/opt/gwt-2.12.4`
   - Windows: e.g. `C:\Program Files\gwt-2.12.4`
-- You will register this with Eclipse in the [Tuning the Eclipse Installation](#tuning-the-eclipse-installation) step
+- You will register this with Eclipse in the [Completing the Eclipse Installation](#completing-the-eclipse-installation) step
 
 > The official GWT releases at [gwtproject.org](http://www.gwtproject.org/download.html) must not be used — they are missing changes from branch `bug5077` and [GWT pull request 9779](https://github.com/gwtproject/gwt/pull/9779).
 
@@ -103,41 +120,11 @@ We use a **custom fork of GWT 2.12.4** — do not use the official GWT releases.
 - **Mac:** Git is usually pre-installed. If not: `brew install git` or download from [git-scm.com](https://git-scm.com)
 - **Windows:** download [Git for Windows](https://git-for-windows.github.io)
 
-Once installed, proceed to [Git Repository Setup](#git-repository-setup) to clone the repository and configure Git.
-
 ---
 
-## Git Repository Setup
+## Completing the Eclipse Installation
 
-*Clone the repository and configure Git — required for all. The repository files are needed for the [Eclipse setup](#tuning-the-eclipse-installation) steps that follow.*
-
-> **SSH key setup:** cloning uses SSH. If you haven't set one up yet, use `ssh-keygen -t ed25519` — do **not** use PuTTY (PuTTY keys don't work reliably on Linux and Windows/Cygwin). Set a non-empty passphrase, add the public key to your GitHub account, and set up an SSH agent to avoid re-entering the passphrase every time. See [GitHub's guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent).
-
-> **Windows — path length:** the filesystem enforces a 260-character limit on paths by default. The longest path in this project is 263 characters. To avoid problems:
-> - Run `git config --system core.longpaths true` — helps Git handle long paths but does not fix Eclipse or Java.
-> - For a full fix: enable long paths system-wide: **Settings ⇒ System ⇒ For developers ⇒ Enable Win32 long paths** (Windows 10/11) — fixes Git, Eclipse, and Java.
-> - Or clone into a short folder at the drive root (e.g. `C:\sa`).
-
-First, clone the repository:
-
-```bash
-git clone git@github.com:eclipse-sailing-analytics/sailing-analytics.git
-cd sailing-analytics
-```
-
-Then configure Git inside the cloned folder. The project uses `.gitattributes` to manage line endings — these settings are required:
-
-```bash
-git config core.autocrlf false        # required — prevents line ending conflicts
-git config user.name "Your Name"
-git config user.email your@email.com
-```
-
----
-
-## Tuning the Eclipse Installation
-
-*Configure Eclipse to work with this project — required for all.* Start by installing the required plugins, then import the preferences file — this handles most of it automatically — then apply the remaining steps manually.
+*Finish the Eclipse installation for this project — required for all.* Start by installing the required plugins, then import the preferences file — this handles most of it automatically — then apply the remaining steps manually.
 
 ### Plugin Installation
 
@@ -207,9 +194,49 @@ Apply the following:
 
 ---
 
+## Eclipse Workspace Setup
+
+*After completing the Eclipse installation — import the projects and set up the workspace. Required for all.*
+
+### 1. Import Projects
+
+Make sure you are on the `main` branch — this is the main development branch and all work should start from here.
+
+1. **File ⇒ Import ⇒ General ⇒ Projects from Folder or Archive**
+2. Set the source to the `java/` subdirectory of the repository
+3. Enable **"Search for nested projects"**
+4. Make sure **"Smart Import"** is **not** selected
+5. Click **Finish**
+
+### 2. Set the Target Platform
+
+1. Open Preferences (**Mac:** **Eclipse ⇒ Settings** / **Windows:** **Window ⇒ Preferences**) ⇒ **Plug-in Development ⇒ Target Platform**
+2. Select **Race Analysis Target** — located at `com.sap.sailing.targetplatform/definitions/race-analysis-p2-remote.target`
+3. Wait until the target platform resolves completely
+
+If the target platform fails to resolve, see [Target Platform Reload Issues](#target-platform-reload-issues).
+
+### 3. Clean Build
+
+**Project ⇒ Clean... ⇒ Clean all projects ⇒ OK**
+
+### 4. One-Time SDM Warm-Up
+
+Before running the main app for the first time, three auxiliary GWT modules need to be warmed up once. Run each launch config, wait for a successful start, then stop it:
+
+1. Run **GWT Dashboards SDM** → wait for `Code server started` in the Console → stop it
+2. Run **GWT Security SDM** → wait for `Code server started` → stop it
+3. Run **GWT xdStorage Sample SDM** → wait for `Code server started` → stop it
+
+Find these in the **debug dropdown** (the arrow next to the bug icon 🐛 in the toolbar), or via **Run ⇒ Debug Configurations... ⇒ GWT Development Mode with SDM**.
+
+> You only need to do this once per fresh workspace. Without this step, the AdminConsole will show a blank white page when you first run the app.
+
+---
+
 ## Build and Run
 
-*Run the application locally — required if you want to develop and test changes.*
+*After the Eclipse workspace setup — run the application locally. Required if you want to develop and test changes.*
 
 ### Prerequisites
 
@@ -248,41 +275,7 @@ If MongoDB still does not start automatically, start it manually:
 
 **Chrome or Firefox** — Install **Chrome** or **Firefox** to run the application in the browser. **Safari does not work reliably with this project** — do not use it.
 
-### 1. Import Projects
-
-Make sure you are on the `main` branch — this is the main development branch and all work should start from here.
-
-1. **File ⇒ Import ⇒ General ⇒ Projects from Folder or Archive**
-2. Set the source to the `java/` subdirectory of the repository
-3. Enable **"Search for nested projects"**
-4. Make sure **"Smart Import"** is **not** selected
-5. Click **Finish**
-
-### 2. Set the Target Platform
-
-1. Open Preferences (**Mac:** **Eclipse ⇒ Settings** / **Windows:** **Window ⇒ Preferences**) ⇒ **Plug-in Development ⇒ Target Platform**
-2. Select **Race Analysis Target** — located at `com.sap.sailing.targetplatform/definitions/race-analysis-p2-remote.target`
-3. Wait until the target platform resolves completely
-
-If the target platform fails to resolve, see [Target Platform Reload Issues](#target-platform-reload-issues).
-
-### 3. Clean Build
-
-**Project ⇒ Clean... ⇒ Clean all projects ⇒ OK**
-
-### 4. One-Time SDM Warm-Up
-
-Before running the main app for the first time, three auxiliary GWT modules need to be warmed up once. Run each launch config, wait for a successful start, then stop it:
-
-1. Run **GWT Dashboards SDM** → wait for `Code server started` in the Console → stop it
-2. Run **GWT Security SDM** → wait for `Code server started` → stop it
-3. Run **GWT xdStorage Sample SDM** → wait for `Code server started` → stop it
-
-Find these in the **debug dropdown** (the arrow next to the bug icon 🐛 in the toolbar), or via **Run ⇒ Debug Configurations... ⇒ GWT Development Mode with SDM**.
-
-> You only need to do this once per fresh workspace. Skipping this step will cause a blank white page in the AdminConsole.
-
-### 5. Run the Application
+### 1. Run the Application
 
 Make sure MongoDB is running, then:
 
@@ -291,7 +284,7 @@ Make sure MongoDB is running, then:
 2. Run **Sailing Server (No Proxy)** from the debug dropdown — leave it running
    - Wait until the Console shows activity (e.g. tracking events, SecurityService started)
 
-### 6. Open the AdminConsole
+### 2. Open the AdminConsole
 
 1. Click the **Development Mode** tab at the bottom of Eclipse
 2. Double-click **`AdminConsole.html`** in the list to open it in your browser — this opens [http://127.0.0.1:8888/gwt/AdminConsole](http://127.0.0.1:8888/gwt/AdminConsole). It is normal for the first attempt to fail — reload the page after the first try.
@@ -299,7 +292,7 @@ Make sure MongoDB is running, then:
 4. After compilation the page may need one reload to render
 5. Log in with: **admin** / **admin**
 
-### 7. Load a Test Event
+### 3. Load a Test Event
 
 1. In the AdminConsole, click **Connectors** in the left panel
 2. Click **Add TracTrac Connection** and fill in:
@@ -309,7 +302,7 @@ Make sure MongoDB is running, then:
 
 For more test events see [bug#6170](https://github.com/eclipse-sailing-analytics/sailing-analytics/issues/6170).
 
-### 8. Debugging with Breakpoints
+### 4. Debugging with Breakpoints
 
 To use breakpoints, do **not** click the URLs in the Development Mode tab directly. Instead:
 - Open **Run ⇒ Debug Configurations...**
