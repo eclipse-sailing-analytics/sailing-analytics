@@ -10,21 +10,19 @@ This document describes the development setup for a new team member.
 
 ## Cloning the Repository
 
-> **Git prerequisite:** If you don't have Git installed yet, see [Git](#4-git) under Installations.
+**Git prerequisite:** If you don't have Git installed yet, see [Git](#4-git) under Installations.
 
 The primary (upstream) repository is at [eclipse-sailing-analytics/sailing-analytics](https://github.com/eclipse-sailing-analytics/sailing-analytics). This is where day-to-day development happens — clone from here and work here by default.
 
-> **SSH key setup:** cloning uses SSH. If you haven't set one up yet, use `ssh-keygen -t ed25519` — do **not** use PuTTY (PuTTY keys don't work reliably on Linux and Windows/Cygwin). Set a non-empty passphrase, add the public key to your GitHub account, and set up an SSH agent to avoid re-entering the passphrase every time. See [GitHub's guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent).
-
-> **Windows — path length:** the filesystem enforces a 260-character limit on paths by default. The longest path in this project is 263 characters. To avoid problems:
-> - Run `git config --system core.longpaths true` — helps Git handle long paths but does not fix Eclipse or Java.
-> - For a full fix: enable long paths system-wide: **Settings ⇒ System ⇒ For developers ⇒ Enable Win32 long paths** (Windows 10/11) — fixes Git, Eclipse, and Java.
-> - Or clone into a short folder at the drive root (e.g. `C:\sa`).
+**Windows — path length:** the filesystem enforces a 260-character limit on paths by default. The longest path in this project is 263 characters. To avoid problems:
+- Run `git config --system core.longpaths true` — helps Git handle long paths but does not fix Eclipse or Java.
+- For a full fix: enable long paths system-wide: **Settings ⇒ System ⇒ For developers ⇒ Enable Win32 long paths** (Windows 10/11) — fixes Git, Eclipse, and Java.
+- Or clone into a short folder at the drive root (e.g. `C:\sa`).
 
 Clone using:
 
 ```bash
-git clone git@github.com:eclipse-sailing-analytics/sailing-analytics.git
+git clone https://github.com/eclipse-sailing-analytics/sailing-analytics.git
 cd sailing-analytics
 ```
 
@@ -113,7 +111,7 @@ We use a **custom fork of GWT 2.12.4** — do not use the official GWT releases.
   - Windows: e.g. `C:\Program Files\gwt-2.12.4`
 - You will register this with Eclipse in the [Completing the Eclipse Installation](#completing-the-eclipse-installation) step
 
-> The official GWT releases at [gwtproject.org](http://www.gwtproject.org/download.html) must not be used — they are missing changes from branch `bug5077` and [GWT pull request 9779](https://github.com/gwtproject/gwt/pull/9779).
+The official GWT releases at [gwtproject.org](http://www.gwtproject.org/download.html) must not be used — they are missing changes from branch `bug5077` and [GWT pull request 9779](https://github.com/gwtproject/gwt/pull/9779).
 
 ### 4. Git
 
@@ -141,7 +139,7 @@ The required Eclipse plugins can be installed automatically using the `.p2f` fil
 9. Wait for the installation to finish (may take several minutes depending on your connection)
 10. Click **Restart Now** when prompted
 
-> Note: this p2f file cannot be used to update plugins to newer versions — only for fresh installations.
+Note: this p2f file cannot be used to update plugins to newer versions — only for fresh installations.
 
 > **Apple Silicon:** The SAP JVM Profiler plugin may block this installation. If it does, use the Eclipse x86_64 installer — see [Java on ARM based Mac troubleshooting](#java-on-arm-based-mac-troubleshooting).
 
@@ -190,7 +188,7 @@ Apply the following:
 
 - **Protocol Buffers editor** (optional) — if you work with `.proto` files, consider installing the [Protocol Buffers editor](https://marketplace.eclipse.org/content/protocol-buffer-editor) from the Eclipse Marketplace for syntax highlighting and validation.
 
-> **Note:** The preferences import also creates Eclipse launch configuration variables with empty values — refer to [Launch Configuration Variables](#launch-configuration-variables) in the Optional section when you need them.
+**Note:** The preferences import also creates Eclipse launch configuration variables with empty values — refer to [Launch Configuration Variables](#launch-configuration-variables) in the Optional section when you need them.
 
 ---
 
@@ -230,7 +228,7 @@ Before running the main app for the first time, three auxiliary GWT modules need
 
 Find these in the **debug dropdown** (the arrow next to the bug icon 🐛 in the toolbar), or via **Run ⇒ Debug Configurations... ⇒ GWT Development Mode with SDM**.
 
-> You only need to do this once per fresh workspace. Without this step, the AdminConsole will show a blank white page when you first run the app.
+You only need to do this once per fresh workspace. Without this step, the AdminConsole will show a blank white page when you first run the app.
 
 ---
 
@@ -264,7 +262,7 @@ mongod   # make sure MongoDB is in your PATH
 sudo systemctl start mongod
 ```
 
-> **Note:** `mongosh` is a client shell — it connects to the MongoDB server but does not start it. Make sure `mongod` is running before using it.
+**Note:** `mongosh` is a client shell — it connects to the MongoDB server but does not start it. Make sure `mongod` is running before using it.
 
 If MongoDB still does not start automatically, start it manually:
 1. Create a folder for MongoDB to store data. For existing folders, make sure they do not contain a `mongod.lock` file
