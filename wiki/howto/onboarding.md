@@ -15,7 +15,7 @@ This document describes the development setup for a new team member. DON'T PANIC
 The primary (upstream) repository is at [eclipse-sailing-analytics/sailing-analytics](https://github.com/eclipse-sailing-analytics/sailing-analytics). This is where day-to-day development happens — clone from here and work here by default.
 
 *If* you want to contribute at a later point in time, consider setting up an
-**SSH key:**. If you haven't set one up an SSH key yet, use `ssh-keygen -t ed25519` — do **not** use PuTTY (PuTTY keys don't work reliably on Linux and Windows/Cygwin). Set a non-empty passphrase, add the public key to your GitHub account, and set up an SSH agent to avoid re-entering the passphrase every time. See [GitHub's guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent).
+**SSH key**. If you haven't set one up an SSH key yet, use `ssh-keygen -t ed25519` — do **not** use PuTTY (PuTTY keys don't work reliably on Linux and Windows/Cygwin). Set a non-empty passphrase, add the public key to your GitHub account, and set up an SSH agent to avoid re-entering the passphrase every time. See [GitHub's guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent).
 
 **Windows — path length:** the filesystem enforces a 260-character limit on paths by default. The longest path in this project is 263 characters. To avoid problems:
 - Run `git config --system core.longpaths true` — helps Git handle long paths but does not fix Eclipse or Java.
@@ -235,7 +235,7 @@ Before running the main app for the first time, three auxiliary GWT modules need
 2. Run **GWT Security SDM** → wait for `Code server started` → stop it
 3. Run **GWT xdStorage Sample SDM** → wait for `Code server started` → stop it
 
-Find these in the **debug dropdown** (the arrow next to the bug icon 🐛 in the toolbar), or via **Run ⇒ Debug Configurations... ⇒ GWT Development Mode with SDM**.
+Find these in the **debug dropdown** (the arrow next to the bug icon 🪲 in the toolbar), or via **Run ⇒ Debug Configurations... ⇒ GWT Development Mode with SDM**.
 
 You only need to do this once per fresh workspace. Without this step, the AdminConsole will show a blank white page when you first run the app.
 
@@ -249,7 +249,9 @@ You only need to do this once per fresh workspace. Without this step, the AdminC
 
 Install the following before running the application locally.
 
-**MongoDB** — Install MongoDB Community Server 6.0 or higher together with `mongosh`.
+#### MongoDB
+
+Install MongoDB Community Server 6.0 or higher together with `mongosh`.
 
 **Mac:**
 ```bash
@@ -267,18 +269,21 @@ mongod   # make sure MongoDB is in your PATH
 ```
 
 **Linux:**
+- Install MongoDB using your favorite package manager, then make sure it's running, e.g., using
 ```bash
 sudo systemctl start mongod
 ```
 
 **Note:** `mongosh` is a client shell — it connects to the MongoDB server but does not start it. Make sure `mongod` is running before using it.
 
-If MongoDB still does not start automatically, start it manually:
+If MongoDB does not start automatically, start it manually:
 1. Create a folder for MongoDB to store data. For existing folders, make sure they do not contain a `mongod.lock` file
 2. Navigate to your MongoDB installation: `cd /path/to/mongodb/bin`
 3. Start with the data folder: `./mongod --dbpath /path/to/data` (Windows: `mongod --dbpath C:\path\to\data`)
 
-**RabbitMQ** — only needed for replication features. See [Replication Setup](#replication-setup).
+#### RabbitMQ
+
+This is only needed for replication features. See [Replication Setup](#replication-setup).
 
 **Chrome or Firefox** — Install **Chrome** or **Firefox** to run the application in the browser. **Safari does not work reliably with this project** — do not use it.
 
@@ -303,7 +308,7 @@ Make sure MongoDB is running, then:
 
 1. In the AdminConsole, click **Connectors** in the left panel
 2. Click **Add TracTrac Connection** and fill in:
-   - **JSON URL:** `http://event.tractrac.com/events/event_20170922_DeutscheJu/jsonservice.php`
+   - **JSON URL:** `https://event.tractrac.com/events/event_20170922_DeutscheJu/jsonservice.php`
    - **TracTrac API token:** `e1c8618d5da19eb97a08aafe93ccf11374d83c92`
 3. Click **List Races**
 
