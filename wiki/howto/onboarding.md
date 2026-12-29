@@ -4,7 +4,7 @@
 
 ---
 
-This document describes the development setup for a new team member.
+This document describes the development setup for a new team member. DON'T PANIC ;-) We guide you from simple to more complex scenarios. Bear with us...
 
 ---
 
@@ -14,6 +14,9 @@ This document describes the development setup for a new team member.
 
 The primary (upstream) repository is at [eclipse-sailing-analytics/sailing-analytics](https://github.com/eclipse-sailing-analytics/sailing-analytics). This is where day-to-day development happens — clone from here and work here by default.
 
+*If* you want to contribute at a later point in time, consider setting up an
+**SSH key:**. If you haven't set one up an SSH key yet, use `ssh-keygen -t ed25519` — do **not** use PuTTY (PuTTY keys don't work reliably on Linux and Windows/Cygwin). Set a non-empty passphrase, add the public key to your GitHub account, and set up an SSH agent to avoid re-entering the passphrase every time. See [GitHub's guide](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/generating-a-new-ssh-key-and-adding-it-to-the-ssh-agent).
+
 **Windows — path length:** the filesystem enforces a 260-character limit on paths by default. The longest path in this project is 263 characters. To avoid problems:
 - Run `git config --system core.longpaths true` — helps Git handle long paths but does not fix Eclipse or Java.
 - For a full fix: enable long paths system-wide: **Settings ⇒ System ⇒ For developers ⇒ Enable Win32 long paths** (Windows 10/11) — fixes Git, Eclipse, and Java.
@@ -22,9 +25,15 @@ The primary (upstream) repository is at [eclipse-sailing-analytics/sailing-analy
 Clone using:
 
 ```bash
-git clone https://github.com/eclipse-sailing-analytics/sailing-analytics.git
+git clone https://github.com/eclipse-sailing-analytics/sailing-analytics
 cd sailing-analytics
 ```
+for HTTPS, or
+```bash
+git clone git@github.com:eclipse-sailing-analytics/sailing-analytics.git
+cd sailing-analytics
+```
+for SSH connectivity to GitHub.
 
 Then configure Git inside the cloned folder. The project uses `.gitattributes` to manage line endings — these settings are required:
 
@@ -69,12 +78,12 @@ SAPJVM 8 is not available for Apple Silicon. Use Amazon Corretto 8 via [SDKMAN!]
 
 - Install SDKMAN and both Java versions:
 
-  > **Apple Silicon prerequisite:** macOS ships with Bash 3.2 which causes the SDKMAN installer to fail immediately. Before running the installer, make sure Homebrew's Bash is on your PATH:
-  > ```bash
-  > brew install bash
-  > echo 'export PATH="/opt/homebrew/bin:$PATH"' >> ~/.zprofile
-  > source ~/.zprofile
-  > ```
+  **Apple Silicon prerequisite:** macOS ships with Bash 3.2 which causes the SDKMAN installer to fail immediately. Before running the installer, make sure Homebrew's Bash is on your PATH:
+  ```bash
+  brew install bash
+  echo 'export PATH="/opt/homebrew/bin:$PATH"' >> ~/.zprofile
+  source ~/.zprofile
+  ```
 
   ```bash
   curl -s "https://get.sdkman.io" | bash   # then restart your shell
@@ -141,7 +150,7 @@ The required Eclipse plugins can be installed automatically using the `.p2f` fil
 
 Note: this p2f file cannot be used to update plugins to newer versions — only for fresh installations.
 
-> **Apple Silicon:** The SAP JVM Profiler plugin may block this installation. If it does, use the Eclipse x86_64 installer — see [Java on ARM based Mac troubleshooting](#java-on-arm-based-mac-troubleshooting).
+**Apple Silicon:** The SAP JVM Profiler plugin may block this installation. If it does, use the Eclipse x86_64 installer — see [Java on ARM based Mac troubleshooting](#java-on-arm-based-mac-troubleshooting).
 
 The p2f file installs:
 - GWT Plugin ([github.com/gwt-plugins/gwt-eclipse-plugin](https://github.com/gwt-plugins/gwt-eclipse-plugin))
@@ -178,13 +187,13 @@ Apply the following:
 - **Java ⇒ Code Style ⇒ Formatter ⇒ Import...** — select `java/CodeFormatter.xml` from the repository
 - **Web ⇒ Client-side JavaScript ⇒ Code Style ⇒ Formatter ⇒ Import...** — select `java/CodeFormatter_JavaScript.xml` from the repository (ensures correct formatting of JSNI (JavaScript Native Interface) code — JavaScript blocks embedded directly inside Java files by GWT)
 
-  > **Note:** If the **Web** menu is not visible in Preferences, you need to install Web Tools Platform (WTP) first: **Help ⇒ Install New Software**, type `web`, select **Web Tools Platform**, install and restart Eclipse.
+  **Note:** If the **Web** menu is not visible in Preferences, you need to install Web Tools Platform (WTP) first: **Help ⇒ Install New Software**, type `web`, select **Web Tools Platform**, install and restart Eclipse.
 
 - **Web ⇒ HTML Files ⇒ Editor** — activate **Indent using Spaces**
 - **Java ⇒ Compiler** — set Compiler compliance level to **1.8**
 - **General ⇒ Web Browser** — add Chrome: click **New...**, browse to your Chrome installation, set `%URL%` as the parameter, select it as the current browser
 
-  > **Note:** The preferences import sets Safari as the default browser — this step is needed to override it with Chrome, which is required for GWT debugging with SDBG.
+  **Note:** The preferences import sets Safari as the default browser — this step is needed to override it with Chrome, which is required for GWT debugging with SDBG.
 
 - **Protocol Buffers editor** (optional) — if you work with `.proto` files, consider installing the [Protocol Buffers editor](https://marketplace.eclipse.org/content/protocol-buffer-editor) from the Eclipse Marketplace for syntax highlighting and validation.
 
@@ -404,7 +413,7 @@ Read the [development environment](https://wiki.sapsailing.com/wiki/info/landsca
    git remote add sap git@github.com:SAP/sailing-analytics.git
    ```
 
-   > **Important:** Never merge or push downstream `main` into upstream `main`. The downstream contains SAP-specific content (branding, internal configuration) that must not enter the upstream. Data flows one way only: upstream → downstream.
+   **Important:** Never merge or push downstream `main` into upstream `main`. The downstream contains SAP-specific content (branding, internal configuration) that must not enter the upstream. Data flows one way only: upstream → downstream.
 
    The fork remote must contain the bot PAT in the form `https://<PAT>@github.com/owner/repository`. The merge script extracts the PAT from this URL at runtime and passes it to `gh` through `GH_TOKEN` for its pull-request operations. Both the script and the credential helper below use this URL as their single source of credentials. To add or update it:
    ```bash
@@ -548,7 +557,7 @@ The [Import Preferences](#import-preferences) step already creates all the varia
 
 Only needed if you are working on the mobile companion apps in `mobile/`.
 
-> Make sure `JAVA17_HOME` is set to your Java 17 folder — Gradle uses it to find the correct JDK.
+Make sure `JAVA17_HOME` is set to your Java 17 folder — Gradle uses it to find the correct JDK.
 
 The Android apps can be built with [Android Studio](https://developer.android.com/tools/studio/index.html), [IntelliJ IDEA](https://www.jetbrains.com/idea/download/), or the Gradle command line. Android Studio is built on top of IntelliJ IDEA so either works.
 
@@ -577,7 +586,7 @@ You also need the **standalone Android SDK**. Install it via Android Studio's SD
    - **Debug** — starts the app with an attached debugger
    - **Attach Debugger** — useful if the app is already running and you want to start debugging against the sources
 
-> Make sure `git` is in your system PATH — otherwise the Gradle build will fail.
+Make sure `git` is in your system PATH — otherwise the Gradle build will fail.
 
 ### Full Maven Build
 
@@ -734,7 +743,7 @@ Fix: add `-Djava.awt.headless=true` to the JVM arguments of the affected launch 
 For issues installing the SAP JVM Profiler plugin on Apple Silicon:
 - Use the Eclipse **x86_64** installer instead of aarch64 — it runs under Rosetta 2 and allows the profiler to install, though it takes longer due to the translation layer
 
-  > **Note:** Apple is phasing out Rosetta 2. It remains available through macOS 27, but from **macOS 28** onward it is reduced to a limited subset. From macOS 28 onward the SAPJVM + x86_64 path may therefore no longer work. If you are on macOS 28 or later, use the native path instead: **SDKMAN + Amazon Corretto 8** with the native (aarch64) Eclipse build.
+  **Note:** Apple is phasing out Rosetta 2. It remains available through macOS 27, but from **macOS 28** onward it is reduced to a limited subset. From macOS 28 onward the SAPJVM + x86_64 path may therefore no longer work. If you are on macOS 28 or later, use the native path instead: **SDKMAN + Amazon Corretto 8** with the native (aarch64) Eclipse build.
 
 ### Git Line Ending Issues
 
