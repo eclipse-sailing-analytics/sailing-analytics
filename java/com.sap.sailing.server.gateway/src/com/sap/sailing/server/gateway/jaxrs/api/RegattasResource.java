@@ -1995,7 +1995,7 @@ public class RegattasResource extends AbstractSailingServerResource {
         result.put("racecolumn", raceColumn.getName());
         result.put("fleet", fleet.getName());
         result.put("trueLowerboundWindInKnots", windSummary == null ? null : windSummary.getTrueLowerboundWind().getKnots());
-        result.put("trueUppwerboundWindInKnots", windSummary == null ? null : windSummary.getTrueUpperboundWind().getKnots());
+        result.put("trueUpperboundWindInKnots", windSummary == null ? null : windSummary.getTrueUpperboundWind().getKnots());
         result.put("trueWindDirectionInDegrees", windSummary == null ? null : windSummary.getTrueWindDirection().getDegrees());
         return result;
     }
@@ -2524,9 +2524,10 @@ public class RegattasResource extends AbstractSailingServerResource {
                                 SecuredSecurityTypes.PublicReadableActions.READ_AND_READ_PUBLIC_ACTIONS)) {
                             final JSONObject jsonCompetitorInLeg = new JSONObject();
                             final TrackedLegOfCompetitor trackedLegOfCompetitor = leg.getTrackedLeg(competitor);
+                            // Suppressed competitors remain in the tracked race but have no leaderboard row.
                             final LeaderboardRowDTO row = leaderboardDTO.rows.get(competitorDTOsByIdAsString.get(competitor.getId().toString()));
-                            final LeaderboardEntryDTO entry = row.fieldsByRaceColumnName.get(raceColumnName);
-                            final LegEntryDTO legDetail = entry.legDetails.get(zeroBasedLegIndex);
+                            final LeaderboardEntryDTO entry = row == null ? null : row.fieldsByRaceColumnName.get(raceColumnName);
+                            final LegEntryDTO legDetail = entry == null ? null : entry.legDetails.get(zeroBasedLegIndex);
                             if (trackedLegOfCompetitor != null) {
                                 jsonCompetitorInLeg.put("id",
                                         competitor.getId() != null ? competitor.getId().toString() : null);
