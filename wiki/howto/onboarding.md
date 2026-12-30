@@ -354,13 +354,9 @@ brew services start rabbitmq
 
 ## Committer Workflows
 
-*For contributors with commit access to the upstream or downstream repository.*
+*For committers on the [Eclipse upstream repository](https://github.com/eclipse-sailing-analytics/sailing-analytics) — needed to push changes to `main` and run CI builds.*
 
-### Upstream Committers
-
-*For committers on the Eclipse upstream repository (`eclipse-sailing-analytics/sailing-analytics`) — needed to push changes to `main` and run CI builds.*
-
-#### Create a Jenkins Job
+### Create a Jenkins Job
 
 If you want Jenkins to run a build when you push your branch:
 
@@ -374,137 +370,9 @@ This creates a build job for a branch named `bug<issue-number>` and includes the
 - **Windows:** disable web shields in antivirus software to allow `curl` to work
 - **Mac:** if the script fails, install gnu-sed via Homebrew: `brew install gnu-sed`
 
-#### Development Environment
+### Development Environment
 
 Read the [development environment](https://wiki.sapsailing.com/wiki/info/landscape/development-environment) page and in particular the section on pushing to main.
-
-### Dual Committers
-
-*For committers on both the Eclipse upstream and the SAP downstream (`SAP/sailing-analytics`) — needed to run the upstream→downstream sync.*
-
-1. **Synchronizing Eclipse Upstream into SAP Downstream**
-
-   The upstream (Eclipse) and downstream (SAP) repositories need to be kept in sync. Whenever new changes land in the upstream, a committer needs to merge them into the downstream.
-
-   This is done using the script `configuration/merge-upstream-to-downstream.sh`. Instead of pushing directly, the script creates a **pull request** so the changes can be reviewed first. The PR is authored from a bot account (`eclipse-sailing-analytics-bot`), which leaves your own committer account free to review and approve it — the downstream branch-protection rules require this.
-
-   **What the script does:**
-   - Fetches the latest from upstream and downstream
-   - Aborts early if upstream has nothing new (so it never opens an empty PR)
-   - Merges downstream then upstream into the bot's fork branch
-   - Pushes and opens (or updates) the PR — with the incoming commit subjects listed in the PR body
-
-   **Before you can run it, you need:**
-   - A secondary GitHub account (the bot account) with a fork of the downstream repository, set up as a remote with its PAT embedded in the URL. This one-time browser setup is described in [Setting up a fork account for the merge script](https://wiki.sapsailing.com/wiki/howto/development/fork-account-setup).
-   - The [`gh` CLI](https://cli.github.com/) installed and on your `PATH`.
-
-2. **Set Up the Fork Remote and Its PAT**
-
-   A **PAT (Personal Access Token)** is a GitHub password substitute — instead of using your actual GitHub password, you generate a token with specific permissions (e.g. "can push to this repo"). It is more secure because you can revoke it at any time without changing your password. In this workflow the PAT is embedded directly in the remote URL (`https://<PAT>@github.com/...`) so the sync script can authenticate automatically without prompting for credentials.
-
-   Install the [GitHub CLI (`gh`)](https://cli.github.com/) and have a personal access token (PAT) for `eclipse-sailing-analytics-bot` available. The token must allow pushing to the bot's fork and opening pull requests against `SAP/sailing-analytics`. Run the following from the repository root in Bash (or Git Bash on Windows).
-
-   Remotes used:
-
-   | Role | Remote | Local branch |
-   |---|---|---|
-   | Eclipse upstream | `eclipse` | `eclipse-main` |
-   | SAP downstream | `sap` | `sap-main` |
-   | Bot fork | `eclipse-sailing-analytics-bot` | `eclipse-sailing-analytics-bot-sap-main` |
-
-   Add upstream and downstream remotes if not already configured:
-   ```bash
-   git remote add eclipse git@github.com:eclipse-sailing-analytics/sailing-analytics.git
-   git remote add sap git@github.com:SAP/sailing-analytics.git
-   ```
-
-   **Important:** Never merge or push downstream `main` into upstream `main`. The downstream contains SAP-specific content (branding, internal configuration) that must not enter the upstream. Data flows one way only: upstream → downstream.
-
-   The fork remote must contain the bot PAT in the form `https://<PAT>@github.com/owner/repository`. The merge script extracts the PAT from this URL at runtime and passes it to `gh` through `GH_TOKEN` for its pull-request operations. Both the script and the credential helper below use this URL as their single source of credentials. To add or update it:
-   ```bash
-   read -r -s -p 'PAT for eclipse-sailing-analytics-bot: ' fork_pat
-   printf '\n'
-   if git remote get-url eclipse-sailing-analytics-bot >/dev/null 2>&1; then
-     git remote set-url eclipse-sailing-analytics-bot \
-       "https://${fork_pat}@github.com/eclipse-sailing-analytics-bot/sailing-analytics"
-   else
-     git remote add eclipse-sailing-analytics-bot \
-       "https://${fork_pat}@github.com/eclipse-sailing-analytics-bot/sailing-analytics"
-   fi
-   unset fork_pat
-   ```
-
-   If the remote already contains a working PAT, continue with the helper setup below. When rotating the PAT, update the remote URL using the same procedure above.
-
-3. **Register a Credential Helper for the Fork**
-
-   A Git credential helper is a program Git asks for a username and password/token when authenticating. Some Git/libcurl combinations have a bug where they accidentally strip the embedded PAT from the remote URL during certain HTTPS operations — causing the push to fail and ask for credentials even though the token is already in the URL. The credential helper below is a workaround: it tells Git to always read the PAT directly from the fork remote URL instead of asking the user.
-
-   The following helper reads the PAT from the fork remote whenever Git asks, including after that loss of credentials. Run this once per clone:
-
-   ```bash
-   credential='credential.https://github.com/eclipse-sailing-analytics-bot/sailing-analytics'
-   git config --local "$credential.useHttpPath" true
-   git config --local --replace-all "$credential.helper" ''
-   git config --local --add "$credential.helper" '!f() {
-     if test "$1" = get; then
-       url=$(git remote get-url eclipse-sailing-analytics-bot) &&
-       pat=$(printf "%s" "$url" | sed -nE "s#^https://([^@/:]+)@.*#\1#p") &&
-       test -n "$pat" &&
-       printf "username=x-access-token\npassword=%s\n\n" "$pat"
-     fi
-   }; f'
-   ```
-
-   These settings live in this clone's `.git/config` and are not distributed by commits or cloning. Each committer using this workflow configures them in each clone.
-
-   The URL-specific settings select this helper for the fork; `useHttpPath` includes the repository path in credential matching. The empty helper entry resets inherited helpers for this URL so another account's cached credentials do not take precedence. The helper returns the PAT as the password and `x-access-token` as the username — the PAT determines the authenticated account. It does not keep a second copy of the token or require a cache to be refreshed.
-
-   If using a different fork, remote name, or URL path (including a `.git` suffix), adapt the credential URL and the helper's remote name accordingly. This configures command-line Git, which the merge script invokes; Eclipse/EGit's authentication configuration is separate.
-
-   The warning `redirecting to https://github.com/eclipse-sailing-analytics-bot/sailing-analytics/` may still appear on affected Git/libcurl versions — the helper makes the credentials available again so the push completes without an interactive login.
-
-4. **Initialize Local Branches and Run the Merge**
-
-   Fetch the three remotes:
-   ```bash
-   git fetch eclipse
-   git fetch sap
-   git fetch eclipse-sailing-analytics-bot
-   ```
-
-   Create local branches if they don't exist:
-   ```bash
-   git branch --track eclipse-main eclipse/main
-   git branch --track sap-main sap/main
-   git branch --track eclipse-sailing-analytics-bot-sap-main eclipse-sailing-analytics-bot/main
-   ```
-
-   With no uncommitted changes to tracked files, run the merge script:
-   ```bash
-   ./configuration/merge-upstream-to-downstream.sh \
-     --fork-remote eclipse-sailing-analytics-bot \
-     --upstream-remote eclipse \
-     --downstream-remote sap
-   ```
-
-   Use `./configuration/merge-upstream-to-downstream.sh --help` for different remote or branch names. The script normally stops without creating a pull request when upstream contributes no new commits.
-
-   The same helper also supports a manual push of the fork branch:
-   ```bash
-   git push eclipse-sailing-analytics-bot eclipse-sailing-analytics-bot-sap-main:main
-   ```
-
-   After a successful run, review the resulting pull request using your own committer account.
-
-   **Tab completion (optional):** If you source `configuration/merge-upstream-to-downstream.bash-completion` from your `~/.bashrc`, pressing `Tab` while typing the script command will auto-complete option names and remote/branch names — a small convenience:
-   ```bash
-   source /path/to/configuration/merge-upstream-to-downstream.bash-completion
-   ```
-   Or create a symlink (a shortcut that points to the file) in your Bash-completion directory so it is picked up automatically without needing to source it manually:
-   ```bash
-   ln -s "$PWD/configuration/merge-upstream-to-downstream.bash-completion" ~/.local/share/bash-completion/completions/merge-upstream-to-downstream.sh
-   ```
 
 ---
 
