@@ -1,4 +1,4 @@
-# Onboarding
+# Onboarding — Eclipse Azimuth Sailing Analytics
 
 [[_TOC_]]
 
